@@ -54,7 +54,7 @@ from mjlab_microduck.tasks.symmetry import PpoWithSymmetryCfg
 # Contrôle : le modèle SANS roues donne 0.1172 en cinématique contre STAND_Z=0.115
 # mesuré sous charge par standup → ~2 mm d'affaissement, appliqué ici aussi.
 # 0.138 tombe dans le reset_base z (0.1335–0.1435) déjà utilisé par l'env roller.
-ROLLER_STAND_Z = 0.138
+ROLLER_STAND_Z = 0.1601  # PROVISIONAL, +22.1 mm for the longer legs; RE-MEASURE
 ROLLER_PRONE_Z = 0.075
 
 EPISODE_LENGTH_S  = 6.0   # monter + stabiliser, comme standup
@@ -319,7 +319,10 @@ def make_microduck_roller_standup_env_cfg(play: bool = False) -> ManagerBasedRlE
     # le relevé depuis le dos.
     cfg.rewards["joint_torque_rate_l2"] = RewardTermCfg(
         func=microduck_mdp.joint_torque_rate_l2,
-        weight=-0.2,
+        # retune: /6.97 ((M*l)^2, unnormalised sum of squared torque
+        # deltas). La valeur -0.2 etait MESUREE sur le robot amont (run
+        # d8rnko6p, -0.255/pas) : c'est cet equilibre qu'on preserve.
+        weight=-0.028295,
     )
 
     # PAS de pénalité d'impact tête. Essayée avec les valeurs de velstand
@@ -370,11 +373,19 @@ def make_microduck_roller_standup_env_cfg(play: bool = False) -> ManagerBasedRlE
             # toute interpénétration côté ventre (mesuré : à 0.05, +25 mm dans le
             # sol), au prix d'un dos qui démarre 28–42 mm au-dessus de son repos —
             # un artefact bien plus doux qu'un pushout de contact.
+            # Retune jambes longues (2026-12-07) : cette plage NE BOUGE PAS. Le
+            # ventre au sol repose sur la géométrie du TRONC, pas sur les jambes —
+            # mesuré 97.72 mm avant ET après l'allongement, à l'identique. Le dos
+            # repose 12.9 mm plus haut (les jambes plus longues pendent plus bas),
+            # donc il démarre 15–29 mm au-dessus de son repos au lieu de 28–42 :
+            # toujours aucune interpénétration. Rien à corriger ici.
             "prone_z_min":    0.076,
             "prone_z_max":    0.09,
-            # Debout sur roues : ROLLER_STAND_Z = 0.138 (contre 0.11–0.12 sans roues).
-            "standing_z_min": 0.134,
-            "standing_z_max": 0.144,
+            # Debout sur roues. Retune : +18.3 mm, la hausse MESURÉE du repos
+            # jambes-HOME-debout (129.00 -> 147.32 mm sur scene_rollers), et non
+            # le +22.1 mm de la pose STAND, qui est une autre pose.
+            "standing_z_min": 0.1523,
+            "standing_z_max": 0.1623,
             # Bruit de pitch/roll au départ. Attention : dans
             # set_random_ground_state le bucket « debout » réutilise le quaternion
             # du bucket « assis », donc ce bruit s'applique AUSSI aux départs

@@ -289,7 +289,7 @@ TERM_GATE_TILT_DEG = 40.0
 # stops paying) instead of finishing the stand. 0.09 is reachable every stand
 # yet still 2 cm above sitting (z ≈ 0.07) and 4 cm above prone (z ≈ 0.05).
 RECOVERED_UP_TILT_DEG = 25.0
-RECOVERED_UP_Z = 0.09
+RECOVERED_UP_Z = 0.1121
 
 # The tax and bounty exist FOR THE RECOVERY PHASE. Run-3 lesson: fallen_tax
 # active from step 0 (dense, -0.5) taught "avoid tilt at all costs" within ~25
@@ -462,6 +462,19 @@ FALLEN_SMOOTHNESS_SCALE = 0.1
 # gradient alive; full weight after the recovery economics are in place.
 PROTECT_FULL_ITER = RECOVERY_ECON_KICKIN_ITER + 400
 PROTECT_STAGE0_FRAC = 0.25
+# NOT rescaled for the heavier robot (2026-12-07), unlike the torque and
+# angular-momentum penalties, and the difference is the threshold:
+#   - a torque or |L|^2 penalty is NON-ZERO during normal operation, so leaving
+#     it unscaled taxes the policy ~7x harder for merely standing up and the
+#     optimum shifts toward collapsing. Those were rescaled.
+#   - an impact penalty sits behind a dead zone: below the threshold it is
+#     EXACTLY zero, and a duck standing or walking generates no impact at all.
+#     So there is no constant tax to rebalance.
+# The thresholds themselves are properties of the HARDWARE -- what the printed
+# shell and the servo housings tolerate -- not of the robot's mass. 20 N through
+# a trunk shell is just as damaging at 1.49 kg as at 0.74 kg. Raising them with
+# mass would hide a real hazard: the heavier robot genuinely does hit harder,
+# and the penalty growing is the correct signal, not an artefact.
 SERVO_IMPACT_WEIGHT = -0.02     # per N above 2 N on servo housings, per step
 HEAD_IMPACT_WEIGHT = -0.01      # per N above 15 N on the head subtree
 TRUNK_IMPACT_WEIGHT = -0.01     # per N above 20 N on the trunk shell
@@ -675,8 +688,8 @@ def make_microduck_velstand_env_cfg(play: bool = False, rough: bool = False) -> 
     # the term prices exactly what it does in the velocity env — sustained droop while
     # actually standing/walking — and nothing during recovery.
     cfg.rewards["head_pose_bias"].params.update({
-        "gate_height_low":    0.09,
-        "gate_height_high":   0.11,
+        "gate_height_low":    0.1121,
+        "gate_height_high":   0.1321,
         "gate_tilt_full_deg": 20.0,
         "gate_tilt_zero_deg": REWARD_GATE_TILT_DEG,
     })
@@ -718,7 +731,7 @@ def make_microduck_velstand_env_cfg(play: bool = False, rough: bool = False) -> 
             # Height gate slightly above standing (standup uses 0.125) so the
             # rising reward keeps paying until fully up; the fallen gate is
             # what prevents gait-bounce farming, not this ceiling.
-            "max_height": 0.125,
+            "max_height": 0.1471,
             # tilt-only gate: z=0.0 never triggers (see LESSON above)
             "gate_z_below": 0.0,
             "gate_tilt_above_deg": REWARD_GATE_TILT_DEG,
@@ -729,7 +742,9 @@ def make_microduck_velstand_env_cfg(play: bool = False, rough: bool = False) -> 
     # Run-1 fix (1): both smoothness taxes ×FALLEN_SMOOTHNESS_SCALE while fallen.
     cfg.rewards["joint_torque_rate_l2"] = RewardTermCfg(
         func=microduck_mdp.joint_torque_rate_l2_fallen_scaled,
-        weight=-2e-3,
+        # retune: /6.97. Returns sum (d_tau/dt)^2 unnormalised and
+        # tau ~ M*l, so the same motion scores (M*l)^2 higher. Upstream -2e-3.
+        weight=-0.00028295,
         params={"fallen_scale": FALLEN_SMOOTHNESS_SCALE, "gate_tilt_above_deg": REWARD_GATE_TILT_DEG},
     )
     ar = cfg.rewards["action_rate_l2"]
@@ -845,8 +860,8 @@ def make_microduck_velstand_env_cfg(play: bool = False, rough: bool = False) -> 
                     "sitting_joint_overrides": SIT_JOINT_OVERRIDES,
                     "sitting_joint_noise_std": 0.15,
                     "sitting_tilt_max": math.radians(20),
-                    "sitting_z_min": 0.06,
-                    "sitting_z_max": 0.09,
+                    "sitting_z_min": 0.102,
+                    "sitting_z_max": 0.117,
                 },
             } if ENABLE_WIDE_SPAWNS else {}),
         },

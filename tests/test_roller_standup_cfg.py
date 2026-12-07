@@ -1,5 +1,7 @@
 import pytest
 
+from mjlab_microduck.robot.servo_specs import TORQUE_SCALE
+
 from mjlab_microduck.tasks.microduck_roller_standup_env_cfg import (
     EPISODE_LENGTH_S,
     make_microduck_roller_standup_env_cfg,
@@ -175,11 +177,19 @@ def test_recovery_rewards_present_with_expected_weights():
         # -2e-3 ne contribuait que -0.0002/pas face à +41.6 de tâche : nul.
         # -2.0 a mesuré -0.255/pas (run d8rnko6p) — pas le gel, mais on redescend
         # à -0.2 pour dégager le budget d'amortissement pendant qu'on isole.
-        "joint_torque_rate_l2": -0.2,
+        #
+        # Ce -0.2 a été MESURÉ sur le robot amont (737.2 g). joint_torque_rate_l2
+        # renvoie une somme de (d_tau/dt)^2 NON normalisée et tau ~ M*l, donc le
+        # même geste vaut TORQUE_SCALE fois plus sur ce robot-ci. On divise pour
+        # conserver la contribution par pas, qui est ce que la mesure fixait.
+        # Exprimé ainsi plutôt qu'en littéral : un littéral figé ici survivrait au
+        # prochain changement de masse et validerait un modèle périmé.
+        "joint_torque_rate_l2": -0.2 / TORQUE_SCALE,
     }
     for name, weight in expected.items():
         assert name in cfg.rewards, f"récompense de relevé manquante : {name}"
-        assert cfg.rewards[name].weight == weight, f"poids inattendu sur {name}"
+        assert cfg.rewards[name].weight == pytest.approx(weight, rel=1e-5), \
+            f"poids inattendu sur {name}"
 
 
 def test_recovery_rewards_use_roller_heights_not_walker_heights():
@@ -189,7 +199,11 @@ def test_recovery_rewards_use_roller_heights_not_walker_heights():
     )
 
     cfg = make_microduck_roller_standup_env_cfg()
-    assert ROLLER_STAND_Z == 0.138  # PAS le 0.115 du modèle sans roues
+    # Relationnel, pas un littéral : ROLLER_STAND_Z doit rester la hauteur
+    # ROULEAUX, au-dessus de celle du marcheur. Un littéral figé ici a survécu au
+    # retune jambes-longues et a fait passer un test sur un modèle périmé.
+    from mjlab_microduck.tasks.microduck_standup_env_cfg import STAND_Z as WALKER_STAND_Z
+    assert ROLLER_STAND_Z > WALKER_STAND_Z + 0.015
     for name in ("height_stand", "height_stand_sharp", "height_stand_l1"):
         assert cfg.rewards[name].params["target_height"] == ROLLER_STAND_Z
     assert cfg.rewards["standing_composite"].params["target_height"] == ROLLER_STAND_Z
@@ -251,10 +265,15 @@ def test_ground_state_heights_are_roller_specific():
     # sol — un pushout de contact que la policy paierait via gentle_rise /
     # joint_torque_rate_l2. prone_z_min doit rester au-dessus.
     assert params["prone_z_min"] >= 0.0752
-    # Debout : hauteur ROLLER (+23 mm vs le modèle sans roues, qui est à 0.11–0.12).
-    assert params["standing_z_min"] == 0.134
-    assert params["standing_z_max"] == 0.144
-    assert params["standing_z_min"] < 0.138 < params["standing_z_max"]
+    # Debout : hauteur ROULEAUX. Exprimé par rapport à ROLLER_STAND_Z plutôt
+    # qu'en littéraux, pour que la bande suive le modèle au prochain retune.
+    from mjlab_microduck.tasks.microduck_roller_standup_env_cfg import ROLLER_STAND_Z
+    lo, hi = params["standing_z_min"], params["standing_z_max"]
+    assert hi - lo == pytest.approx(0.010, abs=1e-9), "bande de 10 mm"
+    # La bande encadre le repos jambes-HOME (147.3 mm), qui est SOUS la cible de
+    # la pose STAND debout sur rouleaux — les deux poses diffèrent.
+    assert lo < ROLLER_STAND_Z
+    assert 0.147 < hi
 
 
 def test_ground_state_event_runs_after_base_reset():
@@ -532,7 +551,12 @@ def test_damping_terms_are_not_numerically_negligible():
     eux, gelaient le relevé depuis le dos.
     """
     cfg = make_microduck_roller_standup_env_cfg()
-    assert abs(cfg.rewards["joint_torque_rate_l2"].weight) >= 0.1
+    # Le seuil garde la CONTRIBUTION par pas, pas le poids brut : il a été
+    # calibré sur le robot amont, donc il se divise par TORQUE_SCALE comme le
+    # poids qu'il surveille. Laisser 0.1 en dur exigerait un amortisseur 7x trop
+    # fort sur ce robot et gèlerait le relevé — exactement ce que ce test existe
+    # pour empêcher, à l'envers.
+    assert abs(cfg.rewards["joint_torque_rate_l2"].weight) >= 0.1 / TORQUE_SCALE
     # Les bloqueurs de mouvement restent à leurs valeurs « se relève de partout ».
     assert cfg.rewards["body_ang_vel"].weight == -0.05
     weights = [s["weight"] for s in cfg.curriculum["action_rate_weight"].params["weight_stages"]]

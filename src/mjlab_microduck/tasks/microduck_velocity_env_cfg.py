@@ -332,11 +332,16 @@ def make_microduck_velocity_env_cfg(
     # not by an explicit stillness/no-stepping term.
     cfg.rewards["air_time"].weight = 3.0
     cfg.rewards["air_time"].params["command_threshold"] = 0.01
-    cfg.rewards["air_time"].params["threshold_min"] = 0.125
-    cfg.rewards["air_time"].params["threshold_max"] = 0.300
+    # Air-time thresholds are TIMES; a leg's natural swing period goes as
+    # sqrt(l), so both scale by sqrt(1.3042) = 1.1420 (were 0.125 / 0.300).
+    cfg.rewards["air_time"].params["threshold_min"] = 0.1428
+    cfg.rewards["air_time"].params["threshold_max"] = 0.3426
 
     cfg.rewards["body_ang_vel"].weight = -0.05
-    cfg.rewards["angular_momentum"].weight = -0.02
+    # angular_momentum_penalty returns raw |L|^2 and L ~ M*l^2, so the SAME
+    # physical motion now scores 10.9x higher. Divided through to keep
+    # the pressure the gait was tuned with (was -0.02).
+    cfg.rewards["angular_momentum"].weight = -0.00166349
 
     # Velocity tracking rewards
     cfg.rewards["track_linear_velocity"].weight = 2.0
@@ -349,10 +354,10 @@ def make_microduck_velocity_env_cfg(
     cfg.rewards["action_rate_l2"].weight = -0.1
 
     cfg.rewards["foot_clearance"].params["command_threshold"] = 0.01
-    cfg.rewards["foot_clearance"].params["target_height"] = 0.02  # Increased from 0.01 to penalize dragging
+    cfg.rewards["foot_clearance"].params["target_height"] = 0.0261  # LENGTH, x1.304; was 0.02  # Increased from 0.01 to penalize dragging
 
     cfg.rewards["foot_swing_height"].params["command_threshold"] = 0.01
-    cfg.rewards["foot_swing_height"].params["target_height"] = 0.02  # Increased from 0.01 to force foot lifting
+    cfg.rewards["foot_swing_height"].params["target_height"] = 0.0261  # LENGTH, x1.304; was 0.02  # Increased from 0.01 to force foot lifting
 
     # NOTE: no neck-only action-rate term — the shared action_rate_l2 sums over
     # ALL action dims (neck included), and head_pose_tracking below gives the

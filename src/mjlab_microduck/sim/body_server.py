@@ -67,7 +67,7 @@ TIMESTEP = 0.005
 
 # Where `scripts/infer_policy.py` puts a duck before it starts: trunk this high, upright, every joint
 # at the home pose. Not a keyframe — the keyframes are poses and this is a *placement*.
-HOME_TRUNK_Z = 0.125
+HOME_TRUNK_Z = 0.1433
 
 # `duck_ipc_proto::JOINT_NAMES`, which is protocol: every positional array on the wire is indexed by
 # it. Duplicated here rather than shared, because the two repositories cannot share a constant — and
@@ -530,7 +530,7 @@ def main() -> None:
         default="SIT",
         help="where to start. SIT is a duck folded on the floor, which is stable while it waits and "
         "which the standing policy rises from on its own. HOME is infer_policy.py's placement — "
-        "home pose, trunk 0.125 m, upright — and STAND and FOLD are the scene's other poses",
+        "home pose, trunk 0.1433 m, upright — and STAND and FOLD are the scene's other poses",
     )
     args = parser.parse_args()
 

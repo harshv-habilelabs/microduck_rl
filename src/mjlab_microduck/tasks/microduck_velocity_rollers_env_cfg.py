@@ -183,13 +183,16 @@ def make_microduck_velocity_rollers_env_cfg(
 
     cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = ("trunk_base",)
     cfg.rewards["body_ang_vel"].weight = -0.05
-    cfg.rewards["angular_momentum"].weight = -0.02
+    # angular_momentum_penalty returns raw |L|^2 and L ~ M*l^2, so the SAME
+    # physical motion now scores 10.9x higher. Divided through to keep
+    # the pressure the gait was tuned with (was -0.02).
+    cfg.rewards["angular_momentum"].weight = -0.00166349
     cfg.rewards["action_rate_l2"].weight = -1.0
 
     cfg.rewards["com_height_target"] = RewardTermCfg(
         func=microduck_mdp.com_height_target,
         weight=2.0,
-        params={"target_height_min": 0.0935, "target_height_max": 0.1235},
+        params={"target_height_min": 0.1156, "target_height_max": 0.1456},  # +22.1 mm, longer legs
     )
     cfg.rewards["self_collisions"] = RewardTermCfg(
         func=mdp.self_collision_cost,
@@ -215,7 +218,7 @@ def make_microduck_velocity_rollers_env_cfg(
         func=microduck_mdp.neck_joint_pos_l2, weight=-0.5
     )
     cfg.rewards["joint_torques_l2"] = RewardTermCfg(
-        func=microduck_mdp.joint_torques_l2, weight=-1e-3
+        func=microduck_mdp.joint_torques_l2, weight=-0.000141475
     )
     # Deter OVER-COMMANDING a joint past its hard stop (policy-side, transfers via
     # the ONNX). hip_roll's ±0.38 rad limit vs the ±10 rad ctrlrange let the low-kp

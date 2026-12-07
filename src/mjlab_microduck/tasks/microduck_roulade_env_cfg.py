@@ -73,7 +73,11 @@ IMU_ORIENTATION_RANDOMIZATION_ANGLE = 6.0
 EPISODE_LENGTH_S = 5.0
 
 # Empirically-measured standing trunk height (standup lesson: don't guess).
-STAND_Z = 0.115
+# PROVISIONAL (2026-12-07): 0.115 was a measured equilibrium on the
+# upstream robot; legs are now 1.304x longer. 0.1371 = that value plus the
+# 22.1 mm the STAND keyframe had to rise. RE-MEASURE with a trained
+# policy at zero command -- this constant must not be carried on faith.
+STAND_Z = 0.1371
 
 # ── Élan (run-up) hook ────────────────────────────────────────────────────────
 # (0, 0) = roll from a standstill (run 1). Widen to e.g. (0.0, 0.3) to train
@@ -375,7 +379,7 @@ def make_microduck_roulade_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
     cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = ("trunk_base",)
     cfg.rewards["body_ang_vel"].weight = -0.002   # must stay ≈0: the roll is ω
-    cfg.rewards["angular_momentum"].weight = -0.001
+    cfg.rewards["angular_momentum"].weight = -8.31747e-05  # /11.86, |L|^2 scaling
     cfg.rewards.pop("soft_landing", None)
 
     # Arrival damper — trunk ω_xy² gated on standing height AND low tilt, so
@@ -384,8 +388,8 @@ def make_microduck_roulade_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
         func=microduck_mdp.body_ang_vel_at_height,
         weight=0.0,
         params={
-            "height_low":    0.09,
-            "height_high":   0.11,
+            "height_low":    0.1121,
+            "height_high":   0.1321,
             "tilt_full_deg": 20.0,
             "tilt_zero_deg": 45.0,
             "asset_cfg":     SceneEntityCfg("robot", body_names=("trunk_base",)),
@@ -531,14 +535,14 @@ def make_microduck_roulade_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
         params={
             "standing_prob":      0.5,
             "midroll_prob":       0.5,
-            "standing_z_min":     0.11,
-            "standing_z_max":     0.12,
+            "standing_z_min":     0.1283,
+            "standing_z_max":     0.1383,
             "standing_tilt_max":  math.radians(5.0),
             "forward_vel_range":  ROULADE_FORWARD_VEL_RANGE,
             "midroll_pitch_min":  MIDROLL_PITCH_MIN,
             "midroll_pitch_max":  MIDROLL_PITCH_MAX,
-            "midroll_z_min":      0.05,
-            "midroll_z_max":      0.10,
+            "midroll_z_min":      0.0629,
+            "midroll_z_max":      0.1129,
             "midroll_omega_range": MIDROLL_OMEGA_RANGE,
             "tuck_overrides":     TUCK_OVERRIDES,
             "tuck_factor_range":  (0.3, 1.0),

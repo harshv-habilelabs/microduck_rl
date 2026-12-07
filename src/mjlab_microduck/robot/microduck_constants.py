@@ -178,6 +178,17 @@ PLASTIC_GEARS = os.environ.get(PLASTIC_GEARS_ENV, "").strip().lower() in ("1", "
 if PLASTIC_GEARS:
     print(f"[microduck] {PLASTIC_GEARS_ENV}=1: plastic-gear XL330 on every joint (no metal gears)")
 
+# ===========================================================================
+# STALE ON THIS BRANCH -- see docs/servo_retarget.md
+# The MJCF is retargeted to Waveshare ST3215-HS (legs + neck_pitch) and Feetech
+# SCS0009 (head + jaw), but EVERY value below still describes the XL330 build:
+# motor model, the metal/plastic gear mix, the Dynamixel firmware kp, the 2S
+# vin_range, and the Dynamixel bus delays. Training runs, and the mass/geometry
+# work is valid for design validation, but the actuator dynamics are wrong, so
+# a policy from this branch MUST NOT go on the robot.
+# Fixing it needs bench fits (BAM has no ST3215-HS or SCS0009 model) and a
+# decision on the split 3S / 6V rails -- do not guess the parameters.
+# ===========================================================================
 _BAM_ACTUATOR_KWARGS = dict(
     motor_name="xl330",
     model="m6",

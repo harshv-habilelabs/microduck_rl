@@ -302,7 +302,10 @@ def make_microduck_ground_pick_env_cfg(play: bool = False, rough: bool = False) 
     cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = ("trunk_base",)
     cfg.rewards["body_ang_vel"].weight = -0.05
 
-    cfg.rewards["angular_momentum"].weight = -0.02
+    # angular_momentum_penalty returns raw |L|^2 and L ~ M*l^2, so the SAME
+    # physical motion now scores 10.9x higher. Divided through to keep
+    # the pressure the gait was tuned with (was -0.02).
+    cfg.rewards["angular_momentum"].weight = -0.00166349
 
     cfg.rewards["soft_landing"].weight = -1e-5
 
@@ -347,7 +350,7 @@ def make_microduck_ground_pick_env_cfg(play: bool = False, rough: bool = False) 
 
     # Joint torque penalty — increased to further penalise fast/forceful moves.
     cfg.rewards["joint_torques_l2"] = RewardTermCfg(
-        func=microduck_mdp.joint_torques_l2, weight=-5e-3
+        func=microduck_mdp.joint_torques_l2, weight=-0.000707375
     )
 
     # Self-collision — head and neck could clip the legs during deep crouch.

@@ -85,13 +85,17 @@ _NECK_JOINTS = [5, 6, 7, 8]
 # SIT_Z matches the sit env's measured seated equilibrium (trunk z at rest in
 # the swept stable pose above). Was 0.07 (old robot); keep in sync with
 # microduck_sit_env_cfg.py.
-SIT_Z = 0.060
+SIT_Z = 0.092  # PROVISIONAL, +13.4 mm (SIT keyframe lift); RE-MEASURE
 # STAND_Z = empirically-measured trunk z at the natural standing equilibrium
 # (HOME joint pose, vertical trunk). Previously was 0.120 — 5 mm above
 # what's mechanically reachable at HOME — which forced the policy into a
 # back-lean compromise to satisfy the impossible height target. Measured
 # via the velocity policy holding the robot still at zero command: 115 mm.
-STAND_Z = 0.115
+# PROVISIONAL (2026-12-07): 0.115 was a measured equilibrium on the
+# upstream robot; legs are now 1.304x longer. 0.1371 = that value plus the
+# 22.1 mm the STAND keyframe had to rise. RE-MEASURE with a trained
+# policy at zero command -- this constant must not be carried on faith.
+STAND_Z = 0.1371
 
 # ── Body pose command (reintroduced 2026-07-29) ───────────────────────────────
 # Master toggle. OFF restores the previous env exactly: no body_pose command,
@@ -269,8 +273,8 @@ def make_microduck_standup_env_cfg(
         params={
             "command_name":       "head_pose",
             "tau_s":              1.0,
-            "gate_height_low":    0.09,
-            "gate_height_high":   0.11,
+            "gate_height_low":    0.1121,
+            "gate_height_high":   0.1321,
             "gate_tilt_full_deg": 20.0,
             "gate_tilt_zero_deg": 45.0,
         },
@@ -353,7 +357,7 @@ def make_microduck_standup_env_cfg(
         weight=0.75,
         params={
             "asset_cfg":  SceneEntityCfg("robot", body_names=("trunk_base",)),
-            "max_height": 0.125,
+            "max_height": 0.1471,
         },
     )
 
@@ -394,8 +398,8 @@ def make_microduck_standup_env_cfg(
         func=microduck_mdp.body_ang_vel_at_height,
         weight=0.0,
         params={
-            "height_low":    0.09,
-            "height_high":   0.11,
+            "height_low":    0.1121,
+            "height_high":   0.1321,
             "tilt_full_deg": 20.0,
             "tilt_zero_deg": 45.0,
             "asset_cfg":     SceneEntityCfg("robot", body_names=("trunk_base",)),
@@ -508,7 +512,10 @@ def make_microduck_standup_env_cfg(
 
     cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = ("trunk_base",)
     cfg.rewards["body_ang_vel"].weight = -0.05      # motion-blocker: kept LIGHT (velocity value)
-    cfg.rewards["angular_momentum"].weight = -0.02  # velocity value
+    # angular_momentum_penalty returns raw |L|^2 and L ~ M*l^2, so the SAME
+    # physical motion now scores 10.9x higher. Divided through to keep
+    # the pressure the gait was tuned with (was -0.02).
+    cfg.rewards["angular_momentum"].weight = -0.00166349
     cfg.rewards.pop("soft_landing", None)           # velocity removes it
 
     cfg.rewards["self_collisions"] = RewardTermCfg(
@@ -729,11 +736,11 @@ def make_microduck_standup_env_cfg(
             "sitting_tilt_max":          math.radians(10),  # ±10° pitch/roll
             # Seated equilibrium is SIT_Z=0.060 — band is −1cm/+3cm around it
             # (same spread as when equilibrium was 0.07 with 0.06–0.10).
-            "sitting_z_min":             0.05,
-            "sitting_z_max":             0.09,
+            "sitting_z_min":             0.102,
+            "sitting_z_max":             0.117,
             # Standing init: trunk just above the measured equilibrium (STAND_Z=0.115).
-            "standing_z_min":            0.11,
-            "standing_z_max":            0.12,
+            "standing_z_min":            0.1283,
+            "standing_z_max":            0.1383,
         },
     )
 

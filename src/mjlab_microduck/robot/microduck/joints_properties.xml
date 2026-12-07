@@ -23,11 +23,19 @@
     <default class="chosen_actuator">
       <!-- marc -->
       <geom contype="0" conaffinity="0"/>
-      <joint damping="0.053" frictionloss="0.0048" armature="0.0018"/>
+      <joint damping="0.12494" frictionloss="0.0113154" armature="0.0051"/>
       <!-- 200 kp -->
-      <position kp="0.55" kv="0.0" forcerange="-0.96 0.96" ctrlrange="-10.0 10.0"/>
+      <position kp="1.29655" kv="0.0" forcerange="-1.81423 1.81423" ctrlrange="-10.0 10.0"/>
       <!-- 125 kp -->
       <!-- <position kp="0.35" kv="0.0" forcerange="-0.96 0.96" ctrlrange="-10.0 10.0"/> -->
+    </default>
+    <default class="chosen_actuator_small">
+      <!-- Feetech SCS0009: head_pitch / head_yaw / head_roll.
+           300 deg travel, 1024 steps, no bearing + POM horn.
+           Gains ESTIMATED from datasheet torque; refit with BAM. -->
+      <geom contype="0" conaffinity="0"/>
+      <joint damping="0.0155331" frictionloss="0.00140678" armature="0.00022"/>
+      <position kp="0.161193" kv="0.0" forcerange="-0.225553 0.225553" ctrlrange="-10.0 10.0"/>
     </default>
     <default class="passive_wheel">
       <geom contype="0" conaffinity="0"/>

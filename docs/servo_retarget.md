@@ -1,0 +1,232 @@
+# Servo retarget: XL330 -> Waveshare ST3215-HS + Feetech SCS0009
+
+> Part of the retarget. For the consolidated plan, the critical path and
+> what is still unmeasured, see [`ROADMAP.md`](ROADMAP.md).
+
+Status of the move off Dynamixel XL330. **This model is for design validation
+only. Do not put a policy trained on it onto the robot** until the BAM section
+below is done — the masses are right but the actuator dynamics are still XL330's.
+
+## The build (15 servos)
+
+| Joints | Servo | Count |
+|---|---|---|
+| 10 leg joints + `neck_pitch` | Waveshare **ST3215-HS** | 11 |
+| `head_pitch`, `head_yaw`, `head_roll`, **jaw** | Feetech **SCS0009** | 4 |
+
+The jaw is **not** an RL joint. The runtime drives it directly; it would
+otherwise become a 15th action and break the 61D obs contract that makes
+policies hot-swappable. Its 13.2 g sits on the `jaw_soft` body.
+
+| | XL330-M288-T | ST3215-HS | SCS0009 |
+|---|---|---|---|
+| Stall torque | 0.52 N·m @5V | **1.96 N·m** @12V | 0.226 N·m @6V |
+| Rated torque | ~0.10 N·m | ~0.39 N·m | **0.069 N·m** |
+| No-load speed | 103 rpm | **106 rpm** | 100 rpm |
+| Mass | 18 g | **68 g** | 13.2 g |
+| Supply | 3.7–6 V | **6–12.6 V** (3S) | **4–7.4 V** (6 V buck) |
+| Travel / steps | 360° / 4096 | 360° / 4096 | **300°** / 1024 |
+| Stall current | 1.47 A | 2.4 A | 1.0 A |
+
+Speed is the headline: 106 rpm vs 103. The leg-swing bandwidth the gait depends
+on is unchanged, which is why this swap is viable at all. (The ST3020 — 25 kg·cm
+but 60 rpm — would not have been.)
+
+## Done
+
+`scripts/retarget_servos.py` (re-runnable; edit `robot/servo_specs.py` and rerun):
+
+- `chosen_actuator` class -> ST3215-HS; new `chosen_actuator_small` -> SCS0009.
+- The three head joints and their `<position>` actuators use the small class.
+- `head_yaw` clipped **±170° -> ±145°**. The SCS0009 only travels 300°; the old
+  range needed 340° and would have driven the joint into its hard stop.
+- Body masses and inertias updated. Total **737 g -> 1286 g**.
+
+Verified: all 9 scenes compile, `nu=14` preserved, 284 tests pass, smoke test runs.
+
+### Static torque headroom (HOME pose, patched model)
+
+| Joint | Worst case | % of stall | Headroom |
+|---|---|---|---|
+| hip_roll (stance) | 0.301 N·m | 16.6% | 6.0× |
+| knee (stance) | 0.225 N·m | 12.4% | 8.1× |
+| head_pitch (swing) | 0.028 N·m | 12.5% | 8.0× |
+| everything else | < 0.03 N·m | < 2% | > 80× |
+
+Comfortable. Walking adds dynamic load of roughly 3× static, so the legs still
+sit near half of stall at worst. The one caveat: at **full 90° head pitch**
+`head_pitch` needs 0.088 N·m = **1.3× the SCS0009's rated torque** (39% of
+stall). It holds, but it will heat up if parked there. Either cap head pitch in
+the command ranges or take mass out of the 189 g `jaw_soft` body.
+
+## Blocked on the new CAD
+
+The generator cannot touch geometry, and these are wrong until it comes from
+`onshape-to-robot`:
+
+1. **Link lengths and joint origins.** ST3215-HS is 45.2×24.7×35 mm against the
+   XL330's 20×34×26. The brackets and therefore the kinematics must change.
+2. **Inertia tensors.** Currently the old tensor scaled by the mass ratio. That
+   is right only if the added mass is distributed like the body already was —
+   it is not, a servo is a dense block.
+3. **`*_servo_collision` geoms** on the allcollisions model are still
+   XL330-sized. VelStand's servo-impact sensor reads these.
+4. **The rollers model** retargeted only 12 of 14 bodies — its ankle assemblies
+   differ. Treat the skate tasks as not retargeted.
+
+Design guidance for the CAD: the robot is now **1.75× heavier with the same
+foot size**, and the head is 280 g of a 1286 g robot (22%, down from 38%).
+Keep the ankle-to-CoM horizontal offset at least as small as it is now, since
+ankle torque scales directly with it.
+
+## Blocked on bench measurement — the BAM actuator model
+
+**This is the gating item for sim2real.** `robot/microduck_constants.py` still
+configures BAM as XL330:
+
+```python
+_BAM_ACTUATOR_KWARGS = dict(
+    motor_name="xl330", model="m6",
+    per_joint_motors=METAL_GEAR_PER_JOINT_MOTORS,   # XL330 metal/plastic mix
+    kp_fw=200.0,                                     # Dynamixel firmware P gain
+    vin_range=(6.5, 8.2),                            # 2S LiPo
+    delay_min_lag=3, delay_max_lag=6,                # Dynamixel bus timing
+)
+```
+
+Every one of those is now wrong. BAM ships `feetech_sts3215_7_4V/m1.json` and an
+`STS3215Actuator`, which is the closest starting point, but it is the **standard**
+STS3215 (30 kg·cm / 45 rpm) at **7.4 V**, fitted only to the `m1` friction model —
+not the HS gearing at 11.1 V, and the repo uses `m6`. There is **no SCS0009 model
+at all**. These must be fitted on the test bench (`robot/xl330_test_bench/`,
+`scripts/validate_bam_testbench.py`), not guessed: fabricated actuator parameters
+are exactly the failure mode that produces a policy which walks in the viewer and
+falls over on hardware.
+
+Datasheet-derived starting points are in `robot/servo_specs.py`, each tagged
+DATASHEET / DERIVED / ESTIMATE. The `armature` values are ESTIMATE and matter a
+lot — ST3215-HS is ~0.0051 against XL330's 0.0018, roughly 3× the reflected
+inertia, which makes the joints materially more sluggish.
+
+### The two-rail problem
+
+AGENTS.md says, correctly for the old hardware:
+
+> **Servo models are per joint, in ONE actuator group.** Never split them into
+> two BAM actuator groups: each group samples its own battery voltage and sag,
+> so the joints would run on two different batteries.
+
+**The new build really does have two rails.** The ST3215-HS legs run off the 3S
+pack (9.9–12.6 V, sagging under load); the SCS0009 head runs off a 6 V buck,
+which is *regulated* and therefore does not sag with leg current. Modelling both
+from one `vin` is now the physically wrong choice, in a way it was not before.
+
+Two options, neither free:
+- **Two actuator groups** — physically right, but contradicts the invariant and
+  the group-level voltage DR was written assuming one battery.
+- **Per-joint `vin`** — keeps one group; needs a BAM change, since `vin_range`
+  is sampled per group.
+
+Resolve this before fitting, because the fit depends on which voltage each servo
+sees. Also re-measure `delay_min_lag` / `delay_max_lag`: the Feetech bus at
+1 Mbps is not the Dynamixel bus, and AGENTS.md notes the command delay is part
+of the policy's world.
+
+## CAD routes
+
+There is **no CAD MCP connector available** — the registry has nothing for
+Onshape, FreeCAD or anything equivalent. Two routes that do work:
+
+### Route A — Onshape + onshape-to-robot (production path)
+
+The stock CAD is a public Onshape document, already wired up:
+
+```
+https://cad.onshape.com/documents/804927696f06d877f3f1803e/w/5b75db19292e71970de02dee/e/ef6e972847fec8d82570b35e
+```
+
+`config_mjcf_*.json` drives `onshape-to-robot`, which pulls meshes **and mass
+properties** straight from the CAD and emits the MJCF. Onshape is free for
+public documents. This is the right path for the real redesign: edit the
+assembly, run the exporter, and the inertia problem solves itself.
+
+`onshape-to-robot` is not currently installed (it was a build-time tool, not a
+runtime dep). It needs free API keys from Onshape's developer portal. The
+model-editing itself is UI work that has to be done by hand.
+
+### Route B — build123d code-CAD (scriptable end to end)
+
+`cad/servo_cad.py`, verified working here (build123d 0.13.0, OpenCASCADE
+kernel, installs clean on macOS arm64). Parametric Python in, STEP + STL out,
+**plus exact MJCF `<inertial>` elements** — which is the same gap Route A
+closes, reachable without the Onshape round trip:
+
+```bash
+uv run --with build123d python cad/servo_cad.py --out cad/out
+```
+
+Produces servo envelopes for both parts (useful immediately for clearance
+checks against the existing assembly) and an example bracket. Measured output:
+
+| Part | Volume | Mass | Watertight |
+|---|---|---|---|
+| ST3215-HS envelope | 40,650 mm³ | 68 g (datasheet-pinned) | yes |
+| SCS0009 envelope | 7,692 mm³ | 13.2 g (datasheet-pinned) | yes |
+| example U-bracket | 1,771 mm³ | 2.2 g PETG | **no** — example only |
+
+`mjcf_inertial()` takes a solid plus either a known mass (a bought servo) or a
+material density (a printed part) and emits the MJCF element directly. The
+tensors were checked against the closed-form box result and agree.
+
+**Practical split:** Route B for the new brackets, Route A for the assembly.
+The shells, feet and head mostly carry over; it is the servo mounts that have
+to change, and those are exactly the parts code-CAD handles well.
+
+### Dimensions confirmed from the Feetech datasheet
+
+Section 6 of the STS3215 product specification (the ST3215-HS shares the shell):
+
+| | Value |
+|---|---|
+| Body | 45.2 × 24.7 × 35 mm |
+| Horn spline | 25T, OD 5.9 mm |
+| Screws | M3×6 |
+| Gear ratio | **1/345** (standard STS3215) |
+| Backlash | **±0.5°** |
+| Bearing | ball bearings |
+| Case / gears | PA+GF / copper |
+| Mass | 55±1 g standard; Waveshare lists 68 g for the HS |
+
+Two things fall out of this:
+
+- **The 1/345 ratio independently confirms the armature estimate.** At 15,525
+  rpm rotor speed the HS variant's 106 rpm implies ~146:1, giving
+  0.0284 × (146/345)² = **0.00509** — essentially the 0.0051 in
+  `servo_specs.py`, which was derived a different way.
+- **Backlash is ±0.5°, better than the ±1° currently modelled**, so the
+  Backlash task variants are now pessimistic for the legs rather than
+  optimistic. The SCS0009 is the opposite case: no bearing and a POM horn, so
+  expect worse than ±1° on the head.
+
+**Still needs calipers:** the mounting hole pattern. Section 9 "Outside
+Dimension" of the datasheet is a flat image with no text layer, so the bolt
+positions cannot be read out. Everything in `cad/servo_cad.py` tagged ESTIMATE
+(`shaft_from_end`, `ear_thickness`, `ear_width`) is waiting on that
+measurement; they are named constants at the top of the file, so correcting
+them is a one-line change plus a rerun.
+
+## Checklist
+
+- [x] Servo spec table with provenance (`robot/servo_specs.py`)
+- [x] MJCF masses, inertias, actuator classes, `head_yaw` clip
+- [x] Scenes compile, tests pass, smoke test runs
+- [x] CAD toolchain working (`cad/servo_cad.py`, build123d -> STEP/STL + MJCF inertials)
+- [ ] Measure the servo bolt pattern with calipers -> fix the ESTIMATE constants
+- [ ] New CAD -> regenerate MJCF (geometry + true inertias + collision geoms)
+- [ ] Decide one-group vs two-group BAM for the split rails
+- [ ] Bench-fit BAM `m6` for ST3215-HS @11.1 V
+- [ ] Bench-fit BAM for SCS0009 @6 V
+- [ ] Re-measure bus command delay
+- [ ] Re-measure backlash (SCS0009 has no bearing + a POM horn — expect more)
+- [ ] Retune `action_scale`, torque/energy penalties, air-time targets for 1.29 kg
+- [ ] Power wiring: 11 × 2.4 A stall worst case

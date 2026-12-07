@@ -157,7 +157,10 @@ def make_microduck_roller_crouch_env_cfg(play: bool = False) -> ManagerBasedRlEn
     cfg.rewards["upright"].weight = 2.0
     cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = ("trunk_base",)
     cfg.rewards["body_ang_vel"].weight = -0.05
-    cfg.rewards["angular_momentum"].weight = -0.02
+    # angular_momentum_penalty returns raw |L|^2 and L ~ M*l^2, so the SAME
+    # physical motion now scores 10.9x higher. Divided through to keep
+    # the pressure the gait was tuned with (was -0.02).
+    cfg.rewards["angular_momentum"].weight = -0.00166349
     cfg.rewards["action_rate_l2"].weight = -1.0
 
     # Reward principale : POSE interpolée par la phase (DEBOUT <-> ACCROUPI).
@@ -222,7 +225,7 @@ def make_microduck_roller_crouch_env_cfg(play: bool = False) -> ManagerBasedRlEn
         func=microduck_mdp.neck_action_rate_l2, weight=-0.5
     )
     cfg.rewards["joint_torques_l2"] = RewardTermCfg(
-        func=microduck_mdp.joint_torques_l2, weight=-1e-3
+        func=microduck_mdp.joint_torques_l2, weight=-0.000141475
     )
 
     # === TERMINATIONS ===

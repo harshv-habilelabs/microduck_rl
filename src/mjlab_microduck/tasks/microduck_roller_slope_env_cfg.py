@@ -168,7 +168,7 @@ def make_microduck_roller_slope_env_cfg(play: bool = False) -> ManagerBasedRlEnv
         func=microduck_mdp.neck_joint_pos_l2, weight=-0.75,
     )
     cfg.rewards["joint_torques_l2"] = RewardTermCfg(
-        func=microduck_mdp.joint_torques_l2, weight=-1e-3,
+        func=microduck_mdp.joint_torques_l2, weight=-0.000141475,
     )
     cfg.rewards["action_rate_l2"].weight = -1.0
 

@@ -41,11 +41,19 @@
     <default class="chosen_actuator">
       <!-- marc -->
       <geom contype="0" conaffinity="0"/>
-      <joint damping="0.053" frictionloss="0.0048" armature="0.0018"/>
+      <joint damping="0.12494" frictionloss="0.0113154" armature="0.0051"/>
       <!-- 200 kp -->
-      <position kp="0.55" kv="0.0" forcerange="-0.96 0.96" ctrlrange="-10.0 10.0"/>
+      <position kp="1.29655" kv="0.0" forcerange="-1.81423 1.81423" ctrlrange="-10.0 10.0"/>
       <!-- 125 kp -->
       <!-- <position kp="0.35" kv="0.0" forcerange="-0.96 0.96" ctrlrange="-10.0 10.0"/> -->
+    </default>
+    <default class="chosen_actuator_small">
+      <!-- Feetech SCS0009: head_pitch / head_yaw / head_roll.
+           300 deg travel, 1024 steps, no bearing + POM horn.
+           Gains ESTIMATED from datasheet torque; refit with BAM. -->
+      <geom contype="0" conaffinity="0"/>
+      <joint damping="0.0155331" frictionloss="0.00140678" armature="0.00022"/>
+      <position kp="0.161193" kv="0.0" forcerange="-0.225553 0.225553" ctrlrange="-10.0 10.0"/>
     </default>
     <default class="passive_wheel">
       <geom contype="0" conaffinity="0"/>
@@ -90,11 +98,38 @@
       <joint damping="0.01" frictionloss="0" armature="0.001" limited="true" range="-0.017453292519943295 0.017453292519943295" solreflimit="0.01 1" solimplimit="0.95 0.999 0.0001 0.5 2"/>
     </default>
   </default>
+  <contact>
+    <!-- The real CAD leg parts never enter the battery's box anywhere in the
+         full hip yaw/roll/pitch travel (checked against the assembly STLs). The
+         leg COLLISION MESHES here are still the original duck's, and they do
+         intersect it from only 9 deg of hip yaw / 6.6 deg of hip roll -- well
+         inside normal walking. Those contacts are a modelling artefact, not the
+         built robot, so they are excluded. Revisit when the leg collision
+         meshes are regenerated from CAD. -->
+    <exclude body1="battery" body2="yaw2roll"/>
+    <exclude body1="battery" body2="bearing_roll"/>
+    <exclude body1="battery" body2="hip_l"/>
+    <exclude body1="battery" body2="hip_l_2"/>
+    <exclude body1="battery" body2="upper_leg_left"/>
+    <exclude body1="battery" body2="upper_leg_right"/>
+    <exclude body1="battery" body2="leg"/>
+    <exclude body1="battery" body2="leg_2"/>
+    <exclude body1="battery" body2="ankle_left"/>
+    <exclude body1="battery" body2="ankle_right"/>
+  </contact>
   <worldbody>
     <!-- Link trunk_base -->
     <body name="trunk_base" pos="0 0 0.12" quat="1 0 0 0" childclass="microduck">
       <freejoint name="trunk_base_freejoint"/>
-      <inertial pos="-0.0226332 -2.70828e-05 0.00280064" mass="0.199224" fullinertia="0.000123975 0.000145931 0.000115351 7.1651e-08 -2.06915e-05 1.32429e-07"/>
+      <inertial pos="-0.0217515 -0.000271212 -0.00296825" mass="0.503951" quat="0.690902 0.177075 -0.183314 0.676531" diaginertia="0.0013393 0.00126838 0.000344597"/>
+      <!-- The battery, from Battery.stl: 43.0 x 21.0 x 136.0 mm, 240 g, tucked inside the
+           rear bay (assembly Y 55.4..76.4) and hanging 100 mm below the torso behind the
+           legs. Its own body ONLY so it can be excluded from the leg bodies below; it is
+           MASSLESS here because trunk_base's inertial already accounts for it. -->
+      <body name="battery" pos="-0.045125 0 -0.033985">
+        <inertial pos="0 0 0" mass="0" diaginertia="0 0 0"/>
+        <geom name="battery_pack" type="box" class="collision" pos="0 0 0" size="0.0105 0.0215 0.068"/>
+      </body>
       <!-- Part seeed_bearing__configuration__22x16x4 -->
       <geom type="mesh" class="visual" pos="0.006 0.0175 -0.005" quat="1 -0 -0 0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
       <!-- Part right_shell -->
@@ -123,7 +158,7 @@
         <!-- Joint from trunk_base to yaw2roll -->
         <joint axis="0 0 1" name="left_hip_yaw" type="hinge" range="-0.4363323129985824 0.5235987755982988" class="chosen_actuator"/>
         <joint axis="0 0 1" name="passive_left_hip_yaw_backlash" type="hinge" class="backlash"/>
-        <inertial pos="-8.8e-11 0.00099414 0.0168917" mass="0.0230406" fullinertia="4.1964e-06 3.41752e-06 2.3265e-06 -0 -0 -5.0881e-08"/>
+        <inertial pos="-1.45068e-10 0.00163884 0.027846" mass="0.0749987" quat="0.99973 -0.0232491 0 0" diaginertia="2.08259e-05 1.79143e-05 9.87287e-06"/>
         <!-- Part yaw2roll -->
         <geom type="mesh" class="visual" pos="-0.0175 -0.002 0.0125" quat="0 1 0 0" mesh="yaw2roll" material="yaw2roll_material"/>
         <!-- Part xl330_3 -->
@@ -137,7 +172,7 @@
           <!-- Joint from yaw2roll to hip_l -->
           <joint axis="0 0 1" name="left_hip_roll" type="hinge" range="-0.3839724354386992 0.38397243543880577" class="chosen_actuator"/>
           <joint axis="0 0 1" name="passive_left_hip_roll_backlash" type="hinge" class="backlash"/>
-          <inertial pos="0.014815 1.6179e-08 -0.00829992" mass="0.00618934" fullinertia="8.60626e-07 1.15753e-06 6.51588e-07 1e-12 3.89882e-07 -1e-12"/>
+          <inertial pos="0.0380472 4.15502e-08 -0.0213155" mass="0.0786731" quat="0.94694 -1.4126e-05 -0.321411 3.89086e-05" diaginertia="2.84877e-05 1.96985e-05 1.55619e-05"/>
           <!-- Part seeed_bearing__configuration__22x16x4_4 -->
           <geom type="mesh" class="visual" pos="0.021 0 -0.0185" quat="0.5 0.5 0.5 0.5" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
           <!-- Part hip_l -->
@@ -147,7 +182,7 @@
             <!-- Joint from hip_l to upper_leg_left -->
             <joint axis="0 0 1" name="left_hip_pitch" type="hinge" range="-1.570796326794949 1.5707963267948442" class="chosen_actuator"/>
             <joint axis="0 0 1" name="passive_left_hip_pitch_backlash" type="hinge" class="backlash"/>
-            <inertial pos="0.006766 0.0228838 0.0134531" mass="0.0482067" fullinertia="1.68753e-05 1.03691e-05 1.98269e-05 -4.41852e-06 2.27982e-07 3.89298e-07"/>
+            <inertial pos="0.0119679 0.0404774 0.0237961" mass="0.0764671" quat="0.620818 0.37428 -0.583696 0.365786" diaginertia="2.56227e-05 2.29355e-05 9.84724e-06"/>
             <!-- Part upper_leg_left -->
             <geom type="mesh" class="visual" pos="-0 -0 -0.0425" quat="0.5 -0.5 -0.5 -0.5" mesh="upper_leg_left" material="upper_leg_left_material"/>
             <!-- Part xl330_4 -->
@@ -159,22 +194,22 @@
             <!-- Part xl330_5 -->
             <geom type="mesh" class="visual" pos="0 -0 0.0125" quat="0.5 0.5 -0.5 0.5" mesh="xl330" material="xl330_material"/>
             <!-- Link leg -->
-            <body name="leg" pos="0.022 0.0357771 -0.004" quat="0 0.707107 0.707107 0">
+            <body name="leg" pos="0.02995143 0.04870797 -0.004" quat="0 0.707107 0.707107 0">
               <!-- Joint from upper_leg_left to leg -->
               <joint axis="0 0 1" name="left_knee" type="hinge" range="-1.5707963267948983 1.5707963267948948" class="chosen_actuator"/>
               <joint axis="0 0 1" name="passive_left_knee_backlash" type="hinge" class="backlash"/>
-              <inertial pos="-1.52e-10 0.0318937 -0.00953505" mass="0.0215844" fullinertia="5.25056e-06 2.15507e-06 4.33925e-06 -1e-12 0 7.65005e-07"/>
+              <inertial pos="-1.78743e-10 0.0375051 -0.0112127" mass="0.0744991" quat="0.806473 0.591271 0 0" diaginertia="2.4381e-05 2.10888e-05 9.92256e-06"/>
               <!-- Part leg -->
               <geom type="mesh" class="visual" pos="-0.022 0.0357771 0.0385" quat="0.5 0.5 0.5 -0.5" mesh="leg" material="leg_material"/>
               <geom type="mesh" class="self_collision_only" pos="-0.022 0.0357771 0.0385" quat="0.5 0.5 0.5 -0.5" mesh="leg" material="leg_material"/>
               <!-- Part xl330_6 -->
               <geom type="mesh" class="visual" pos="-0 0.042 -0.0115" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material"/>
               <!-- Link ankle_left -->
-              <body name="ankle_left" pos="-0 0.042 -0.026" quat="0 -1 -0 0">
+              <body name="ankle_left" pos="-0 0.05237 -0.026" quat="0 -1 -0 0">
                 <!-- Joint from leg to ankle_left -->
                 <joint axis="0 0 1" name="left_ankle" type="hinge" range="-1.5707963267949063 1.5707963267948868" class="chosen_actuator"/>
                 <joint axis="0 0 1" name="passive_left_ankle_backlash" type="hinge" class="backlash"/>
-                <inertial pos="-0.00615742 -0.0137483 -0.0156585" mass="0.0300246" fullinertia="5.91525e-06 1.11534e-05 7.74016e-06 -2.05354e-07 8.218e-08 5.6722e-08"/>
+                <inertial pos="-0.00707845 -0.0158046 -0.0180005" mass="0.0304348" quat="0.474723 0.505182 0.517426 0.501696" diaginertia="1.40612e-05 8.0699e-06 8.0429e-06"/>
                 <!-- Part sole_left -->
                 <geom type="mesh" class="visual" pos="-0.022 0.00622291 -0.0647" quat="0.5 -0.5 -0.5 -0.5" mesh="sole_left" material="sole_left_material"/>
                 <geom type="mesh" name="left_foot_collision" class="collision" pos="-0.022 0.00622291 -0.0647" quat="0.5 -0.5 -0.5 -0.5" mesh="sole_left" material="sole_left_material"/>
@@ -196,7 +231,7 @@
         <!-- Joint from trunk_base to neck -->
         <joint axis="0 0 1" name="neck_pitch" type="hinge" range="-1.5707963267948974 1.0471975511965967" class="chosen_actuator"/>
         <joint axis="0 0 1" name="passive_neck_pitch_backlash" type="hinge" class="backlash"/>
-        <inertial pos="-0 -0.025 0.0141665" mass="0.0368414" fullinertia="1.72925e-05 3.12694e-06 1.63707e-05 -0 0 -0"/>
+        <inertial pos="-0 -0.025 0.0141665" mass="0.0868414" fullinertia="4.07613e-05 7.37073e-06 3.85885e-05 -0 0 -0"/>
         <!-- Part neck -->
         <geom type="mesh" class="visual" pos="0.022 0.05 0.028" quat="0.5 0.5 0.5 -0.5" mesh="neck" material="neck_material"/>
         <!-- Part xl330_7 -->
@@ -208,9 +243,9 @@
         <!-- Link neck_pitch -->
         <body name="neck_pitch" pos="-0 -0.05 0" quat="0 1 -0 -0">
           <!-- Joint from neck to neck_pitch -->
-          <joint axis="0 0 1" name="head_pitch" type="hinge" range="-1.5707963267948966 1.5707963267948966" class="chosen_actuator"/>
+          <joint axis="0 0 1" name="head_pitch" type="hinge" range="-1.5707963267948966 1.5707963267948966" class="chosen_actuator_small"/>
           <joint axis="0 0 1" name="passive_head_pitch_backlash" type="hinge" class="backlash"/>
-          <inertial pos="-6.533e-09 0.0116641 -0.0145" mass="0.00572" fullinertia="1.09186e-06 9.66855e-07 5.12111e-07 0 0 0"/>
+          <inertial pos="-6.533e-09 0.0116641 -0.0145" mass="0.00092" fullinertia="1.75614e-07 1.55508e-07 8.23675e-08 0 0 0"/>
           <!-- Part neck_pitch -->
           <geom type="mesh" class="visual" pos="-0 0.0287931 -0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="neck_pitch" material="neck_pitch_material"/>
           <!-- Part seeed_bearing__configuration__22x16x4_6 -->
@@ -218,9 +253,9 @@
           <!-- Link yaw_roll_motion -->
           <body name="yaw_roll_motion" pos="-0 0.0186931 -0.0145" quat="0 -0 -0.707107 -0.707107">
             <!-- Joint from neck_pitch to yaw_roll_motion -->
-            <joint axis="0 0 1" name="head_yaw" type="hinge" range="-2.9670597283903613 2.9670597283903595" class="chosen_actuator"/>
+            <joint axis="0 0 1" name="head_yaw" type="hinge" range="-2.530727415 2.530727415" class="chosen_actuator_small"/>
             <joint axis="0 0 1" name="passive_head_yaw_backlash" type="hinge" class="backlash"/>
-            <inertial pos="-0.000166657 -0.00500964 0.0178065" mass="0.0486" fullinertia="6.97903e-06 8.10293e-06 9.57884e-06 3.21657e-07 -3.4797e-08 3.4295e-07"/>
+            <inertial pos="-0.000166657 -0.00500964 0.0178065" mass="0.0438" fullinertia="6.28974e-06 7.30264e-06 8.63278e-06 2.89888e-07 -3.13603e-08 3.09078e-07"/>
             <!-- Part yaw_roll_motion -->
             <geom type="mesh" class="visual" pos="0 0 0.01" quat="0.707107 0 0 0.707107" mesh="yaw_roll_motion" material="yaw_roll_motion_material"/>
             <!-- Part xl330_9 -->
@@ -232,9 +267,9 @@
             <!-- Link jaw_soft -->
             <body name="jaw_soft" pos="-0.0179 0 0.0145" quat="0.707107 0 -0.707107 -0">
               <!-- Joint from yaw_roll_motion to jaw_soft -->
-              <joint axis="0 0 1" name="head_roll" type="hinge" range="-0.43633231299858327 0.4363323129985815" class="chosen_actuator"/>
+              <joint axis="0 0 1" name="head_roll" type="hinge" range="-0.43633231299858327 0.4363323129985815" class="chosen_actuator_small"/>
               <joint axis="0 0 1" name="passive_head_roll_backlash" type="hinge" class="backlash"/>
-              <inertial pos="0.00460523 0.00120047 -0.0324761" mass="0.188766" fullinertia="0.000320811 0.0002541 0.000149882 -6.32293e-07 6.57153e-06 4.18477e-06"/>
+              <inertial pos="0.00460523 0.00120047 -0.0324761" mass="0.197166" fullinertia="0.000335087 0.000265407 0.000156552 -6.6043e-07 6.86396e-06 4.37099e-06"/>
               <!-- Part lens -->
               <geom type="mesh" class="visual" pos="0.0155 -9.13778e-05 -0.05548" quat="0.5 -0.5 0.5 -0.5" mesh="lens" material="lens_material"/>
               <!-- Part face_part -->
@@ -285,7 +320,7 @@
         <!-- Joint from trunk_base to bearing_roll -->
         <joint axis="0 0 1" name="right_hip_yaw" type="hinge" range="-0.523598775598297 0.43633231299858416" class="chosen_actuator"/>
         <joint axis="0 0 1" name="passive_right_hip_yaw_backlash" type="hinge" class="backlash"/>
-        <inertial pos="-8.8e-11 0.00099414 0.0168917" mass="0.0230406" fullinertia="4.1964e-06 3.41752e-06 2.3265e-06 -0 -0 -5.0881e-08"/>
+        <inertial pos="-1.45068e-10 0.00163884 0.027846" mass="0.0749988" quat="0.99973 -0.0232491 0 0" diaginertia="2.08259e-05 1.79143e-05 9.87288e-06"/>
         <!-- Part yaw2roll_2 -->
         <geom type="mesh" class="visual" pos="-0.0175 -0.002 0.0125" quat="0 1 0 0" mesh="yaw2roll" material="yaw2roll_material"/>
         <!-- Part xl330_12 -->
@@ -299,7 +334,7 @@
           <!-- Joint from bearing_roll to hip_l_2 -->
           <joint axis="0 0 1" name="right_hip_roll" type="hinge" range="-0.3839724354387507 0.38397243543875426" class="chosen_actuator"/>
           <joint axis="0 0 1" name="passive_right_hip_roll_backlash" type="hinge" class="backlash"/>
-          <inertial pos="0.014815 1.6212e-08 -0.00829992" mass="0.00618934" fullinertia="8.60626e-07 1.15753e-06 6.51588e-07 1e-12 3.89882e-07 -1e-12"/>
+          <inertial pos="0.0380471 4.16349e-08 -0.0213155" mass="0.0786731" quat="0.94694 -1.4126e-05 -0.321411 3.89086e-05" diaginertia="2.84877e-05 1.96985e-05 1.55619e-05"/>
           <!-- Part hip_l_2 -->
           <geom type="mesh" class="visual" pos="-0.0175 0 -0.0185" quat="0.707107 -0.707107 -0 -0" mesh="hip_l" material="hip_l_material"/>
           <!-- Part seeed_bearing__configuration__22x16x4_10 -->
@@ -309,7 +344,7 @@
             <!-- Joint from hip_l_2 to upper_leg_right -->
             <joint axis="0 0 1" name="right_hip_pitch" type="hinge" range="-1.57079632679494 1.570796326794853" class="chosen_actuator"/>
             <joint axis="0 0 1" name="passive_right_hip_pitch_backlash" type="hinge" class="backlash"/>
-            <inertial pos="-0.006766 0.0228838 0.0134531" mass="0.0482067" fullinertia="1.68753e-05 1.03691e-05 1.98269e-05 4.41852e-06 -2.27982e-07 3.89298e-07"/>
+            <inertial pos="-0.0119685 0.0404798 0.0237975" mass="0.0764666" quat="0.365786 0.583696 -0.37428 0.620818" diaginertia="2.56013e-05 2.29278e-05 9.82186e-06"/>
             <!-- Part xl330_13 -->
             <geom type="mesh" class="visual" pos="-0.022 0.0357771 0.0125" quat="0.707107 -0 -0.707107 -0" mesh="xl330" material="xl330_material"/>
             <!-- Part seeed_bearing__configuration__22x16x4_11 -->
@@ -321,22 +356,22 @@
             <!-- Part xl330_14 -->
             <geom type="mesh" class="visual" pos="-0 -0 0.0125" quat="0.5 0.5 -0.5 0.5" mesh="xl330" material="xl330_material"/>
             <!-- Link leg_2 -->
-            <body name="leg_2" pos="-0.022 0.0357771 -0.004" quat="0 1 -0 -0">
+            <body name="leg_2" pos="-0.02995143 0.04870797 -0.004" quat="0 1 -0 -0">
               <!-- Joint from upper_leg_right to leg_2 -->
               <joint axis="0 0 1" name="right_knee" type="hinge" range="-1.5707963267949339 1.5707963267948593" class="chosen_actuator"/>
               <joint axis="0 0 1" name="passive_right_knee_backlash" type="hinge" class="backlash"/>
-              <inertial pos="-0.0318937 -1.52e-10 -0.00953505" mass="0.0215844" fullinertia="2.15507e-06 5.25056e-06 4.33925e-06 1e-12 -7.65005e-07 0"/>
+              <inertial pos="-0.0375051 -1.78744e-10 -0.0112127" mass="0.0744991" quat="0.570263 0.418092 0.418092 0.570263" diaginertia="2.4381e-05 2.10888e-05 9.92256e-06"/>
               <!-- Part xl330_15 -->
               <geom type="mesh" class="visual" pos="-0.042 0 -0.0115" quat="0.707107 -0 -0.707107 -0" mesh="xl330" material="xl330_material"/>
               <!-- Part leg_2 -->
               <geom type="mesh" class="visual" pos="-0.0357771 -0.022 0.0385" quat="0.707107 0 0.707107 -0" mesh="leg" material="leg_material"/>
               <geom type="mesh" class="self_collision_only" pos="-0.0357771 -0.022 0.0385" quat="0.707107 0 0.707107 -0" mesh="leg" material="leg_material"/>
               <!-- Link ankle_right -->
-              <body name="ankle_right" pos="-0.042 0 -0.026" quat="0 -0.707107 -0.707107 0">
+              <body name="ankle_right" pos="-0.05237 0 -0.026" quat="0 -0.707107 -0.707107 0">
                 <!-- Joint from leg_2 to ankle_right -->
                 <joint axis="0 0 1" name="right_ankle" type="hinge" range="-1.5707963267949028 1.5707963267948903" class="chosen_actuator"/>
                 <joint axis="0 0 1" name="passive_right_ankle_backlash" type="hinge" class="backlash"/>
-                <inertial pos="0.00615539 -0.0137482 -0.0156566" mass="0.0300251" fullinertia="5.91534e-06 1.11534e-05 7.74015e-06 2.04877e-07 -8.2467e-08 5.7017e-08"/>
+                <inertial pos="0.00707689 -0.0158063 -0.0180005" mass="0.0304437" quat="0.517424 0.501653 0.474683 0.505266" diaginertia="1.40646e-05 8.07149e-06 8.04515e-06"/>
                 <!-- Part ankle_right -->
                 <geom type="mesh" class="visual" pos="0.022 0.00622291 -0.0647" quat="0.5 -0.5 0.5 0.5" mesh="ankle_right" material="ankle_right_material"/>
                 <!-- Part sole_right -->
@@ -440,9 +475,9 @@
     <position class="chosen_actuator" name="left_knee" joint="left_knee"/>
     <position class="chosen_actuator" name="left_ankle" joint="left_ankle"/>
     <position class="chosen_actuator" name="neck_pitch" joint="neck_pitch"/>
-    <position class="chosen_actuator" name="head_pitch" joint="head_pitch"/>
-    <position class="chosen_actuator" name="head_yaw" joint="head_yaw"/>
-    <position class="chosen_actuator" name="head_roll" joint="head_roll"/>
+    <position class="chosen_actuator_small" name="head_pitch" joint="head_pitch"/>
+    <position class="chosen_actuator_small" name="head_yaw" joint="head_yaw"/>
+    <position class="chosen_actuator_small" name="head_roll" joint="head_roll"/>
     <position class="chosen_actuator" name="right_hip_yaw" joint="right_hip_yaw"/>
     <position class="chosen_actuator" name="right_hip_roll" joint="right_hip_roll"/>
     <position class="chosen_actuator" name="right_hip_pitch" joint="right_hip_pitch"/>

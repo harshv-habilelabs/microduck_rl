@@ -1,7 +1,17 @@
 # AGENTS.md
 
-RL training environments for Microduck — a ~800 g, ~25 cm tall bipedal
-robot with 14 Dynamixel XL330 servos — built on [mjlab](https://github.com/mujocolab/mjlab)
+RL training environments for Microduck — a ~25 cm tall bipedal robot — built on
+[mjlab](https://github.com/mujocolab/mjlab)
+
+> **This branch is retargeted to new hardware.** 1286 g, 11x Waveshare ST3215-HS
+> (legs + neck_pitch) + 4x Feetech SCS0009 (head + jaw), instead of ~800 g with
+> 14 Dynamixel XL330. Masses, joint limits and actuator classes are updated;
+> **geometry and the BAM actuator model are NOT** — so do not deploy a policy
+> trained here. **Start at `docs/ROADMAP.md`** — the consolidated plan, what is
+> measured and what is not, and the ordered critical path. Then
+> `docs/servo_retarget.md` before touching the robot model,
+> the actuator config, or anything torque-related. Passages below that cite
+> XL330 servos, metal/plastic gear mixes or ~800 g describe the stock build.
 (MuJoCo Warp) with PPO (rsl_rl). Policies are trained here at 50 Hz, exported to
 ONNX, and deployed by the runtime in the `pollen-robotics/microduck` repo on
 the real robot. Sim2real transfer

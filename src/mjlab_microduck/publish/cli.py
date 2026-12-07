@@ -266,8 +266,41 @@ def run(cfg: PublishConfig) -> int:
     return 0
 
 
+#: Escape hatch for publishing while the servo retarget is unfinished. Set it
+#: only to move a policy you KNOW is for design validation, never to get a
+#: policy onto the robot faster.
+_ALLOW_UNFITTED = "MICRODUCK_ALLOW_UNFITTED_PUBLISH"
+
+
+def _gate_on_servo_retarget() -> None:
+    """Refuse to publish while the actuator model describes a different motor.
+
+    `publish` uploads to the Hub, which is where the robot's daemon loads
+    policies from -- the last point at which anything can be stopped before it
+    reaches hardware. A policy trained against XL330 dynamics on a 1.29 kg
+    Waveshare/Feetech robot will not transfer, and finding that out by watching
+    it fall over is the expensive way.
+    """
+    import os
+
+    from mjlab_microduck.robot import servo_specs
+
+    if servo_specs.RETARGET_COMPLETE:
+        return
+    if os.environ.get(_ALLOW_UNFITTED, "").strip().lower() in ("1", "true", "yes"):
+        print(f"[publish] WARNING: {_ALLOW_UNFITTED} is set -- publishing a "
+              "policy whose actuator model is NOT the robot's servos.")
+        return
+    try:
+        servo_specs.assert_deployable()
+    except RuntimeError as exc:
+        _fail(f"{exc}\n\nOverride with {_ALLOW_UNFITTED}=1 if this policy is "
+              "for design validation and will not be run on hardware.")
+
+
 def main() -> int:
     cfg = tyro.cli(PublishConfig)
+    _gate_on_servo_retarget()
     return run(cfg)
 
 

@@ -115,15 +115,19 @@ _NECK_JOINTS = [5, 6, 7, 8]
 
 # Trunk height targets (m) — both MEASURED in sim, never carried across robot
 # or keyframe changes (sit run-1 / standup lessons).
-STAND_Z = 0.115
-SIT_Z   = 0.060
+# PROVISIONAL (2026-12-07): 0.115 was a measured equilibrium on the
+# upstream robot; legs are now 1.304x longer. 0.1371 = that value plus the
+# 22.1 mm the STAND keyframe had to rise. RE-MEASURE with a trained
+# policy at zero command -- this constant must not be carried on faith.
+STAND_Z = 0.1371
+SIT_Z   = 0.092  # PROVISIONAL, +13.4 mm (SIT keyframe lift); RE-MEASURE
 
 # Upright gating window for ``upright_while_tall``: full upright incentive
 # above STAND_UPRIGHT_Z, fades to 0 at SIT_UPRIGHT_Z (committed to the sit).
 # Blocks the "tip backward while still high" descent exploit; the always-on
 # upright_linear floor covers the seated regime.
-STAND_UPRIGHT_Z = 0.10
-SIT_UPRIGHT_Z   = 0.075
+STAND_UPRIGHT_Z = 0.1221
+SIT_UPRIGHT_Z   = 0.107
 
 # Target-ramp duration (s): the command term slews an internal target blend
 # STAND↔SIT over this time, and the posture rewards track the MOVING target.
@@ -342,7 +346,7 @@ def make_microduck_sitstand_env_cfg(
         weight=0.75,
         params={
             "command_name": "twist",
-            "max_height":   0.125,
+            "max_height":   0.1471,
             "max_vz":       MAX_RISE_SPEED,  # explosive launch can't out-earn a gentle rise
         },
     )
@@ -470,7 +474,10 @@ def make_microduck_sitstand_env_cfg(
 
     cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = ("trunk_base",)
     cfg.rewards["body_ang_vel"].weight = -0.05      # velocity value
-    cfg.rewards["angular_momentum"].weight = -0.02  # velocity value
+    # angular_momentum_penalty returns raw |L|^2 and L ~ M*l^2, so the SAME
+    # physical motion now scores 10.9x higher. Divided through to keep
+    # the pressure the gait was tuned with (was -0.02).
+    cfg.rewards["angular_momentum"].weight = -0.00166349
     cfg.rewards.pop("soft_landing", None)           # velocity removes it
 
     # Neck strain while leaned BACK in the sit (the overload symptom). Cost
@@ -662,9 +669,9 @@ def make_microduck_sitstand_env_cfg(
             "sitting_joint_noise_std": 0.10,           # ≈ 6° per joint
             "sitting_tilt_max":        math.radians(8),
             "sitting_z_min":           0.06,            # settles to the 0.060 rest
-            "sitting_z_max":           0.075,
-            "standing_z_min":          0.11,
-            "standing_z_max":          0.12,
+            "sitting_z_max":           0.117,
+            "standing_z_min":          0.1283,
+            "standing_z_max":          0.1383,
         },
     )
 

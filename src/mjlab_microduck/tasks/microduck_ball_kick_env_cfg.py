@@ -95,7 +95,11 @@ BALL_POS_NOISE_XY = 0.015
 BALL_TARGET_SPEED = 1.0
 
 # Trunk standing height (measured natural equilibrium at HOME — see standup env).
-STAND_Z = 0.115
+# PROVISIONAL (2026-12-07): 0.115 was a measured equilibrium on the
+# upstream robot; legs are now 1.304x longer. 0.1371 = that value plus the
+# 22.1 mm the STAND keyframe had to rise. RE-MEASURE with a trained
+# policy at zero command -- this constant must not be carried on faith.
+STAND_Z = 0.1371
 
 _LEG_JOINTS  = [0, 1, 2, 3, 4, 9, 10, 11, 12, 13]
 _NECK_JOINTS = [5, 6, 7, 8]
@@ -301,7 +305,10 @@ def make_microduck_ball_kick_env_cfg(
     cfg.rewards["action_rate_l2"].weight = -0.1  # stage-0; curriculum ramps to -1.0
     cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = ("trunk_base",)
     cfg.rewards["body_ang_vel"].weight = -0.05
-    cfg.rewards["angular_momentum"].weight = -0.02
+    # angular_momentum_penalty returns raw |L|^2 and L ~ M*l^2, so the SAME
+    # physical motion now scores 10.9x higher. Divided through to keep
+    # the pressure the gait was tuned with (was -0.02).
+    cfg.rewards["angular_momentum"].weight = -0.00166349
 
     cfg.rewards["self_collisions"] = RewardTermCfg(
         func=mdp.self_collision_cost,
@@ -443,8 +450,8 @@ def make_microduck_ball_kick_env_cfg(
             "sitting_prob":     0.0,
             "standing_prob":    1.0,
             "sitting_tilt_max": math.radians(5),  # ±5° pitch/roll on the stand
-            "standing_z_min":   0.11,
-            "standing_z_max":   0.12,
+            "standing_z_min":   0.1283,
+            "standing_z_max":   0.1383,
         },
     )
 

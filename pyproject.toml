@@ -37,6 +37,14 @@ dependencies = [
     "torch==2.9.1",
 ]
 
+[project.optional-dependencies]
+# Servo identification on the test bench only (scripts/bench_fit.py). BAM needs
+# optuna to run its CMA-ES study, but nothing in training or deployment imports
+# it, so it stays OUT of the default install that HF Jobs resolves.
+#   uv run --extra bench scripts/bench_fit.py ...
+# cmaes backs bam.fit's default --method cmaes (optuna's CmaEsSampler).
+bench = ["optuna>=4.0", "cmaes>=0.11"]
+
 [project.entry-points."mjlab.tasks"]
 mjlab_microduck = "mjlab_microduck.tasks"
 

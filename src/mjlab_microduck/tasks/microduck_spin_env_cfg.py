@@ -216,7 +216,7 @@ def make_microduck_spin_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
         params={"pattern": NECK_PATTERN_NO_YAW},
     )
     cfg.rewards["joint_torques_l2"] = RewardTermCfg(
-        func=microduck_mdp.joint_torques_l2, weight=-1e-3
+        func=microduck_mdp.joint_torques_l2, weight=-0.000141475
     )
 
     # === TERMINATIONS ===
