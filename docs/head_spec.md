@@ -1,5 +1,17 @@
 # Head + neck brief (above `neck_pitch`)
 
+> **Status 2026-12-08: designed** in `cad/head/` and built into the sim. Kept
+> from the original: the joint chain and axes, and the look (the Pollen shell
+> at 0.95 scale). New: the neck servo's case is the neck link (the trunk shells
+> bolt to both its horns); an arm on its top holds the head_pitch horn 60 mm up;
+> the head_pitch SCS0009 lies in a pod under the head, whose top carries the
+> head_yaw horn; the head_yaw SCS0009 stands in the head with an L bracket for
+> the head_roll horn; head_roll and jaw SCS0009s, Pi Zero 2 W (flat under the
+> crown), camera board, speaker in the head. 181 g above head_pitch, CoM 29.5
+> mm from its axis: **5.3 g.m, over the 4.9 g.m budget below** (77 % of the
+> continuous rating with the head tipped 90 deg; small when upright). Picture:
+> `docs/img/head_design.png`. The rest of this file is the original brief.
+
 The assembly archive stops at `neck_pitch`. Everything above it — three
 SCS0009 servos, their brackets, the shell, the jaw — still has to be designed.
 This is the envelope it has to land inside. It is a constraint sheet, not a

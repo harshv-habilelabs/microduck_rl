@@ -3,23 +3,22 @@
 Consolidates work done in five parallel sessions on branch `new-servos`. Read
 this first; the documents it points at hold the detail.
 
-**Status: the model is retargeted on paper, and nothing is measured.** Masses,
-joint limits, actuator force ranges and travel clips reflect the new servos.
-Geometry, inertia tensors, the BAM actuator model and the bus timing do not.
-A policy trained on this branch must not go on the robot, and `uv run publish`
-now refuses to let one.
+**Status (2026-12-08): the sim is built from the CAD; nothing on the robot is
+measured.** Geometry, joint axes, masses, inertia, collision shapes, leg joint
+limits, the standing pose and the IMU site all come from the CAD now
+(`cad/build_mjcf.py`, section 3g). Still not real: the motor (BAM) models, bus
+timing, the total mass (no electronics in the CAD) and the neck/head (old
+Microduck parts). A policy trained on this branch must not go on the robot, and
+`uv run publish` refuses to let one. What the robot must match:
+`docs/robot_settings.md`.
 
 ---
 
 ## 1. Where the work lives
 
-Everything is in **one uncommitted working tree** on branch `new-servos` —
-32 files, +3532/-219, nothing committed. Five sessions wrote into the same
-checkout, so there is nothing to merge, but also no history and no undo.
-**Committing this is the first action in section 4.**
-
-`tests/test_bench_record_thermal.py` is still untracked — `git add` it or it
-is lost on the first `git checkout`.
+Branch `new-servos` on `harshv-habilelabs/microduck_rl` (committed and pushed;
+the Kaggle notebook trains from it). The table below is the original retarget
+work; section 3g lists the CAD rebuild that superseded parts of it.
 
 The whole tree, together: **332 passed, 5 skipped, 1 xfailed.**
 
@@ -378,6 +377,46 @@ all 8 variants load at 1502.8 g with identical trunk inertials; keyframes verify
 pose by pose; a 1 s hold from STAND stays finite with worst actuator use 37.4%
 (head_pitch, already the known marginal joint).
 
+## 3g. Sim rebuilt from the CAD (2026-12-08)
+
+`cad/build_mjcf.py` is now the single source for the six walk / groundcontact /
+allcollisions (+ backlash) models. Re-run it after any CAD change:
+`python -I cad/build_mjcf.py <assembly_stl_dir> <battery_stl_dir>`.
+
+| What | From | Result |
+|---|---|---|
+| Visual + collision meshes | every CAD part (`assets/cad/`), hulls for contact | feet collide with the floor; all parts in allcollisions |
+| Joint axes and anchors | assembly kinematics | all bodies within 2e-6 deg of the CAD axes |
+| Masses and inertia | part shapes: 0.85 mm walls + 15% infill PLA; 68 g ST3215-HS; 240 g battery | 1291 g; trunk 492 g |
+| Servo placement | penetration check of the solids | hip-pitch servo is in the thigh shell, not the hip |
+| Leg joint ranges | `cad/sweep_joint_limits.py` -> `cad/joint_limits_sweep.json`: first contact of the real solids, minus 3 deg, same both legs | hip roll -19.5/+15 deg (tighter than before); hip pitch -116/+148 |
+| Joint zero | CAD assembly pose | robot servos must be calibrated in that pose |
+| HOME | CoM over the feet with the CAD knee bend | hips 20.2 deg back; trunk z 0.1498; holds in 8/8 noisy trials on the Feetech model |
+| IMU site | free space nearest the CoM: trunk (-2.8, 0, +34) mm | the old spot is inside the hip-yaw parts; picture `docs/img/imu_positions.png` |
+| Reset height | absolute, from HOME | the old 0.12-0.13 m spawned the robot into the floor |
+
+Randomisation was re-sized for this robot in the same change (KP +-25% on;
+trunk mass x0.95-1.35, head x0.8-1.3, legs and neck x0.95-1.08; joint friction
+x0.6-1.5; armature x0.7-1.4; foot friction 0.4-1.3; joint_pos noise
++-0.0026 rad; command delay 10-30 ms, from the measured <20 ms bus response).
+
+**Neck and head (same day).** The neck servo's case is the neck link: the
+trunk shells bolt to both of its horns (it had been counted as trunk mass).
+The head is designed in `cad/head/` (`design_head.py` -> STLs, `check_head.py`
+-> fit, motion, torque budget) around the SCS0009s, keeping the original
+Pollen look at 0.95 scale; picture `docs/img/head_design.png`, summary at the
+top of `docs/head_spec.md`. Neck/head ranges come from the same sweep
+(`cad/head_limits_sweep.json`): neck -139/+56, head pitch -49/+75.5, yaw
++-145, roll +-22 deg. Model 1329 g. Open: the head is 5.3 g.m against the
+4.9 g.m SCS0009 budget, and it is not yet printed or weighed.
+
+A servo run (2026-12-08, docs/robot_settings.md section 4) checked the leg
+motor model: load = 8 x position error at the factory P = 32 (the sim's error
+gain is within 9 %), and the 3-count unloaded stop error matches the model's
+3.7 counts. Those servos were still at P = 32, not the 16 the sim uses.
+
+---
+
 ## 4. Critical path
 
 Ordered by dependency, not by effort. Steps 3–5 are the long pole and need
@@ -385,10 +424,10 @@ hardware.
 
 | # | Step | Needs | Unblocks |
 |---|---|---|---|
-| 0 | **Commit the tree.** `git add tests/test_bench_record_thermal.py` first. | — | everything; there is currently no undo |
+| 0 | ~~Commit the tree.~~ Done (pushed to `new-servos`). | — | — |
 | 1 | **Resolve the two-rail question** (§3) | a decision, or step 5's brownout test | step 4 |
 | 2 | **Calipers on a servo** → fix the `ESTIMATE` bolt-pattern constants in `cad/servo_cad.py`. Datasheet §9 is a flat image. | 1 servo in hand | step 3 |
-| 3 | **Brackets → CAD → regenerate MJCF.** The hip cluster does not fit: hip_yaw→hip_roll needs +16.0 mm, hip_roll→hip_pitch +6.0 mm, head_yaw→head_roll +2.0 mm. **+16 mm changes effective leg length**, so this regenerates geometry, inertia tensors and collision geoms — and invalidates every torque number above. | step 2 | steps 5, 6 |
+| 3 | ~~Brackets → CAD → regenerate MJCF.~~ **Done 2026-12-08 for legs + trunk** (section 3g); neck/head still wait for their CAD. Original text: **Brackets → CAD → regenerate MJCF.** The hip cluster does not fit: hip_yaw→hip_roll needs +16.0 mm, hip_roll→hip_pitch +6.0 mm, head_yaw→head_roll +2.0 mm. **+16 mm changes effective leg length**, so this regenerates geometry, inertia tensors and collision geoms — and invalidates every torque number above. | step 2 | steps 5, 6 |
 | 4 | **Bench-fit BAM**, both servos, two arm geometries each, two kp values each. `m6`, 20k+ trials, overnight. | 1 of each servo + 2 supplies + pendulum; step 1 | the only thing standing between sim and hardware |
 | 5 | **Assemble, then measure**: weigh it → `MEASURED_ROBOT_MASS_KG`; bus scan (15 unique IDs); direction check; zero offsets; rail voltages under load; travel check; backlash per joint; bus command delay; brownout. | the robot | step 6 |
 | 6 | **Retune for 1.29–1.5 kg.** `action_scale` and the reward weights were tuned for 800 g. Rerun `servo_budget.py --traj` against the first real gait. | steps 3, 5 | a policy worth deploying |
@@ -405,16 +444,19 @@ only for policies that will not touch the robot.
 Each of these is a known, deliberate inaccuracy, listed so nobody rediscovers
 it as a bug.
 
-- **Encoder quantization vs observation noise.** Training adds ±0.001 rad to
+- ~~Encoder quantization vs observation noise.~~ **Fixed 2026-12-08** (noise
+  +-0.0026 rad; the xfail marker is removed). Original note: Training adds ±0.001 rad to
   joint positions; the SCS0009 quantizes at 0.0051 rad — the head joints train
   on data ~5× finer than the robot can produce. Legs are fine (0.0015 rad).
   Needs per-joint observation noise. Tracked by a `xfail(strict=True)` test, so
   fixing it fails the suite until the marker is removed.
-- **Mass attribution is distal-heavy.** Each servo's mass delta goes onto the
+- ~~Mass attribution is distal-heavy.~~ **Resolved 2026-12-08**: masses come
+  per part from the CAD. Original note: Each servo's mass delta goes onto the
   body its joint actuates; real CAD splits a servo across the joint. Totals are
   right, the distribution is slightly too far out, which makes the torque
   numbers **conservative** — the safe direction. Resolved by step 3.
-- **Collision geoms are still XL330-sized** (45×25×35 mm servo in a 20×34×26
+- ~~Collision geoms are still XL330-sized~~ **Resolved 2026-12-08** for legs and
+  trunk (CAD hulls); the neck/head are still the old parts. Original note: (45×25×35 mm servo in a 20×34×26
   envelope), so sim self-collision is optimistic. Resolved by step 3.
 - **Backlash is assumed, not measured.** `-Backlash-` variants model ±1° from
   XL330 metal gears. The STS3215 datasheet claims ±0.5°; the SCS0009 has no
