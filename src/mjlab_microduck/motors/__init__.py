@@ -51,11 +51,12 @@ ST3215_VIN_DROP_GAIN_RANGE = (0.0, 0.2)
 ST3215_VIN_MIN = 9.0
 SCS0009_VIN_RANGE = (5.8, 6.2)
 
-# Command delay in physics steps (5 ms): 10-40 ms. Not measured on the Feetech
-# bus. Covers USB (FTDI latency timer set to 1 ms; the 16 ms Linux default alone
-# would eat most of this), a 1 Mbaud sync-write and per-servo position reads.
+# Command delay in physics steps (5 ms): 10-30 ms. The user measured the Feetech
+# bus response time within 20 ms (2026-12-08); +10 ms covers policy inference
+# and scheduling jitter on the robot. Keep the FTDI latency timer at 1 ms (the
+# 16 ms Linux default alone would eat most of this).
 DELAY_MIN_LAG = 2
-DELAY_MAX_LAG = 8
+DELAY_MAX_LAG = 6
 
 # Firmware position error -> PWM duty, per unit of kp. STS3215 value measured by
 # Rhoban with an oscilloscope, times the 12 V fit's correction ratio.
