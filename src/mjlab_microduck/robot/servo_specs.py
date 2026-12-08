@@ -229,23 +229,21 @@ RETARGET_BLOCKERS = (
     "firmware gain; nothing published to check it against",
     "servo firmware P gain on the robot must match the model: ST3215 = 16, "
     "SCS0009 = 15",
-    "bus command delay (delay_min_lag/delay_max_lag) still Dynamixel timing",
-    "inertia orientation: the TRUNK is now exact (pos, quat and moments all "
-    "measured -- the assembly->trunk rotation turned out to be a 90 deg yaw "
-    "about Z, confirmed three ways). The LEG bodies still keep the XL330 "
-    "principal-axis orientation: each leg body frame depends on the joint "
-    "angles of the assembly pose, which would have to be solved for first",
-    "the head sweeps INTO the battery pack above +54 deg of neck_pitch "
-    "(4.7 mm at the +60 deg limit). Either the new head shell clears that "
-    "volume or neck_pitch is capped at +54. Undecided -- head_spec.md 5c",
-    "leg-vs-battery contacts are EXCLUDED in the MJCF because the real CAD "
-    "leg parts never enter the pack's box, while the stale original-duck leg "
-    "collision meshes do, from only 9 deg of hip yaw. Drop the excludes once "
-    "the leg collision meshes are regenerated from CAD",
-    "STAND_Z / SIT_Z / ROLLER_STAND_Z are GEOMETRIC predictions (+22.1 / "
-    "+13.4 / +18.3 mm from the measured resting heights). Upstream's were "
-    "MEASURED equilibria -- where a trained policy settles at zero command. "
-    "Re-measure from the first trained run and correct the constants",
+    "command delay: training randomises 2-6 physics steps (10-30 ms, "
+    "motors.DELAY_*_LAG); the bus response was measured within 20 ms, the "
+    "end-to-end delay (policy output to servo moving) on the robot is not",
+    "robot mass: the model is 1329 g, with the head's electronics estimated and "
+    "none in the trunk or legs (trunk mass randomised x0.95-1.35); weigh the robot",
+    "the head (cad/head) is a design, not yet printed: its mass (181 g above "
+    "head_pitch) is estimated and its moment, 5.3 g.m, is over the 4.9 g.m "
+    "SCS0009 budget (head_spec.md); weigh it, and the head-pitch servo's "
+    "temperature on long forward tilts",
+    "joint zero is the CAD assembly pose and HOME is solved from the CAD: the "
+    "robot's servo offsets, directions, P gain, IMU mount and timing must "
+    "match docs/robot_settings.md",
+    "STAND_Z / SIT_Z / ROLLER_STAND_Z of the stand-up, sit-stand, roulade, "
+    "ball-kick and roller tasks come from the pre-CAD model; only the walking "
+    "tasks use the CAD HOME (trunk z 0.1498). Re-derive before using them",
 )
 
 
@@ -298,10 +296,6 @@ SERVO_FOR_JOINT: dict[str, ServoSpec] = (
     {j: ST3215_HS for j in BIG_JOINTS} | {j: SCS0009 for j in SMALL_JOINTS}
 )
 
-# Which body carries which servo's mass. A servo's case is bolted to the parent
-# link and its horn drives the child; we attribute the whole mass to the child
-# (the body the joint actuates), which is the conservative choice for swing
-# inertia and distal gravity torque.
 # Where each servo's MASS sits -- the body its CASE is bolted to, which is the
 # joint's PARENT, not the child it drives. Corrected against the CAD assembly
 # 2026-12-07; the leg entries used to sit one link too far down the chain.
@@ -312,20 +306,21 @@ SERVO_FOR_JOINT: dict[str, ServoSpec] = (
 #                            shank part is only 6.5 g and the foot carries no
 #                            servo at all.
 #
-# Counts still total 11 ST3215-HS and 4 SCS0009. Head entries are unchanged and
-# remain PROVISIONAL: nothing above neck_pitch exists in CAD yet, so they are
-# the old XL330 layout's guesses (neck_pitch is already under its own floor).
+# Counts total 11 ST3215-HS and 4 SCS0009, matching cad/build_mjcf.py
+# (2026-12-08): the hip-pitch case ("Cover to Hip M") sits in the thigh shell,
+# not hip_l; the neck servo's CASE is the neck link (the trunk shells bolt to
+# both its horns); the head (cad/head) holds head_pitch in the pod
+# (neck_pitch), head_yaw in yaw_roll_motion, head_roll + jaw in the head.
 BODY_SERVO_COUNT: dict[str, tuple[ServoSpec, int]] = {
-    # torso carries both hip_yaw cases plus the neck_pitch case
-    "trunk_base": (ST3215_HS, 3),
-    "yaw2roll": (ST3215_HS, 1), "hip_l": (ST3215_HS, 1),          # roll, pitch
-    "upper_leg_left": (ST3215_HS, 1), "leg": (ST3215_HS, 1),      # knee, ankle
-    "bearing_roll": (ST3215_HS, 1), "hip_l_2": (ST3215_HS, 1),
-    "upper_leg_right": (ST3215_HS, 1), "leg_2": (ST3215_HS, 1),
+    "trunk_base": (ST3215_HS, 2),                                 # both hip_yaw cases
+    "yaw2roll": (ST3215_HS, 1), "hip_l": (ST3215_HS, 0),          # hip_roll case; none
+    "upper_leg_left": (ST3215_HS, 2), "leg": (ST3215_HS, 1),      # hip_pitch + knee; ankle
+    "bearing_roll": (ST3215_HS, 1), "hip_l_2": (ST3215_HS, 0),
+    "upper_leg_right": (ST3215_HS, 2), "leg_2": (ST3215_HS, 1),
     "ankle_left": (ST3215_HS, 0), "ankle_right": (ST3215_HS, 0),  # feet: none
-    "neck": (SCS0009, 1),                                          # PROVISIONAL
-    "neck_pitch": (SCS0009, 1), "yaw_roll_motion": (SCS0009, 1),   # PROVISIONAL
-    "jaw_soft": (SCS0009, 1),                                      # PROVISIONAL
+    "neck": (ST3215_HS, 1),                                        # the neck servo case
+    "neck_pitch": (SCS0009, 1), "yaw_roll_motion": (SCS0009, 1),
+    "jaw_soft": (SCS0009, 2),                                      # head_roll + jaw
 }
 
 # ---------------------------------------------------------------------------

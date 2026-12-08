@@ -1,7 +1,9 @@
 #!/usr/bin/env python
-"""Build the legs and trunk of every walking MJCF from the CAD, in one pass.
+"""Build every walking MJCF from the CAD (legs, trunk, neck, head), in one pass.
 
-Single source of truth: the CAD assembly STLs. From them, together:
+Single source of truth: the user's CAD assembly STLs for the legs, trunk and
+neck servo, and the head design in cad/head/ (cad/head/design_head.py, built
+around that CAD: stl/*.stl + stl/head_design.json). From them, together:
 
   joints     axis lines read off the servo placeholders (extract_kinematics.py)
   shapes     every printed part and servo, as visual meshes in its body frame
@@ -24,9 +26,10 @@ legs, and must be re-solved for this robot (HOME, keyframes) anyway.
 
 Still NOT from the CAD, because the CAD does not contain them (written into
 the report this prints, and into docs):
-  - the head above neck_pitch (old head re-seated on the CAD neck axis)
-  - the IMU's mounting place (site kept where it was)
-  - electronics, wiring, fasteners, horns: no mass for them anywhere
+  - the head is a design (cad/head/), not yet printed or weighed; its
+    electronics (Pi Zero 2 W, camera, speaker, 8 g of wiring) are lumped
+  - the IMU's mounting place: chosen (IMU_POS_M), not in the CAD
+  - leg/trunk electronics, wiring, fasteners, horns: no mass for them anywhere
 
 Run (STL dirs are DATA, pass them as arguments):
 
@@ -65,18 +68,14 @@ WALL_MM = 0.85          # 2 perimeters x 0.42 mm; top/bottom 4 x 0.2 mm ~ the sa
 INFILL = 0.15           # sparse infill fraction (slicer default 15 %)
 ST3215_G = 68.0         # ST3215-HS, datasheet
 BATTERY_G = 240.0       # measured pack
-# HEAD PLACEHOLDER. No head exists for this robot yet. The old Pollen head is
-# kept for its joint layout and shape, re-seated on the CAD neck axis, with
-# masses set to what the head HAS to come in at, not to the old head:
-#   above head_pitch: 124 g = the SCS0009 budget mass x CoM-offset <= 4.9 g.m
-#     at the old head's 39.3 mm offset (docs/head_spec.md). The old head printed
-#     with this file's wall/infill model is ~122 g of plastic + 3 SCS0009 +
-#     Pi + camera ~ 185 g -- over budget, so it cannot be what gets built.
-#   neck link: 25 g = head_pitch SCS0009 (13.2 g) + bracket.
-# Masses and inertias are scaled (CoM unchanged); training randomises them.
-HEAD_ABOVE_PITCH_G = 124.0
-HEAD_ABOVE_PITCH_BODIES = ("neck_pitch", "yaw_roll_motion", "jaw_soft")
-NECK_LINK_G = 25.0
+# Head (cad/head/design_head.py): parts are STLs already in the trunk frame.
+HEAD_DIR = HERE / "head" / "stl"
+HEAD_BODIES = {"head_pitch": ("neck_pitch", "neck"), "head_yaw": ("yaw_roll_motion", "neck_pitch"),
+               "head_roll": ("jaw_soft", "yaw_roll_motion")}      # joint: (body, parent)
+HEAD_AXIS = {"head_pitch": (0.0, 1.0, 0.0), "head_yaw": (0.0, 0.0, 1.0), "head_roll": (-1.0, 0.0, 0.0)}
+SCS0009_G = 13.2        # datasheet
+# Bought parts in the head, not printed: grams (estimates until weighed).
+LUMP_G = {"horn": 1.0, "pi": 11.0, "camera": 3.0, "speaker": 5.0, "wiring": 8.0}
 # Part name -> grams measured on a scale. Overrides the shell/infill model.
 MEASURED_G: dict[str, float] = {}
 
@@ -95,8 +94,12 @@ def to_trunk(p_mm):
 # ---------------------------------------------------------------------------
 # Bodies. (MJCF name, joint, printed parts, servo parts). %s -> Left/Right.
 TRUNK = dict(printed=["Body_Left", "Body_Right", "Body_Base_Plate", "BatteryHolder"],
-             servos=["Body Inside M left", "Body Inside M Right", "Body to Neck M"],
+             servos=["Body Inside M left", "Body Inside M Right"],
              battery="Battery")
+# The neck servo's CASE is the neck link: the trunk shells (Body_Left/Right)
+# carry discs bolted to both of its horns, so the horns stay with the trunk and
+# the case turns with neck_pitch. Its top carries the head (cad/head).
+NECK_SERVO = "Body to Neck M"
 LEG = [
     # left body, right body, joint, printed, servos
     ("yaw2roll", "bearing_roll", "hip_yaw", ["Hip_MotorPlate_%s", "Yaw_To_Roll_%s"], ["Yaw to Roll Motor %s"]),
@@ -110,26 +113,45 @@ LEG = [
     ("ankle_left", "ankle_right", "ankle", ["Foot_%s"], []),
 ]
 FOOT_BODY = {"left": "ankle_left", "right": "ankle_right"}
+HEAD_SITES = ("head_camera", "tof", "head_imu", "mouth_tip")
+HEAD_BODY_NAMES = ("neck", "neck_pitch", "yaw_roll_motion", "jaw_soft")
+HEAD_EXCLUDES = (("jaw_soft", "neck_pitch"), ("jaw_soft", "neck"), ("yaw_roll_motion", "neck"))
+HEAD_EXCLUDES_SETS = [set(x) for x in HEAD_EXCLUDES]
 
 # Leg joint ranges come from cad/joint_limits_sweep.json (cad/sweep_joint_limits.py:
 # the angle at which real CAD solids first collide, per side and direction). The
 # range is that angle minus LIMIT_MARGIN_DEG, made left/right symmetric by taking
 # the tighter side (every leg joint mirrors by negation), so mirrored behaviour the
 # policy learns is reachable on both legs. A direction free for 180 deg is capped
-# at FREE_LIMIT_DEG from HOME. Head joints keep their ranges (no head CAD yet).
+# at FREE_LIMIT_DEG from HOME (FREE_LIMIT_HEAD_DEG for the 300-deg SCS0009 head
+# servos). The neck and head joints are swept the same way (head_limits_sweep.json).
 JOINT_LIMIT_SOURCE = HERE / "joint_limits_sweep.json"
+HEAD_LIMIT_SOURCE = HERE / "head_limits_sweep.json"
+
+# IMU (trunk frame, m; board flat, x forward, z up). The old Microduck spot,
+# 12 mm under the base plate, is filled by the hip-yaw parts in this CAD (a
+# 22x17x5 mm board overlaps them by 3-4 mm at every hip-yaw angle). This is the
+# free spot inside the body shells closest to the standing robot's CoM that fits
+# a 22x17x5 mm board with 1 mm clearance: centreline, between the two hip-yaw
+# servos, under the neck servo; 55 mm straight above the CoM. Needs a bracket.
+# Chosen for the real robot 2026-12-08 (picture: docs/img/imu_positions.png).
+# Mount it flat, chip x forward, z up; any real tilt must be copied here.
+IMU_POS_M = (-0.0028, 0.0, 0.034)
 LIMIT_MARGIN_DEG = 3.0
 FREE_LIMIT_DEG = 150.0
+FREE_LIMIT_HEAD_DEG = 145.0
 NECK_BODY = "neck"
 VARIANTS = ["robot_walk.xml", "robot_walk_backlash.xml",
             "robot_groundcontact.xml", "robot_groundcontact_backlash.xml",
             "robot_allcollisions.xml", "robot_allcollisions_backlash.xml"]
 
-MATERIALS = {
-    "cad_printed": "0.80 0.82 0.85 1",
-    "cad_servo": "0.18 0.18 0.20 1",
-    "cad_foot": "1.00 0.40 0.12 1",
+MATERIALS = {   # printed parts black (the user's filament); servos a shade lighter
+    "cad_printed": "0.05 0.05 0.05 1",
+    "cad_servo": "0.22 0.22 0.24 1",
+    "cad_foot": "0.05 0.05 0.05 1",
     "cad_battery": "0.30 0.30 0.55 1",
+    "cad_head": "0.05 0.05 0.05 1",
+    "cad_elec": "0.10 0.40 0.20 1",
 }
 
 
@@ -267,13 +289,21 @@ def to_com_inertia(m0, m1, m2):
 
 def load_parts(asm: Path, batt: Path):
     on_disk = {key(f.stem): f for d in (asm, batt) for f in d.glob("*.stl")}
+    head = {key(f.stem): f for f in HEAD_DIR.glob("*.stl")}
 
     def get(name):
         p = on_disk.get(key(name))
+        if p is not None:
+            return to_trunk(read_tris(p).reshape(-1, 3)).reshape(-1, 3, 3)
+        p = head.get(key(name))           # head parts: already trunk frame
         if p is None:
             raise SystemExit(f"missing STL for part {name!r}")
-        return to_trunk(read_tris(p).reshape(-1, 3)).reshape(-1, 3, 3)
+        return read_tris(p)
     return get, on_disk
+
+
+def head_design():
+    return json.loads((HEAD_DIR / "head_design.json").read_text())
 
 
 def kinematics(on_disk):
@@ -373,18 +403,25 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
                     [(s % S, "servo") for s in servos]
             bodies[b] = dict(parent=parent, joint=f"{side}_{j}", anchor=A[f"{side}_{j}"], parts=parts)
             parent = b
-    bodies[NECK_BODY] = dict(parent="trunk_base", joint="neck_pitch", anchor=A["neck_pitch"], parts=[])
+    H = head_design()
+    hparts = {}
+    for name, v in H["parts"].items():
+        hparts.setdefault(v["body"], []).append((name, v["kind"]))
+    bodies[NECK_BODY] = dict(parent="trunk_base", joint="neck_pitch", anchor=A["neck_pitch"],
+                             parts=[(NECK_SERVO, "servo")] + hparts.get(NECK_BODY, []))
+    for j, (b, parent) in HEAD_BODIES.items():
+        bodies[b] = dict(parent=parent, joint=j, anchor=np.array(H["anchors"][j], float), parts=hparts[b])
 
     # -- check every body's joint axis against the CAD axis -----------------
     report = {"axis_check_deg": {}, "bodies": {}, "assumptions": {
         "PLA_DENSITY_g_per_mm3": PLA_DENSITY, "WALL_MM": WALL_MM, "INFILL": INFILL,
         "ST3215_G": ST3215_G, "BATTERY_G": BATTERY_G, "MEASURED_G": MEASURED_G,
-        "HEAD_ABOVE_PITCH_G (placeholder)": HEAD_ABOVE_PITCH_G, "NECK_LINK_G (placeholder)": NECK_LINK_G}}
+        "SCS0009_G": SCS0009_G, "LUMP_G (head, estimates)": LUMP_G, "head_params": H["params"]}}
     for b, info in bodies.items():
         if info["joint"] is None:
             continue
         z = Rb[b][:, 2]
-        d = kin[info["joint"]][1]
+        d = kin[info["joint"]][1] if info["joint"] in kin else np.array(HEAD_AXIS[info["joint"]])
         ang = np.degrees(np.arccos(min(1.0, abs(z @ d))))
         report["axis_check_deg"][b] = round(float(ang), 6)
         if ang > 0.01:
@@ -411,6 +448,10 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
                 m0, m1, m2 = printed_props(consistent_winding(Tb), name)
             elif kind == "servo":
                 m0, m1, m2 = solid_props_at_mass(Tb, ST3215_G)
+            elif kind == "scs0009":
+                m0, m1, m2 = solid_props_at_mass(Tb, SCS0009_G)
+            elif kind in LUMP_G:
+                m0, m1, m2 = solid_props_at_mass(Tb, LUMP_G[kind])
             else:
                 m0, m1, m2 = solid_props_at_mass(Tb, BATTERY_G)
             partmass[name] = round(float(m0), 2)
@@ -438,6 +479,9 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
         p = np.array([bodies[b]["anchor"][0], 0.5 * (Tt[:, 1].min() + Tt[:, 1].max()), Tt[:, 2].min()])
         sites[side] = ((p - bodies[b]["anchor"]) @ Rb[b] / 1000.0, quat_of(Rb[b].T))
         report.setdefault("foot_site_mm_trunk", {})[side] = np.round(p, 2).tolist()
+    for n in HEAD_SITES:
+        p = np.array(H["sites"][n], float)
+        sites[n] = ((p - bodies["jaw_soft"]["anchor"]) @ Rb["jaw_soft"] / 1000.0, None)
 
     # body positions in the parent frame
     for b, info in bodies.items():
@@ -500,12 +544,9 @@ def rewrite(path: Path, bodies, geoms, sites, ranges):
     servo_count: dict[str, int] = {}
     for bname, info in bodies.items():
         el = allb[bname]
-        if bname != NECK_BODY:
-            strip_body(el)
+        strip_body(el)
         if "pos" in info:
             el.set("pos", fmt(info["pos"], 9))
-        if bname == NECK_BODY:
-            continue
         iner = el.find("inertial")
         idx = list(el).index(iner)
         el.remove(iner)
@@ -518,8 +559,10 @@ def rewrite(path: Path, bodies, geoms, sites, ranges):
         k = idx + 1
         el.insert(k, ET.Comment(" CAD parts (cad/build_mjcf.py) ")); k += 1
         for g in geoms.get(bname, []):
-            mat = {"printed": "cad_printed", "servo": "cad_servo", "foot": "cad_foot",
-                   "battery": "cad_battery"}[g["kind"]]
+            head = bname in HEAD_BODY_NAMES
+            mat = {"printed": "cad_head" if head else "cad_printed", "servo": "cad_servo",
+                   "scs0009": "cad_servo", "horn": "cad_servo", "foot": "cad_foot",
+                   "battery": "cad_battery"}.get(g["kind"], "cad_elec")
             if g["kind"] == "battery":
                 # the pack is an exact box (mesh volume = 100.0 % of its bbox)
                 V = g["tb"].reshape(-1, 3) / 1000.0
@@ -535,6 +578,8 @@ def rewrite(path: Path, bodies, geoms, sites, ranges):
                 continue
             el.insert(k, ET.Element("geom", {"type": "mesh", "class": "visual",
                                              "mesh": g["slug"], "material": mat})); k += 1
+            if g["kind"] in LUMP_G:            # bought parts inside the head: mass only
+                continue
             attrs = {"type": "mesh", "mesh": g["slug"] + "_hull", "rgba": "0.9 0.2 0.2 0.3"}
             if g["kind"] == "foot":
                 side = "left" if bname == "ankle_left" else "right"
@@ -545,7 +590,7 @@ def rewrite(path: Path, bodies, geoms, sites, ranges):
                 attrs["class"] = "self_collision_only"
             else:
                 attrs["class"] = "collision"
-                if g["kind"] == "servo":
+                if g["kind"] in ("servo", "scs0009"):
                     # servo housings: the fall tasks' impact sensor watches these
                     n = servo_count.get(bname, 0); servo_count[bname] = n + 1
                     attrs["name"] = f"{bname}_{n}_servo_collision"
@@ -557,18 +602,31 @@ def rewrite(path: Path, bodies, geoms, sites, ranges):
                     s.set("pos", fmt(sites[side][0], 7))
                     s.set("quat", fmt(sites[side][1], 7))
 
-    # head placeholder masses (idempotent: scale TO a total)
-    def scale_to(names, grams):
-        els = [allb[n].find("inertial") for n in names]
-        cur = sum(float(e.get("mass")) for e in els)
-        k = grams / 1000.0 / cur
-        for e in els:
-            e.set("mass", f"{float(e.get('mass')) * k:.6g}")
-            for a in ("diaginertia", "fullinertia"):
-                if e.get(a):
-                    e.set(a, fmt([float(x) * k for x in e.get(a).split()], 7))
-    scale_to(HEAD_ABOVE_PITCH_BODIES, HEAD_ABOVE_PITCH_G)
-    scale_to([NECK_BODY], NECK_LINK_G)
+    for s in root.iter("site"):
+        if s.get("name") == "imu":
+            s.set("pos", fmt(IMU_POS_M, 6)); s.set("quat", "1 0 0 0")
+    head_el = allb["jaw_soft"]
+    for ch in head_el:
+        if ch.tag in ("site", "camera") and ch.get("name") in HEAD_SITES:
+            ch.set("pos", fmt(sites[ch.get("name")][0], 7))
+
+    # contact excludes between head bodies whose convex hulls overlap by
+    # design (the shell's hull spans the floor opening the pod and neck arm sit
+    # in). Real contact there is ruled out by the swept joint limits.
+    for c in root.findall("contact"):
+        for ex in list(c):
+            if ex.tag == "exclude" and {ex.get("body1"), ex.get("body2")} in HEAD_EXCLUDES_SETS:
+                c.remove(ex)
+            elif ex.tag is ET.Comment and "build_mjcf: head excludes" in (ex.text or ""):
+                c.remove(ex)
+        if not [e for e in c if e.tag != ET.Comment]:
+            root.remove(c)
+    con = ET.Element("contact")
+    con.append(ET.Comment(" build_mjcf: head excludes (hulls overlap by design; limits are swept) "))
+    for b1, b2 in HEAD_EXCLUDES:
+        con.append(ET.Element("exclude", {"body1": b1, "body2": b2}))
+    actuator = root.find("actuator")
+    root.insert(list(root).index(actuator) if actuator is not None else len(root), con)
 
     # assets: add CAD meshes + materials, drop meshes no geom uses any more
     asset = root.find("asset")
@@ -598,9 +656,9 @@ def rewrite(path: Path, bodies, geoms, sites, ranges):
     ET.indent(tree, space="  ")
     body = ET.tostring(root, encoding="unicode")
     head = ('<?xml version="1.0" ?>\n'
-            "<!-- Legs and trunk: generated from the CAD by cad/build_mjcf.py (do not hand-edit\n"
-            "     those bodies; rerun the script). Head above neck_pitch: old Pollen head,\n"
-            "     placeholder until the head is designed. -->\n")
+            "<!-- Robot bodies generated by cad/build_mjcf.py from the user's CAD (legs, trunk,\n"
+            "     neck servo) and the head design in cad/head/. Do not hand-edit those bodies;\n"
+            "     rerun the script. -->\n")
     path.write_text(head + body + "\n")
 
 
@@ -621,6 +679,28 @@ def leg_joint_ranges(path: Path = JOINT_LIMIT_SOURCE) -> dict[str, tuple[float, 
     return out
 
 
+# Joints the policy mirrors (left/right symmetry) must have symmetric ranges.
+SYMMETRIC_HEAD = ("head_yaw", "head_roll")
+
+
+def head_joint_ranges(path: Path = HEAD_LIMIT_SOURCE) -> dict[str, tuple[float, float]]:
+    """{joint: (lo, hi)} rad for neck_pitch and the head joints, from the sweep."""
+    if not path.exists():
+        return {}
+    sw = json.loads(path.read_text())
+    mg = np.radians(LIMIT_MARGIN_DEG)
+    out = {}
+    for jn, r in sw.items():
+        free = np.radians(FREE_LIMIT_DEG if jn == "neck_pitch" else FREE_LIMIT_HEAD_DEG)
+        hi = r["plus"]["q"] - mg if r["plus"] else r["home"] + free
+        lo = r["minus"]["q"] + mg if r["minus"] else r["home"] - free
+        hi, lo = min(hi, free), max(lo, -free)          # servo travel about joint zero
+        if jn in SYMMETRIC_HEAD:
+            a = min(-lo, hi); lo, hi = -a, a
+        out[jn] = (lo, hi)
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("asm_dir", type=Path)
@@ -638,8 +718,8 @@ def main() -> int:
     args.report.write_text(json.dumps(report, indent=1))
     if args.dry_run:
         return 0
-    ranges = leg_joint_ranges()
-    print("leg joint ranges (deg):", {k: tuple(round(float(np.degrees(x)), 1) for x in v)
+    ranges = {**leg_joint_ranges(), **head_joint_ranges()}
+    print("joint ranges (deg):", {k: tuple(round(float(np.degrees(x)), 1) for x in v)
                                       for k, v in ranges.items()})
     for v in VARIANTS:
         rewrite(args.robot_dir / v, bodies, geoms, sites, ranges)

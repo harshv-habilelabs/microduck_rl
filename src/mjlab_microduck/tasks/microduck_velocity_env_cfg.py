@@ -70,17 +70,20 @@ HEAD_BODY_NAMES = (
     "(bottom_head_shell|jaw_soft)",
 )
 # CAD-built model (cad/build_mjcf.py). Mass and inertia scaled together, per body group:
-#  trunk: printed parts + 3 servos + battery come from CAD/datasheets, but electronics,
-#    wiring and fasteners are in NO body yet (model 1291 g; the robot is expected nearer
-#    1.5 kg) -- skewed upward until the assembled robot is weighed.
-#  head: a placeholder at the SCS0009 budget (124 g above head_pitch); no real head yet.
-#  legs: 68 g datasheet servo + printed part (wall/infill model, a few g uncertain).
+#  trunk: printed parts + 2 servos + battery come from CAD/datasheets, but electronics,
+#    wiring and fasteners are in NO body yet (model ~1.33 kg with the head) -- skewed
+#    upward until the assembled robot is weighed.
+#  head (above head_pitch): the cad/head design, 181 g with estimated electronics;
+#    not yet printed or weighed.
+#  legs and neck: 68 g datasheet servo + printed part (wall/infill model). The neck
+#    body is the neck servo's case plus the head-pitch arm.
 MASS_INERTIA_RANDOMIZATION_RANGE = (0.95, 1.35)    # trunk_base
-HEAD_MASS_RANDOMIZATION_RANGE = (0.6, 1.5)         # neck and every body above it
-LEG_MASS_RANDOMIZATION_RANGE = (0.95, 1.08)        # every leg link
+HEAD_MASS_RANDOMIZATION_RANGE = (0.8, 1.3)         # every body above head_pitch
+HEAD_MASS_BODY_NAMES = ("neck_pitch", "yaw_roll_motion", "jaw_soft")
+LEG_MASS_RANDOMIZATION_RANGE = (0.95, 1.08)        # every leg link, and the neck
 LEG_BODY_NAMES = (
     "yaw2roll", "hip_l", "upper_leg_left", "leg", "ankle_left",
-    "bearing_roll", "hip_l_2", "upper_leg_right", "leg_2", "ankle_right",
+    "bearing_roll", "hip_l_2", "upper_leg_right", "leg_2", "ankle_right", "neck",
 )
 KP_RANDOMIZATION_RANGE = (0.75, 1.25)  # ±25%: gain chosen from LeRobot/datasheets, not measured
 KD_RANDOMIZATION_RANGE = (0.9, 1.1)  # ±10% (can increase to 0.8-1.2)
@@ -484,9 +487,9 @@ def make_microduck_velocity_env_cfg(
                 "alpha_range": (math.log(_mi_lo) / 2.0, math.log(_mi_hi) / 2.0),
             },
         )
-        # Head (placeholder mass) and legs get their own ranges; see the constants.
+        # Head and legs (+ neck) get their own ranges; see the constants.
         for _ev, _bodies, (_lo, _hi) in (
-            ("randomize_head_mass", HEAD_BODY_NAMES, HEAD_MASS_RANDOMIZATION_RANGE),
+            ("randomize_head_mass", HEAD_MASS_BODY_NAMES, HEAD_MASS_RANDOMIZATION_RANGE),
             ("randomize_leg_mass", LEG_BODY_NAMES, LEG_MASS_RANDOMIZATION_RANGE),
         ):
             cfg.events[_ev] = EventTermCfg(

@@ -1,4 +1,4 @@
-"""Joint limits from the CAD: sweep each leg joint until real parts collide.
+"""Joint limits from the CAD: sweep each joint until real parts collide.
 
 Each joint is turned, from the standing pose (HOME), in 0.5-2 deg steps. At each
 angle, points sampled on every part that moves are tested for depth inside every
@@ -9,7 +9,9 @@ R_HORN of the joint axis on the two bodies the joint connects) are excluded.
 
     python -I cad/sweep_joint_limits.py <asm_dir> <battery_dir> cad         src/mjlab_microduck/robot/microduck/robot_walk.xml <joint,joint,...> cad/joint_limits_sweep.json
 
-Slow (tens of minutes per joint pair). Output feeds JOINT_LIMIT_SOURCE in build_mjcf.py.
+Slow (tens of minutes per joint pair). Output feeds JOINT_LIMIT_SOURCE (legs) and
+HEAD_LIMIT_SOURCE (neck_pitch, head_pitch, head_yaw, head_roll) in build_mjcf.py.
+The neck and head parts are the neck servo (user CAD) and cad/head/stl.
 """
 import sys, json, numpy as np, mujoco, trimesh
 from pathlib import Path
@@ -21,6 +23,9 @@ m=mujoco.MjModel.from_xml_path(XML); d=mujoco.MjData(m)
 get,_=bm.load_parts(ASM,BAT)
 owner={}
 for n in bm.TRUNK['printed']+bm.TRUNK['servos']+[bm.TRUNK['battery']]: owner[n]='trunk_base'
+owner[bm.NECK_SERVO]=bm.NECK_BODY
+for n,v in bm.head_design()['parts'].items():
+    if v['kind'] not in ('pi','camera','speaker','wiring'): owner[n]=v['body']   # bought parts: no shape of record
 for side,Sd in (('left','Left'),('right','Right')):
     for lb,rb,j,pr,sv in bm.LEG:
         for p in pr+sv: owner[p%Sd]= lb if side=='left' else rb
@@ -44,7 +49,8 @@ def fk(q):
     mujoco.mj_kinematics(m,d); return d.xpos.copy()*1000, d.xmat.reshape(-1,3,3).copy()
 X0,R0=fk({})
 HP=0.3521   # HOME hip pitch (microduck_constants.HOME_HIP_PITCH)
-HOME={'left_hip_pitch':HP,'right_hip_pitch':-HP,'left_ankle':-HP,'right_ankle':HP}
+HN=0.3491  # HOME neck_pitch / head_pitch (microduck_constants.HOME_FRAME)
+HOME={'left_hip_pitch':HP,'right_hip_pitch':-HP,'left_ankle':-HP,'right_ankle':HP,'neck_pitch':HN,'head_pitch':HN}
 def anc(b):
     o=[]
     while b>0: o.append(b); b=m.body_parentid[b]

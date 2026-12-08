@@ -1,0 +1,101 @@
+{
+ "neck_pitch": {
+  "home": 0.3491,
+  "at_home": [],
+  "plus": {
+   "deg_from_home": 39.0,
+   "q": 1.0297784082777885,
+   "parts": [
+    [
+     "pod_sleeve",
+     "Body_Left",
+     3.5
+    ],
+    [
+     "pod_sleeve",
+     "Body_Right",
+     0.7
+    ]
+   ]
+  },
+  "minus": {
+   "deg_from_home": 162.0,
+   "q": -2.478333388230814,
+   "parts": [
+    [
+     "shell_jaw",
+     "Hip_MotorPlate_Right",
+     225.5
+    ],
+    [
+     "shell_jaw",
+     "Hip_MotorPlate_Left",
+     216.5
+    ],
+    [
+     "shell_jaw",
+     "Yaw to Roll Motor Left",
+     29.0
+    ]
+   ]
+  }
+ },
+ "head_pitch": {
+  "home": 0.3491,
+  "at_home": [],
+  "plus": {
+   "deg_from_home": 58.5,
+   "q": 1.3701176124166827,
+   "parts": [
+    [
+     "shell_jaw",
+     "neck_cap",
+     34.7
+    ]
+   ]
+  },
+  "minus": {
+   "deg_from_home": 72.0,
+   "q": -0.9075370614359173,
+   "parts": [
+    [
+     "pod_sleeve",
+     "neck_cap",
+     2.5
+    ]
+   ]
+  }
+ },
+ "head_yaw": {
+  "home": 0.0,
+  "at_home": [],
+  "plus": null,
+  "minus": null
+ },
+ "head_roll": {
+  "home": 0.0,
+  "at_home": [],
+  "plus": {
+   "deg_from_home": 27.5,
+   "q": 0.4799655442984406,
+   "parts": [
+    [
+     "jaw_servo_cradle",
+     "roll_bracket",
+     4.7
+    ]
+   ]
+  },
+  "minus": {
+   "deg_from_home": 25.0,
+   "q": -0.4363323129985824,
+   "parts": [
+    [
+     "shell_bottom_head_shell",
+     "pod_sleeve",
+     2.5
+    ]
+   ]
+  }
+ }
+}
