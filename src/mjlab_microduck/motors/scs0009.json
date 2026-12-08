@@ -1,0 +1,9 @@
+{
+  "kt": 0.5729577951308232,
+  "R": 15.24141790557357,
+  "armature": 0.00022,
+  "friction_base": 0.01,
+  "friction_viscous": 0.002,
+  "model": "m1",
+  "actuator": "scs0009_sim"
+}

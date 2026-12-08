@@ -34,12 +34,18 @@ def _geom_names(model):
 def test_allcollisions_servo_geoms_are_named(spec_fn):
     model = spec_fn().compile()
     servo = [n for n in _geom_names(model) if n and n.endswith(SERVO_GEOM_SUFFIX)]
-    # 14 servos; one body carries a 15th xl330 housing mesh in the export.
+    # 11 CAD ST3215 housings (legs, trunk incl. neck_pitch) from cad/build_mjcf.py
+    # + the placeholder head's XL330 meshes.
     assert len(servo) >= 14
     for n in servo:
         g = model.geom(n)
         assert g.contype[0] or g.conaffinity[0], f"{n} is not a collision geom"
-        assert mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_MESH, int(g.dataid[0])) == "xl330"
+        mesh = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_MESH, int(g.dataid[0]))
+        # a servo housing: placeholder head XL330, or a CAD "... M ..." or "... Motor ..." part
+        assert mesh == "xl330" or (mesh.startswith("cad_") and ("_m_" in mesh or "_motor_" in mesh)), mesh
+    cad = [n for n in servo if not model.geom(n).dataid[0] < 0
+           and mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_MESH, int(model.geom(n).dataid[0])).startswith("cad_")]
+    assert len(cad) == 11, cad
 
 
 def test_allcollisions_matches_groundcontact_kinematics():

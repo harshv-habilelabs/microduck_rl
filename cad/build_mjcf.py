@@ -1,0 +1,653 @@
+#!/usr/bin/env python
+"""Build the legs and trunk of every walking MJCF from the CAD, in one pass.
+
+Single source of truth: the CAD assembly STLs. From them, together:
+
+  joints     axis lines read off the servo placeholders (extract_kinematics.py)
+  shapes     every printed part and servo, as visual meshes in its body frame
+  collision  the same parts (MuJoCo collides their convex hulls)
+  mass       printed parts: wall shell + sparse infill, from each part's own
+             volume and surface area (see `printed_props`); servos at the
+             datasheet mass; battery at its measured mass
+  inertia    full tensor in the body frame, about the body CoM
+  sites      foot sites on the real soles
+
+Nothing about the legs or trunk is read from the old Pollen model except
+NAMES and CONVENTIONS (axis sign, body-frame orientation), which the task
+code, the symmetry functions and the exported policies depend on.
+
+Joint zero = the CAD assembly pose. That is the pose the robot is drawn and
+assembled in, so on the real robot "servo at centre (2048) with the horn
+fitted in the CAD pose" is joint zero -- no per-joint offset tables. Every
+hard-coded joint pose in the task configs refers to the OLD duck's zero and
+legs, and must be re-solved for this robot (HOME, keyframes) anyway.
+
+Still NOT from the CAD, because the CAD does not contain them (written into
+the report this prints, and into docs):
+  - the head above neck_pitch (old head re-seated on the CAD neck axis)
+  - the IMU's mounting place (site kept where it was)
+  - electronics, wiring, fasteners, horns: no mass for them anywhere
+
+Run (STL dirs are DATA, pass them as arguments):
+
+    python -I cad/build_mjcf.py <assembly-stl-dir> <battery-stl-dir>
+
+It rewrites robot_{walk,groundcontact,allcollisions}{,_backlash}.xml in place
+and writes meshes to assets/cad/. It is idempotent: run it again after a CAD
+change. The roller variants are a different foot and are left alone.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import struct
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import mujoco
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import extract_kinematics as ek  # noqa: E402
+
+ROBOT_DIR = HERE.parent / "src/mjlab_microduck/robot/microduck"
+MESH_SUBDIR = "cad"
+
+# ---------------------------------------------------------------------------
+# Material / print assumptions. These are the ONLY numbers here that are not
+# read off a shape or a datasheet. Replace them with the slicer settings used,
+# or better, put scale weights of the printed parts into MEASURED_G.
+PLA_DENSITY = 1.24e-3   # g/mm^3
+WALL_MM = 0.85          # 2 perimeters x 0.42 mm; top/bottom 4 x 0.2 mm ~ the same
+INFILL = 0.15           # sparse infill fraction (slicer default 15 %)
+ST3215_G = 68.0         # ST3215-HS, datasheet
+BATTERY_G = 240.0       # measured pack
+# HEAD PLACEHOLDER. No head exists for this robot yet. The old Pollen head is
+# kept for its joint layout and shape, re-seated on the CAD neck axis, with
+# masses set to what the head HAS to come in at, not to the old head:
+#   above head_pitch: 124 g = the SCS0009 budget mass x CoM-offset <= 4.9 g.m
+#     at the old head's 39.3 mm offset (docs/head_spec.md). The old head printed
+#     with this file's wall/infill model is ~122 g of plastic + 3 SCS0009 +
+#     Pi + camera ~ 185 g -- over budget, so it cannot be what gets built.
+#   neck link: 25 g = head_pitch SCS0009 (13.2 g) + bracket.
+# Masses and inertias are scaled (CoM unchanged); training randomises them.
+HEAD_ABOVE_PITCH_G = 124.0
+HEAD_ABOVE_PITCH_BODIES = ("neck_pitch", "yaw_roll_motion", "jaw_soft")
+NECK_LINK_G = 25.0
+# Part name -> grams measured on a scale. Overrides the shell/infill model.
+MEASURED_G: dict[str, float] = {}
+
+# Assembly frame (mm, Z up, +X left, +Y rear) -> trunk_base frame (mm).
+# See cad/apply_inertia.py history for how this was established.
+R_A2T = np.array([[0., -1., 0.], [1., 0., 0.], [0., 0., 1.]])
+ORIGIN_A = np.array([0.0, 14.77, 118.19])
+ORIGIN_T = np.array([6.0, 0.0, -5.0])
+
+
+def to_trunk(p_mm):
+    """Assembly-frame points (mm, (...,3)) -> trunk frame (mm)."""
+    return (np.asarray(p_mm, float) - ORIGIN_A) @ R_A2T.T + ORIGIN_T
+
+
+# ---------------------------------------------------------------------------
+# Bodies. (MJCF name, joint, printed parts, servo parts). %s -> Left/Right.
+TRUNK = dict(printed=["Body_Left", "Body_Right", "Body_Base_Plate", "BatteryHolder"],
+             servos=["Body Inside M left", "Body Inside M Right", "Body to Neck M"],
+             battery="Battery")
+LEG = [
+    # left body, right body, joint, printed, servos
+    ("yaw2roll", "bearing_roll", "hip_yaw", ["Hip_MotorPlate_%s", "Yaw_To_Roll_%s"], ["Yaw to Roll Motor %s"]),
+    ("hip_l", "hip_l_2", "hip_roll", ["Hip_%s"], []),
+    # The hip-pitch servo ("Cover to Hip M") is housed in the thigh shell; its horn
+    # drives Hip_%s. Checked by penetration of the real solids: on the thigh, 0 mm2
+    # over +-40 deg of hip pitch; on hip_l, the shell sits >1 mm inside it at any angle.
+    ("upper_leg_left", "upper_leg_right", "hip_pitch", ["Shell_%s", "Shell_Motor_Cover_%s"],
+     ["Cover to Hip M %s", "Knee to Cover M %s"]),
+    ("leg", "leg_2", "knee", ["Knee_%s"], ["Knee to Foot M %s"]),
+    ("ankle_left", "ankle_right", "ankle", ["Foot_%s"], []),
+]
+FOOT_BODY = {"left": "ankle_left", "right": "ankle_right"}
+
+# Leg joint ranges come from cad/joint_limits_sweep.json (cad/sweep_joint_limits.py:
+# the angle at which real CAD solids first collide, per side and direction). The
+# range is that angle minus LIMIT_MARGIN_DEG, made left/right symmetric by taking
+# the tighter side (every leg joint mirrors by negation), so mirrored behaviour the
+# policy learns is reachable on both legs. A direction free for 180 deg is capped
+# at FREE_LIMIT_DEG from HOME. Head joints keep their ranges (no head CAD yet).
+JOINT_LIMIT_SOURCE = HERE / "joint_limits_sweep.json"
+LIMIT_MARGIN_DEG = 3.0
+FREE_LIMIT_DEG = 150.0
+NECK_BODY = "neck"
+VARIANTS = ["robot_walk.xml", "robot_walk_backlash.xml",
+            "robot_groundcontact.xml", "robot_groundcontact_backlash.xml",
+            "robot_allcollisions.xml", "robot_allcollisions_backlash.xml"]
+
+MATERIALS = {
+    "cad_printed": "0.80 0.82 0.85 1",
+    "cad_servo": "0.18 0.18 0.20 1",
+    "cad_foot": "1.00 0.40 0.12 1",
+    "cad_battery": "0.30 0.30 0.55 1",
+}
+
+
+# ---------------------------------------------------------------------------
+# STL I/O
+
+def key(s: str) -> str:
+    return re.sub(r"\s+", " ", s).strip().casefold()
+
+
+def read_tris(path: Path) -> np.ndarray:
+    with open(path, "rb") as f:
+        f.read(80)
+        n = struct.unpack("<I", f.read(4))[0]
+        data = f.read(n * 50)
+    a = np.frombuffer(bytearray(data), dtype=np.uint8).reshape(n, 50)[:, 12:48]
+    return a.copy().view("<f4").reshape(n, 3, 3).astype(np.float64)
+
+
+def write_stl(path: Path, T: np.ndarray):
+    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    ln = np.linalg.norm(n, axis=1, keepdims=True)
+    n = np.where(ln > 0, n / np.maximum(ln, 1e-30), 0.0)
+    rec = np.zeros(len(T), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])
+    rec["n"], rec["v"] = n, T
+    with open(path, "wb") as f:
+        f.write(b"cad/build_mjcf.py".ljust(80, b" "))
+        f.write(struct.pack("<I", len(T)))
+        f.write(rec.tobytes())
+
+
+def cluster(T: np.ndarray, grid: float) -> np.ndarray:
+    """Vertex-clustering decimation for VISUAL meshes only (mass props and
+    hulls use the full mesh). Snaps vertices to a grid and drops collapsed
+    triangles; error <= grid/2 * sqrt(3)."""
+    V = T.reshape(-1, 3)
+    q = np.round(V / grid).astype(np.int64)
+    uq, inv = np.unique(q, axis=0, return_inverse=True)
+    inv = inv.reshape(-1)
+    # representative position = mean of the cluster
+    rep = np.zeros((len(uq), 3)); cnt = np.zeros(len(uq))
+    np.add.at(rep, inv, V); np.add.at(cnt, inv, 1)
+    rep /= cnt[:, None]
+    F = inv.reshape(-1, 3)
+    ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
+    F = F[ok]
+    Fs = np.sort(F, axis=1)
+    _, first = np.unique(Fs, axis=0, return_index=True)
+    F = F[np.sort(first)]
+    return rep[F]
+
+
+# ---------------------------------------------------------------------------
+# Mass properties. All functions return RAW moments about the frame origin:
+# (m, first moment (3,), second moment  integral of x x^T (3,3)).
+
+_CC = np.array([[2., 1., 1.], [1., 2., 1.], [1., 1., 2.]]) / 120.0
+
+
+def solid_moments(T):
+    A, B, C = T[:, 0], T[:, 1], T[:, 2]
+    det = np.einsum("ij,ij->i", A, np.cross(B, C))
+    m0 = det.sum() / 6.0
+    m1 = np.einsum("i,ij->j", det, A + B + C) / 24.0
+    M = np.stack([A, B, C], axis=2)                    # (n,3,3) columns
+    m2 = np.einsum("i,ijk,kl,iml->jm", det, M, _CC, M)
+    return m0, m1, m2
+
+
+def surface_moments(T):
+    A, B, C = T[:, 0], T[:, 1], T[:, 2]
+    a = 0.5 * np.linalg.norm(np.cross(B - A, C - A), axis=1)
+    g = (A + B + C) / 3.0
+    m0 = a.sum()
+    m1 = (a[:, None] * g).sum(0)
+    S = (np.einsum("ij,ik->ijk", A, A) + np.einsum("ij,ik->ijk", B, B)
+         + np.einsum("ij,ik->ijk", C, C) + 9 * np.einsum("ij,ik->ijk", g, g))
+    m2 = np.einsum("i,ijk->jk", a / 12.0, S)
+    return m0, m1, m2
+
+
+def printed_props(T, name):
+    """Raw moments (grams, mm) of an FDM part from its own shape.
+
+    Model: a dense wall of thickness WALL_MM under every surface, sparse
+    infill (fraction INFILL) in the remaining core. The wall's volume is
+    surface area x thickness, capped at the part's volume (thin features are
+    all wall). The core is solid minus wall, so
+        moments = rho * [ INFILL * solid + (1 - INFILL) * wall ].
+    Checked against an exact voxel erosion on the watertight parts
+    (`--check-shell`).
+    """
+    s0, s1, s2 = solid_moments(T)
+    a0, a1, a2 = surface_moments(T)
+    if s0 < 0:                      # inside-out mesh
+        s0, s1, s2 = -s0, -s1, -s2
+    w = WALL_MM * min(1.0, s0 / (a0 * WALL_MM))
+    w0, w1, w2 = a0 * w, a1 * w, a2 * w
+    m0 = PLA_DENSITY * (INFILL * s0 + (1 - INFILL) * w0)
+    m1 = PLA_DENSITY * (INFILL * s1 + (1 - INFILL) * w1)
+    m2 = PLA_DENSITY * (INFILL * s2 + (1 - INFILL) * w2)
+    if name in MEASURED_G:
+        k = MEASURED_G[name] / m0
+        m0, m1, m2 = m0 * k, m1 * k, m2 * k
+    return m0, m1, m2
+
+
+def consistent_winding(T):
+    """Some exported parts have patches of flipped triangles (both
+    Shell_Motor_Cover parts: signed volume -2.00 cc, true 1.08 cc), which
+    corrupts the signed-volume integral. Re-orient them outward first."""
+    import trimesh
+    m = trimesh.Trimesh(vertices=T.reshape(-1, 3), faces=np.arange(len(T) * 3).reshape(-1, 3))
+    m.merge_vertices()
+    if m.is_winding_consistent and solid_moments(T)[0] > 0:
+        return T
+    trimesh.repair.fix_normals(m, multibody=True)
+    return np.asarray(m.triangles)
+
+
+def solid_props_at_mass(T, grams):
+    s0, s1, s2 = solid_moments(T)
+    k = grams / s0
+    return grams, s1 * k, s2 * k
+
+
+def to_com_inertia(m0, m1, m2):
+    com = m1 / m0
+    cov = m2 - m0 * np.outer(com, com)
+    J = np.trace(cov) * np.eye(3) - cov
+    return m0, com, J
+
+
+# ---------------------------------------------------------------------------
+
+def load_parts(asm: Path, batt: Path):
+    on_disk = {key(f.stem): f for d in (asm, batt) for f in d.glob("*.stl")}
+
+    def get(name):
+        p = on_disk.get(key(name))
+        if p is None:
+            raise SystemExit(f"missing STL for part {name!r}")
+        return to_trunk(read_tris(p).reshape(-1, 3)).reshape(-1, 3, 3)
+    return get, on_disk
+
+
+def kinematics(on_disk):
+    found = {}
+    for stem, joint in ek.JOINT_OF.items():
+        V = ek.verts(on_disk[key(stem)])
+        ax = ek.shaft_axis(V)
+        pos, _, _ = ek.horn_centre(V, ax)
+        found[joint] = (ax, list(pos))
+    # mirror-correct the right side onto the left (see extract_kinematics)
+    for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle"):
+        kl, pl = found["left_" + j]
+        kr, pr = found["right_" + j]
+        assert kl == kr
+        found["right_" + j] = (kr, [-pl[0], pr[1], pr[2]])
+    out = {}
+    for j, (ax, p) in found.items():
+        d = R_A2T @ np.eye(3)[ax]
+        out[j] = (to_trunk(p), d)
+    return out
+
+
+def line_closest(p1, d1, p2, d2):
+    """Point on line 1 closest to line 2."""
+    w = p1 - p2
+    a, b, c = d1 @ d1, d1 @ d2, d2 @ d2
+    dd, e = d1 @ w, d2 @ w
+    den = a * c - b * b
+    if abs(den) < 1e-9:
+        return p1.copy()
+    s = (b * e - c * dd) / den
+    return p1 + s * d1
+
+
+def anchors(kin, old_neck_y_mm):
+    """Body-frame origins (trunk frame, mm). Any point on the axis line is
+    kinematically equivalent; these are chosen to be readable: hip_yaw at its
+    horn, hip_roll where it meets the yaw axis, the pitch joints at their
+    horns. neck keeps the old along-axis coordinate so the placeholder head
+    stays centred."""
+    A = {}
+    for side in ("left", "right"):
+        py, dy = kin[f"{side}_hip_yaw"]
+        pr, dr = kin[f"{side}_hip_roll"]
+        A[f"{side}_hip_yaw"] = py
+        A[f"{side}_hip_roll"] = line_closest(pr, dr, py, dy)
+        for j in ("hip_pitch", "knee", "ankle"):
+            A[f"{side}_{j}"] = kin[f"{side}_{j}"][0]
+    pn, dn = kin["neck_pitch"]
+    q = pn.copy()
+    q[1] = old_neck_y_mm
+    A["neck_pitch"] = q
+    return A
+
+
+def body_rotations(xml: Path):
+    """World rotation of every body at qpos=0 (trunk at identity), from the
+    body quats in the file. Body positions do not affect these."""
+    m = mujoco.MjModel.from_xml_path(str(xml))
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)
+    t = m.body("trunk_base").id
+    R0 = d.xmat[t].reshape(3, 3)
+    R = {m.body(i).name: R0.T @ d.xmat[i].reshape(3, 3) for i in range(1, m.nbody)}
+    neck_y = (R0.T @ (d.xpos[m.body(NECK_BODY).id] - d.xpos[t]))[1] * 1000
+    return R, neck_y
+
+
+def quat_of(R):
+    q = np.zeros(4)
+    mujoco.mju_mat2Quat(q, np.ascontiguousarray(R).flatten())
+    return q
+
+
+def fmt(v, p=7):
+    return " ".join(f"{x:.{p}g}" if abs(x) > 1e-12 else "0" for x in np.asarray(v).ravel())
+
+
+# ---------------------------------------------------------------------------
+
+def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
+    get, on_disk = load_parts(asm, batt)
+    kin = kinematics(on_disk)
+    Rb, old_neck_y = body_rotations(robot_dir / "robot_walk.xml")
+    A = anchors(kin, old_neck_y)
+
+    # parent of every rebuilt body, and the joint whose axis its origin is on
+    bodies = {"trunk_base": dict(parent=None, joint=None, anchor=np.zeros(3), parts=[])}
+    tparts = [(n, "printed") for n in TRUNK["printed"]] + \
+             [(n, "servo") for n in TRUNK["servos"]] + [(TRUNK["battery"], "battery")]
+    bodies["trunk_base"]["parts"] = tparts
+    for side, S in (("left", "Left"), ("right", "Right")):
+        parent = "trunk_base"
+        for lname, rname, j, printed, servos in LEG:
+            b = lname if side == "left" else rname
+            parts = [(p % S, "foot" if p.startswith("Foot") else "printed") for p in printed] + \
+                    [(s % S, "servo") for s in servos]
+            bodies[b] = dict(parent=parent, joint=f"{side}_{j}", anchor=A[f"{side}_{j}"], parts=parts)
+            parent = b
+    bodies[NECK_BODY] = dict(parent="trunk_base", joint="neck_pitch", anchor=A["neck_pitch"], parts=[])
+
+    # -- check every body's joint axis against the CAD axis -----------------
+    report = {"axis_check_deg": {}, "bodies": {}, "assumptions": {
+        "PLA_DENSITY_g_per_mm3": PLA_DENSITY, "WALL_MM": WALL_MM, "INFILL": INFILL,
+        "ST3215_G": ST3215_G, "BATTERY_G": BATTERY_G, "MEASURED_G": MEASURED_G,
+        "HEAD_ABOVE_PITCH_G (placeholder)": HEAD_ABOVE_PITCH_G, "NECK_LINK_G (placeholder)": NECK_LINK_G}}
+    for b, info in bodies.items():
+        if info["joint"] is None:
+            continue
+        z = Rb[b][:, 2]
+        d = kin[info["joint"]][1]
+        ang = np.degrees(np.arccos(min(1.0, abs(z @ d))))
+        report["axis_check_deg"][b] = round(float(ang), 6)
+        if ang > 0.01:
+            raise SystemExit(f"{b}: body z axis is {ang:.3f} deg off the CAD {info['joint']} axis")
+
+    # -- per-body meshes and mass properties --------------------------------
+    mesh_dir = robot_dir / "assets" / MESH_SUBDIR
+    mesh_dir.mkdir(parents=True, exist_ok=True)
+    for old in mesh_dir.glob("*.stl"):
+        old.unlink()
+    geoms = {}
+    for b, info in bodies.items():
+        if not info["parts"]:
+            continue
+        R = Rb.get(b, np.eye(3)) if b != "trunk_base" else np.eye(3)
+        o = info["anchor"]
+        M0, M1, M2 = 0.0, np.zeros(3), np.zeros((3, 3))
+        glist, partmass = [], {}
+        for name, kind in info["parts"]:
+            Tt = get(name)                                   # trunk frame, mm
+            Tb = (Tt.reshape(-1, 3) - o) @ R                 # body frame, mm
+            Tb = Tb.reshape(-1, 3, 3)
+            if kind in ("printed", "foot"):
+                m0, m1, m2 = printed_props(consistent_winding(Tb), name)
+            elif kind == "servo":
+                m0, m1, m2 = solid_props_at_mass(Tb, ST3215_G)
+            else:
+                m0, m1, m2 = solid_props_at_mass(Tb, BATTERY_G)
+            partmass[name] = round(float(m0), 2)
+            M0 += m0; M1 = M1 + m1; M2 = M2 + m2
+            slug = "cad_" + re.sub(r"[^a-z0-9]+", "_", key(name)).strip("_")
+            write_stl(mesh_dir / f"{slug}.stl", cluster(Tb / 1000.0, vis_grid / 1000.0))
+            # full-resolution hull source for collision (vertices only matter)
+            glist.append(dict(slug=slug, kind=kind, name=name, tb=Tb))
+        m, com, J = to_com_inertia(M0, M1, M2)
+        ev = np.linalg.eigvalsh(J)
+        if ev.min() <= 0 or ev.max() > ev.sum() - ev.max() + 1e-9:
+            raise SystemExit(f"{b}: inertia not physical: {ev}")
+        info.update(mass=m / 1000.0, com=com / 1000.0, J=J * 1e-9)
+        geoms[b] = glist
+        report["bodies"][b] = dict(mass_g=round(m, 2), com_mm=np.round(com, 2).tolist(),
+                                   parts_g=partmass)
+
+    # foot sites: under the ankle axis, at the lowest point of the sole,
+    # centred across the sole; frame = trunk-aligned at joint zero
+    sites = {}
+    for side in ("left", "right"):
+        b = FOOT_BODY[side]
+        Tb = np.concatenate([g["tb"] for g in geoms[b] if g["kind"] == "foot"]).reshape(-1, 3)
+        Tt = Tb @ Rb[b].T + bodies[b]["anchor"]                  # trunk frame mm
+        p = np.array([bodies[b]["anchor"][0], 0.5 * (Tt[:, 1].min() + Tt[:, 1].max()), Tt[:, 2].min()])
+        sites[side] = ((p - bodies[b]["anchor"]) @ Rb[b] / 1000.0, quat_of(Rb[b].T))
+        report.setdefault("foot_site_mm_trunk", {})[side] = np.round(p, 2).tolist()
+
+    # body positions in the parent frame
+    for b, info in bodies.items():
+        if info["parent"] is None:
+            continue
+        Rp = np.eye(3) if info["parent"] == "trunk_base" else Rb[info["parent"]]
+        info["pos"] = (info["anchor"] - bodies[info["parent"]]["anchor"]) @ Rp / 1000.0
+        report.setdefault("joint_anchor_mm_trunk", {})[info["joint"]] = np.round(info["anchor"], 3).tolist()
+
+    total = sum(i["mass"] for i in bodies.values() if "mass" in i)
+    report["legs_trunk_total_g"] = round(total * 1000, 1)
+    return bodies, geoms, sites, report
+
+
+# ---------------------------------------------------------------------------
+# XML rewriting
+
+def parse(path: Path):
+    # MuJoCo's parser accepts "--" inside comments; strict XML does not.
+    txt = re.sub(r"<!--(.*?)-->", lambda m: "<!--" + m.group(1).replace("--", "-") + "-->",
+                 path.read_text(), flags=re.S)
+    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
+    parser.feed(txt)
+    return ET.ElementTree(parser.close())
+
+
+def strip_body(el):
+    """Remove geoms, part comments and the battery body; keep joints, sites,
+    inertial, and child bodies."""
+    for ch in list(el):
+        if ch.tag == "geom":
+            el.remove(ch)
+        elif ch.tag is ET.Comment and (ch.text or "").strip().startswith(("Part ", "CAD ")):
+            el.remove(ch)
+        elif ch.tag == "body" and ch.get("name") == "battery":
+            el.remove(ch)
+        elif ch.tag is ET.Comment and "battery" in (ch.text or "").lower():
+            el.remove(ch)
+
+
+def rewrite(path: Path, bodies, geoms, sites, ranges):
+    tree = parse(path)
+    root = tree.getroot()
+    mode = "walk" if path.name.startswith("robot_walk") else "full"
+
+    # drop the battery excludes (the box was a stand-in for the real collision)
+    for c in root.findall("contact"):
+        for ex in list(c):
+            if ex.tag == "exclude" and "battery" in (ex.get("body1", ""), ex.get("body2", "")):
+                c.remove(ex)
+            elif ex.tag is ET.Comment and "battery" in (ex.text or "").lower():
+                c.remove(ex)
+        if not [e for e in c if e.tag != ET.Comment]:
+            root.remove(c)
+
+    for jel in root.iter("joint"):
+        if jel.get("name") in ranges:
+            jel.set("range", fmt(ranges[jel.get("name")], 6))
+    allb = {b.get("name"): b for b in root.iter("body")}
+    servo_count: dict[str, int] = {}
+    for bname, info in bodies.items():
+        el = allb[bname]
+        if bname != NECK_BODY:
+            strip_body(el)
+        if "pos" in info:
+            el.set("pos", fmt(info["pos"], 9))
+        if bname == NECK_BODY:
+            continue
+        iner = el.find("inertial")
+        idx = list(el).index(iner)
+        el.remove(iner)
+        J = info["J"]
+        new = ET.Element("inertial", {
+            "pos": fmt(info["com"], 7), "mass": f"{info['mass']:.6g}",
+            "fullinertia": fmt([J[0, 0], J[1, 1], J[2, 2], J[0, 1], J[0, 2], J[1, 2]], 7)})
+        el.insert(idx, new)
+        # insert geoms right after the inertial
+        k = idx + 1
+        el.insert(k, ET.Comment(" CAD parts (cad/build_mjcf.py) ")); k += 1
+        for g in geoms.get(bname, []):
+            mat = {"printed": "cad_printed", "servo": "cad_servo", "foot": "cad_foot",
+                   "battery": "cad_battery"}[g["kind"]]
+            if g["kind"] == "battery":
+                # the pack is an exact box (mesh volume = 100.0 % of its bbox)
+                V = g["tb"].reshape(-1, 3) / 1000.0
+                lo, hi = V.min(0), V.max(0)
+                el.insert(k, ET.Element("geom", {"type": "mesh", "class": "visual",
+                                                 "mesh": g["slug"], "material": mat})); k += 1
+                attrs = {"name": "battery_collision", "type": "box", "class": "collision",
+                         "pos": fmt((lo + hi) / 2, 7), "size": fmt((hi - lo) / 2, 7),
+                         "rgba": "0.3 0.3 0.55 0.4"}
+                if mode == "walk":
+                    attrs.update(contype="3", conaffinity="3")
+                el.insert(k, ET.Element("geom", attrs)); k += 1
+                continue
+            el.insert(k, ET.Element("geom", {"type": "mesh", "class": "visual",
+                                             "mesh": g["slug"], "material": mat})); k += 1
+            attrs = {"type": "mesh", "mesh": g["slug"] + "_hull", "rgba": "0.9 0.2 0.2 0.3"}
+            if g["kind"] == "foot":
+                side = "left" if bname == "ankle_left" else "right"
+                attrs.update(name=f"{side}_foot_collision", **{"class": "collision"})
+                if mode == "walk":     # ground AND the other leg
+                    attrs.update(contype="3", conaffinity="3")
+            elif mode == "walk":
+                attrs["class"] = "self_collision_only"
+            else:
+                attrs["class"] = "collision"
+                if g["kind"] == "servo":
+                    # servo housings: the fall tasks' impact sensor watches these
+                    n = servo_count.get(bname, 0); servo_count[bname] = n + 1
+                    attrs["name"] = f"{bname}_{n}_servo_collision"
+            el.insert(k, ET.Element("geom", attrs)); k += 1
+        if bname in FOOT_BODY.values():
+            side = "left" if bname == "ankle_left" else "right"
+            for s in el.findall("site"):
+                if s.get("name") == f"{side}_foot":
+                    s.set("pos", fmt(sites[side][0], 7))
+                    s.set("quat", fmt(sites[side][1], 7))
+
+    # head placeholder masses (idempotent: scale TO a total)
+    def scale_to(names, grams):
+        els = [allb[n].find("inertial") for n in names]
+        cur = sum(float(e.get("mass")) for e in els)
+        k = grams / 1000.0 / cur
+        for e in els:
+            e.set("mass", f"{float(e.get('mass')) * k:.6g}")
+            for a in ("diaginertia", "fullinertia"):
+                if e.get(a):
+                    e.set(a, fmt([float(x) * k for x in e.get(a).split()], 7))
+    scale_to(HEAD_ABOVE_PITCH_BODIES, HEAD_ABOVE_PITCH_G)
+    scale_to([NECK_BODY], NECK_LINK_G)
+
+    # assets: add CAD meshes + materials, drop meshes no geom uses any more
+    asset = root.find("asset")
+    for ch in list(asset):
+        if ch.tag == "mesh" and ch.get("name", ch.get("file", "")).startswith(("cad_", MESH_SUBDIR + "/")):
+            asset.remove(ch)
+        if ch.tag == "material" and ch.get("name", "").startswith("cad_"):
+            asset.remove(ch)
+    for bname, gl in geoms.items():
+        for g in gl:
+            f = f"{MESH_SUBDIR}/{g['slug']}.stl"
+            asset.append(ET.Element("mesh", {"name": g["slug"], "file": f}))
+            if g["kind"] != "battery":
+                asset.append(ET.Element("mesh", {"name": g["slug"] + "_hull", "file": f,
+                                                 "maxhullvert": "64"}))
+    for n, rgba in MATERIALS.items():
+        asset.append(ET.Element("material", {"name": n, "rgba": rgba}))
+    used_mesh = {g.get("mesh") for g in root.iter("geom") if g.get("mesh")}
+    used_mat = {g.get("material") for g in root.iter("geom") if g.get("material")}
+    for ch in list(asset):
+        nm = ch.get("name") or Path(ch.get("file", "")).stem
+        if ch.tag == "mesh" and nm not in used_mesh:
+            asset.remove(ch)
+        if ch.tag == "material" and ch.get("name") not in used_mat:
+            asset.remove(ch)
+
+    ET.indent(tree, space="  ")
+    body = ET.tostring(root, encoding="unicode")
+    head = ('<?xml version="1.0" ?>\n'
+            "<!-- Legs and trunk: generated from the CAD by cad/build_mjcf.py (do not hand-edit\n"
+            "     those bodies; rerun the script). Head above neck_pitch: old Pollen head,\n"
+            "     placeholder until the head is designed. -->\n")
+    path.write_text(head + body + "\n")
+
+
+def leg_joint_ranges(path: Path = JOINT_LIMIT_SOURCE) -> dict[str, tuple[float, float]]:
+    """{joint: (lo, hi)} rad for the 10 leg joints, from the collision sweep."""
+    sw = json.loads(path.read_text())
+    mg, free = np.radians(LIMIT_MARGIN_DEG), np.radians(FREE_LIMIT_DEG)
+    raw = {}
+    for jn, r in sw.items():
+        hi = r["plus"]["q"] - mg if r["plus"] else r["home"] + free
+        lo = r["minus"]["q"] + mg if r["minus"] else r["home"] - free
+        raw[jn] = (lo, hi)
+    out = {}
+    for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle"):
+        (llo, lhi), (rlo, rhi) = raw[f"left_{j}"], raw[f"right_{j}"]
+        lo, hi = max(llo, -rhi), min(lhi, -rlo)
+        out[f"left_{j}"], out[f"right_{j}"] = (lo, hi), (-hi, -lo)
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("asm_dir", type=Path)
+    ap.add_argument("battery_dir", type=Path)
+    ap.add_argument("--robot-dir", type=Path, default=ROBOT_DIR)
+    ap.add_argument("--vis-grid-mm", type=float, default=0.4,
+                    help="vertex clustering for visual meshes (mass/collision use full meshes)")
+    ap.add_argument("--report", type=Path, default=HERE / "out" / "build_mjcf_report.json")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args()
+
+    bodies, geoms, sites, report = build(args.asm_dir, args.battery_dir, args.robot_dir, args.vis_grid_mm)
+    print(json.dumps(report, indent=1))
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(json.dumps(report, indent=1))
+    if args.dry_run:
+        return 0
+    ranges = leg_joint_ranges()
+    print("leg joint ranges (deg):", {k: tuple(round(float(np.degrees(x)), 1) for x in v)
+                                      for k, v in ranges.items()})
+    for v in VARIANTS:
+        rewrite(args.robot_dir / v, bodies, geoms, sites, ranges)
+        m = mujoco.MjModel.from_xml_path(str(args.robot_dir / v))
+        print(f"{v:40s} compiles: nbody {m.nbody} ngeom {m.ngeom} nmesh {m.nmesh} "
+              f"mass {m.body_subtreemass[1]:.4f} kg")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

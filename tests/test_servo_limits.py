@@ -199,27 +199,20 @@ def test_deployment_is_gated_while_retarget_incomplete():
 
 
 @pytest.mark.skipif(not ss.RETARGET_COMPLETE,
-                    reason="BAM still models XL330; see RETARGET_BLOCKERS")
+                    reason="motor models are not bench-fitted; see RETARGET_BLOCKERS")
 def test_bam_motors_match_the_servo_table():
     """Once the retarget is declared done, the actuator model must really be
     the servos in the table -- not XL330 with a flag flipped."""
     from mjlab_microduck.robot import microduck_constants as c
 
-    motor = c._BAM_ACTUATOR_KWARGS["motor_name"]
-    assert "xl330" not in motor, (
-        f"RETARGET_COMPLETE is True but BAM still uses '{motor}'")
-    lo, hi = c._BAM_ACTUATOR_KWARGS["vin_range"]
+    assert not c.USE_XL330, "RETARGET_COMPLETE is True but XL330 motors are selected"
+    lo, hi = c._FEETECH_LEG_KWARGS["vin_range"]
     big = ss.ST3215_HS
     assert big.voltage_min <= lo and hi <= big.voltage_max, (
         f"vin_range ({lo}, {hi}) outside the ST3215-HS rail "
         f"({big.voltage_min}, {big.voltage_max})")
 
 
-@pytest.mark.xfail(
-    not ss.RETARGET_COMPLETE, strict=True,
-    reason="Known gap: joint_pos obs noise (+/-0.001 rad) is ~5x finer than the "
-           "SCS0009's 0.0051 rad encoder step, so head joints train on position "
-           "data the robot cannot produce. Needs per-joint noise.")
 def test_joint_pos_noise_is_at_least_encoder_quantization():
     """Observation noise must not be finer than the encoder's step.
 

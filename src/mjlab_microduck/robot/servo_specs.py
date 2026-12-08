@@ -175,8 +175,8 @@ XL330_M288T = ServoSpec(
 # Retarget completeness gate
 # ---------------------------------------------------------------------------
 # The MJCF is retargeted (masses, limits, actuator classes) but the ACTUATOR
-# DYNAMICS are not: BAM still models XL330. A policy trained in that state is
-# valid for design validation and invalid for hardware.
+# DYNAMICS are only approximated (mjlab_microduck/motors), never bench-fitted
+# on these parts. A policy trained in that state is not cleared for hardware.
 #
 # This flag is the machine-checked version of that sentence. `publish` refuses
 # to upload while it is False, and tests/test_servo_limits.py enforces that the
@@ -223,11 +223,12 @@ MEASURED_ROBOT_MASS_KG: float | None = None
 MEASURED_MASS_TOLERANCE = 0.05  # 5%
 
 RETARGET_BLOCKERS = (
-    "BAM has no ST3215-HS model (closest: feetech_sts3215_7_4V, wrong voltage "
-    "and wrong gearing -- 1/345 standard vs ~1/146 HS)",
-    "BAM has no SCS0009 model at all",
-    "split power rails unresolved: 3S (sagging) for legs vs regulated 6V buck "
-    "for the head, but BAM samples one battery per actuator group",
+    "ST3215-HS motor model is SCALED from another gear version's bench fit, "
+    "not measured on this part (mjlab_microduck/motors)",
+    "SCS0009 motor model is datasheet torque/speed with ESTIMATED friction and "
+    "firmware gain; nothing published to check it against",
+    "servo firmware P gain on the robot must match the model: ST3215 = 16, "
+    "SCS0009 = 15",
     "bus command delay (delay_min_lag/delay_max_lag) still Dynamixel timing",
     "inertia orientation: the TRUNK is now exact (pos, quat and moments all "
     "measured -- the assembly->trunk rotation turned out to be a 90 deg yaw "

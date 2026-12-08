@@ -1,5 +1,11 @@
 # Servo retarget: XL330 -> Waveshare ST3215-HS + Feetech SCS0009
 
+> **Motor models (2026-12-08).** Training and the viewer now simulate ST3215-HS
+> and SCS0009 by default, built from published data and datasheets, not from a
+> bench fit of these parts. Sources and scaling: `src/mjlab_microduck/motors/__init__.py`.
+> `MICRODUCK_XL330=1` (training) or `--motors xl330` (viewer) restores the old
+> motors. Statements below that training still models XL330 are out of date.
+
 > Part of the retarget. For the consolidated plan, the critical path and
 > what is still unmeasured, see [`ROADMAP.md`](ROADMAP.md).
 

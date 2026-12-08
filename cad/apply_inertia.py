@@ -1,5 +1,7 @@
 #!/usr/bin/env python
-"""Write measured mass, CoM distance and PRINCIPAL MOMENTS into every MJCF.
+"""SUPERSEDED by cad/build_mjcf.py -- kept for history; main() refuses to run.
+
+Write measured mass, CoM distance and PRINCIPAL MOMENTS into every MJCF.
 
 What this does and does not do, because the distinction matters.
 
@@ -177,6 +179,9 @@ def measure(stldir: Path):
 
 
 def main() -> int:
+    raise SystemExit("SUPERSEDED by cad/build_mjcf.py, which builds shapes, collisions, joints AND "
+                     "full inertia tensors from the CAD together. Running this would overwrite the "
+                     "exact tensors with the old rank-matched approximation.")
     stldir, robotdir = Path(sys.argv[1]), Path(sys.argv[2])
     me = measure(stldir)
 

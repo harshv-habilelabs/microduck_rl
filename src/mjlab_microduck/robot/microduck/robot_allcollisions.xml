@@ -1,49 +1,50 @@
 <?xml version="1.0" ?>
-<!-- Generated using onshape-to-robot -->
-<!-- Onshape https://cad.onshape.com/documents/804927696f06d877f3f1803e/w/5b75db19292e71970de02dee/e/ef6e972847fec8d82570b35e -->
+<!-- Legs and trunk: generated from the CAD by cad/build_mjcf.py (do not hand-edit
+     those bodies; rerun the script). Head above neck_pitch: old Pollen head,
+     placeholder until the head is designed. -->
 <mujoco model="microduck">
-  <compiler angle="radian" meshdir="assets" autolimits="true"/>
+  <compiler angle="radian" meshdir="assets" autolimits="true" />
   <default>
     <default class="microduck">
-      <joint frictionloss="0.1" armature="0.005"/>
-      <position kp="50" dampratio="1"/>
+      <joint frictionloss="0.1" armature="0.005" />
+      <position kp="50" dampratio="1" />
       <default class="visual">
-        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" />
       </default>
       <default class="collision">
-        <geom group="3"/>
+        <geom group="3" />
       </default>
     </default>
   </default>
   <!-- Additional joints_properties.xml -->
   <default>
     <default class="perfect_actuator">
-      <geom contype="0" conaffinity="0"/>
-      <joint damping="0.15" frictionloss="0.1" armature="0.001"/>
-      <position kp="10.0" kv="0.1" forcerange="-20.0 20.0"/>
+      <geom contype="0" conaffinity="0" />
+      <joint damping="0.15" frictionloss="0.1" armature="0.001" />
+      <position kp="10.0" kv="0.1" forcerange="-20.0 20.0" />
     </default>
     <default class="chosen_actuator_old">
-      <geom contype="0" conaffinity="0"/>
-      <joint damping="0.048" frictionloss="0.006" armature="0.002"/>
-      <position kp="0.52" kv="0.0" forcerange="-0.91 0.91" ctrlrange="-10.0 10.0"/>
+      <geom contype="0" conaffinity="0" />
+      <joint damping="0.048" frictionloss="0.006" armature="0.002" />
+      <position kp="0.52" kv="0.0" forcerange="-0.91 0.91" ctrlrange="-10.0 10.0" />
     </default>
     <default class="chosen_actuator_new">
       <!-- removing contaminated data -->
-      <geom contype="0" conaffinity="0"/>
-      <joint damping="0.041" frictionloss="0.032" armature="0.002"/>
-      <position kp="0.386" kv="0.0" forcerange="-0.67 0.67" ctrlrange="-10.0 10.0"/>
+      <geom contype="0" conaffinity="0" />
+      <joint damping="0.041" frictionloss="0.032" armature="0.002" />
+      <position kp="0.386" kv="0.0" forcerange="-0.67 0.67" ctrlrange="-10.0 10.0" />
     </default>
     <default class="chosen_actuator_antoine">
-      <geom contype="0" conaffinity="0"/>
-      <joint damping="0.044" frictionloss="0.013" armature="0.0017"/>
-      <position kp="0.43" kv="0.0" forcerange="-0.75 0.75" ctrlrange="-10.0 10.0"/>
+      <geom contype="0" conaffinity="0" />
+      <joint damping="0.044" frictionloss="0.013" armature="0.0017" />
+      <position kp="0.43" kv="0.0" forcerange="-0.75 0.75" ctrlrange="-10.0 10.0" />
     </default>
     <default class="chosen_actuator">
       <!-- marc -->
-      <geom contype="0" conaffinity="0"/>
-      <joint damping="0.12494" frictionloss="0.0113154" armature="0.0051"/>
+      <geom contype="0" conaffinity="0" />
+      <joint damping="0.12494" frictionloss="0.0113154" armature="0.0051" />
       <!-- 200 kp -->
-      <position kp="1.29655" kv="0.0" forcerange="-1.81423 1.81423" ctrlrange="-10.0 10.0"/>
+      <position kp="1.29655" kv="0.0" forcerange="-1.81423 1.81423" ctrlrange="-10.0 10.0" />
       <!-- 125 kp -->
       <!-- <position kp="0.35" kv="0.0" forcerange="-0.96 0.96" ctrlrange="-10.0 10.0"/> -->
     </default>
@@ -51,34 +52,34 @@
       <!-- Feetech SCS0009: head_pitch / head_yaw / head_roll.
            300 deg travel, 1024 steps, no bearing + POM horn.
            Gains ESTIMATED from datasheet torque; refit with BAM. -->
-      <geom contype="0" conaffinity="0"/>
-      <joint damping="0.0155331" frictionloss="0.00140678" armature="0.00022"/>
-      <position kp="0.161193" kv="0.0" forcerange="-0.225553 0.225553" ctrlrange="-10.0 10.0"/>
+      <geom contype="0" conaffinity="0" />
+      <joint damping="0.0155331" frictionloss="0.00140678" armature="0.00022" />
+      <position kp="0.161193" kv="0.0" forcerange="-0.225553 0.225553" ctrlrange="-10.0 10.0" />
     </default>
     <default class="passive_wheel">
-      <geom contype="0" conaffinity="0"/>
-      <joint damping="0.0" frictionloss="0.0" armature="0.0001"/>
+      <geom contype="0" conaffinity="0" />
+      <joint damping="0.0" frictionloss="0.0" armature="0.0001" />
     </default>
     <default class="passive_joint">
-      <geom contype="0" conaffinity="0"/>
-      <joint damping="0.0" frictionloss="0.0" armature="0.0001"/>
+      <geom contype="0" conaffinity="0" />
+      <joint damping="0.0" frictionloss="0.0" armature="0.0001" />
     </default>
   </default>
   <!-- Additional sensors.xml -->
   <sensor>
-    <framequat name="orientation" objtype="site" noise="0.001" objname="imu"/>
-    <gyro name="angular-velocity" site="imu" noise="0.005"/>
-    <gyro name="imu_ang_vel" site="imu"/>
-    <velocimeter name="imu_lin_vel" site="imu"/>
-    <accelerometer name="imu_accel" site="imu"/>
-    <subtreeangmom name="root_angmom" body="trunk_base"/>
+    <framequat name="orientation" objtype="site" noise="0.001" objname="imu" />
+    <gyro name="angular-velocity" site="imu" noise="0.005" />
+    <gyro name="imu_ang_vel" site="imu" />
+    <velocimeter name="imu_lin_vel" site="imu" />
+    <accelerometer name="imu_accel" site="imu" />
+    <subtreeangmom name="root_angmom" body="trunk_base" />
   </sensor>
   <!-- Additional additional.xml -->
   <default>
     <default class="self_collision_only">
-      <geom group="3" contype="2" conaffinity="2"/>
+      <geom group="3" contype="2" conaffinity="2" />
     </default>
-    <equality solref="0.002 1" solimp="0.99 0.999 0.0005 0.5 2"/>
+    <equality solref="0.002 1" solimp="0.99 0.999 0.0005 0.5 2" />
   </default>
   <!-- <contact> -->
   <!-- Jaw collision mesh overlaps the bottom head shell by ~2cm because the closed -->
@@ -96,344 +97,256 @@
      its bearing in EVERY pose - a permanent phantom self-contact, measured at
      the INIT/STAND/SIT keyframes on the 2026-09 export. -->
   <contact>
-    <exclude body1="neck_pitch" body2="jaw_soft"/>
-  </contact>
-  <contact>
-    <!-- The real CAD leg parts never enter the battery's box anywhere in the
-         full hip yaw/roll/pitch travel (checked against the assembly STLs). The
-         leg COLLISION MESHES here are still the original duck's, and they do
-         intersect it from only 9 deg of hip yaw / 6.6 deg of hip roll -- well
-         inside normal walking. Those contacts are a modelling artefact, not the
-         built robot, so they are excluded. Revisit when the leg collision
-         meshes are regenerated from CAD. -->
-    <exclude body1="battery" body2="yaw2roll"/>
-    <exclude body1="battery" body2="bearing_roll"/>
-    <exclude body1="battery" body2="hip_l"/>
-    <exclude body1="battery" body2="hip_l_2"/>
-    <exclude body1="battery" body2="upper_leg_left"/>
-    <exclude body1="battery" body2="upper_leg_right"/>
-    <exclude body1="battery" body2="leg"/>
-    <exclude body1="battery" body2="leg_2"/>
-    <exclude body1="battery" body2="ankle_left"/>
-    <exclude body1="battery" body2="ankle_right"/>
+    <exclude body1="neck_pitch" body2="jaw_soft" />
   </contact>
   <worldbody>
     <!-- Link trunk_base -->
     <body name="trunk_base" pos="0 0 0.12" quat="1 0 0 0" childclass="microduck">
-      <freejoint name="trunk_base_freejoint"/>
-      <inertial pos="-0.0217515 -0.000271212 -0.00296825" mass="0.503951" quat="0.690902 0.177075 -0.183314 0.676531" diaginertia="0.0013393 0.00126838 0.000344597"/>
-      <!-- The battery, from Battery.stl: 43.0 x 21.0 x 136.0 mm, 240 g, tucked inside the
-           rear bay (assembly Y 55.4..76.4) and hanging 100 mm below the torso behind the
-           legs. Its own body ONLY so it can be excluded from the leg bodies below; it is
-           MASSLESS here because trunk_base's inertial already accounts for it. -->
-      <body name="battery" pos="-0.045125 0 -0.033985">
-        <inertial pos="0 0 0" mass="0" diaginertia="0 0 0"/>
-        <geom name="battery_pack" type="box" class="collision" pos="0 0 0" size="0.0105 0.0215 0.068"/>
-      </body>
-      <!-- Part seeed_bearing__configuration__22x16x4 -->
-      <geom type="mesh" class="visual" pos="0.006 0.0175 -0.005" quat="1 -0 -0 0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-      <geom type="mesh" class="collision" pos="0.006 0.0175 -0.005" quat="1 -0 -0 0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-      <!-- Part right_shell -->
-      <geom type="mesh" class="visual" pos="0.004 -0.0005 -0.0175" quat="0.707107 0 0 0.707107" mesh="right_shell" material="right_shell_material"/>
-      <geom type="mesh" class="collision" pos="0.004 -0.0005 -0.0175" quat="0.707107 0 0 0.707107" mesh="right_shell" material="right_shell_material"/>
-      <!-- Part banana_pcb_locker -->
-      <geom type="mesh" class="visual" pos="0.0042 0 -0.0175215" quat="0.707107 -0 0 0.707107" mesh="banana_pcb_locker" material="banana_pcb_locker_material"/>
-      <geom type="mesh" class="collision" pos="0.0042 0 -0.0175215" quat="0.707107 -0 0 0.707107" mesh="banana_pcb_locker" material="banana_pcb_locker_material"/>
-      <!-- Part trunk_base -->
-      <geom type="mesh" class="visual" pos="0.004 -0 -0.0175" quat="0.707107 -0 -0 0.707107" mesh="trunk_base" material="trunk_base_material"/>
-      <geom type="mesh" class="collision" pos="0.004 -0 -0.0175" quat="0.707107 -0 -0 0.707107" mesh="trunk_base" material="trunk_base_material"/>
-      <!-- Part xl330 -->
-      <geom type="mesh" class="visual" pos="0.006 0.0175 0.0115" quat="0 -0.707107 0 -0.707107" mesh="xl330" material="xl330_material"/>
-      <geom type="mesh" class="collision" pos="0.006 0.0175 0.0115" quat="0 -0.707107 0 -0.707107" mesh="xl330" material="xl330_material"/>
-      <!-- Part power_support -->
-      <geom type="mesh" class="visual" pos="0.004 -0 -0.0175215" quat="0.707107 -0 -0 0.707107" mesh="power_support" material="power_support_material"/>
-      <geom type="mesh" class="self_collision_only" pos="0.004 -0 -0.0175215" quat="0.707107 -0 -0 0.707107" mesh="power_support" material="power_support_material"/>
-      <!-- Part np_f970 -->
-      <geom type="mesh" class="visual" pos="-0.0359693 0 -0.00385049" quat="0.00617059 0.70708 -0.70708 -0.00617059" mesh="np_f970" material="np_f970_material"/>
-      <geom type="mesh" class="collision" pos="-0.0359693 0 -0.00385049" quat="0.00617059 0.70708 -0.70708 -0.00617059" mesh="np_f970" material="np_f970_material"/>
-      <!-- Part xl330_2 -->
-      <geom type="mesh" class="visual" pos="0.006 -0.0175 0.0115" quat="0 -0.707107 0 -0.707107" mesh="xl330" material="xl330_material"/>
-      <geom type="mesh" class="collision" pos="0.006 -0.0175 0.0115" quat="0 -0.707107 0 -0.707107" mesh="xl330" material="xl330_material"/>
-      <!-- Part left_shell -->
-      <geom type="mesh" class="visual" pos="0.004 -0 -0.0175785" quat="0.707107 -0 -0 0.707107" mesh="left_shell" material="left_shell_material"/>
-      <geom type="mesh" class="collision" pos="0.004 -0 -0.0175785" quat="0.707107 -0 -0 0.707107" mesh="left_shell" material="left_shell_material"/>
-      <!-- Part seeed_bearing__configuration__22x16x4_2 -->
-      <geom type="mesh" class="visual" pos="0.006 -0.0175 -0.005" quat="1 -0 -0 0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-      <geom type="mesh" class="collision" pos="0.006 -0.0175 -0.005" quat="1 -0 -0 0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
+      <freejoint name="trunk_base_freejoint" />
+      <inertial pos="-0.02177465 -0.0002462626 -0.003669089" mass="0.491776" fullinertia="0.001020671 0.001317722 0.0005490252 6.141014e-07 -0.0003960881 3.497783e-06" />
+      <!-- CAD parts (cad/build_mjcf.py) -->
+      <geom type="mesh" class="visual" mesh="cad_body_left" material="cad_printed" />
+      <geom type="mesh" mesh="cad_body_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+      <geom type="mesh" class="visual" mesh="cad_body_right" material="cad_printed" />
+      <geom type="mesh" mesh="cad_body_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+      <geom type="mesh" class="visual" mesh="cad_body_base_plate" material="cad_printed" />
+      <geom type="mesh" mesh="cad_body_base_plate_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+      <geom type="mesh" class="visual" mesh="cad_batteryholder" material="cad_printed" />
+      <geom type="mesh" mesh="cad_batteryholder_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+      <geom type="mesh" class="visual" mesh="cad_body_inside_m_left" material="cad_servo" />
+      <geom type="mesh" mesh="cad_body_inside_m_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="trunk_base_0_servo_collision" />
+      <geom type="mesh" class="visual" mesh="cad_body_inside_m_right" material="cad_servo" />
+      <geom type="mesh" mesh="cad_body_inside_m_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="trunk_base_1_servo_collision" />
+      <geom type="mesh" class="visual" mesh="cad_body_to_neck_m" material="cad_servo" />
+      <geom type="mesh" mesh="cad_body_to_neck_m_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="trunk_base_2_servo_collision" />
+      <geom type="mesh" class="visual" mesh="cad_battery" material="cad_battery" />
+      <geom name="battery_collision" type="box" class="collision" pos="-0.0450971 -3.814697e-09 -0.03400256" size="0.01050001 0.0215 0.068" rgba="0.3 0.3 0.55 0.4" />
       <!-- Frame imu -->
-      <site group="3" name="imu" pos="-0.021 6.64098e-05 -0.0146984" quat="1 -0 -0 -0"/>
+      <site group="3" name="imu" pos="-0.021 6.64098e-05 -0.0146984" quat="1 -0 -0 -0" />
       <!-- Link yaw2roll -->
-      <body name="yaw2roll" pos="0.006 0.0175 -0.005" quat="0 -0.707107 -0.707107 -0">
+      <body name="yaw2roll" pos="0.00599769094 0.0173423445 -0.00499999756" quat="0 -0.707107 -0.707107 -0">
         <!-- Joint from trunk_base to yaw2roll -->
-        <joint axis="0 0 1" name="left_hip_yaw" type="hinge" range="-0.4363323129985824 0.5235987755982988" class="chosen_actuator"/>
-        <inertial pos="-1.45068e-10 0.00163884 0.027846" mass="0.0749987" quat="0.99973 -0.0232491 0 0" diaginertia="2.08259e-05 1.79143e-05 9.87287e-06"/>
-        <!-- Part yaw2roll -->
-        <geom type="mesh" class="visual" pos="-0.0175 -0.002 0.0125" quat="0 1 0 0" mesh="yaw2roll" material="yaw2roll_material"/>
-        <geom type="mesh" class="collision" pos="-0.0175 -0.002 0.0125" quat="0 1 0 0" mesh="yaw2roll" material="yaw2roll_material"/>
-        <!-- Part xl330_3 -->
-        <geom type="mesh" class="visual" pos="-0 -0 0.0125" quat="0 -0.707107 0.707107 -0" mesh="xl330" material="xl330_material"/>
-        <geom type="mesh" class="collision" pos="-0 -0 0.0125" quat="0 -0.707107 0.707107 -0" mesh="xl330" material="xl330_material"/>
-        <!-- Part seeed_bearing__configuration__22x16x4_3 -->
-        <geom type="mesh" class="visual" pos="-0 0.0165 0.0125" quat="0.5 0.5 0.5 -0.5" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-        <geom type="mesh" class="collision" pos="-0 0.0165 0.0125" quat="0.5 0.5 0.5 -0.5" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-        <!-- Part bearing_roll -->
-        <geom type="mesh" class="visual" pos="-0.0175 -0.002 0.0125" quat="0 -1 -0 -0" mesh="bearing_roll" material="bearing_roll_material"/>
-        <geom type="mesh" class="collision" pos="-0.0175 -0.002 0.0125" quat="0 -1 -0 -0" mesh="bearing_roll" material="bearing_roll_material"/>
+        <joint axis="0 0 1" name="left_hip_yaw" type="hinge" range="-0.392699 0.497419" class="chosen_actuator" />
+        <inertial pos="0.0001409525 -0.003282604 0.02801877" mass="0.0737607" fullinertia="2.004149e-05 1.732219e-05 9.618932e-06 2.395035e-08 -1.382413e-07 2.400851e-07" />
+        <!-- CAD parts (cad/build_mjcf.py) -->
+        <geom type="mesh" class="visual" mesh="cad_hip_motorplate_left" material="cad_printed" />
+        <geom type="mesh" mesh="cad_hip_motorplate_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+        <geom type="mesh" class="visual" mesh="cad_yaw_to_roll_left" material="cad_printed" />
+        <geom type="mesh" mesh="cad_yaw_to_roll_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+        <geom type="mesh" class="visual" mesh="cad_yaw_to_roll_motor_left" material="cad_servo" />
+        <geom type="mesh" mesh="cad_yaw_to_roll_motor_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="yaw2roll_0_servo_collision" />
         <!-- Link hip_l -->
-        <body name="hip_l" pos="0 0.0165 0.0125" quat="0.707107 -0.707107 0 -0">
+        <body name="hip_l" pos="-4.05311584e-09 0 0.0155910339" quat="0.707107 -0.707107 0 -0">
           <!-- Joint from yaw2roll to hip_l -->
-          <joint axis="0 0 1" name="left_hip_roll" type="hinge" range="-0.3839724354386992 0.38397243543880577" class="chosen_actuator"/>
-          <inertial pos="0.0380472 4.15502e-08 -0.0213155" mass="0.0786731" quat="0.94694 -1.4126e-05 -0.321411 3.89086e-05" diaginertia="2.84877e-05 1.96985e-05 1.55619e-05"/>
-          <!-- Part seeed_bearing__configuration__22x16x4_4 -->
-          <geom type="mesh" class="visual" pos="0.021 0 -0.0185" quat="0.5 0.5 0.5 0.5" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-          <geom type="mesh" class="collision" pos="0.021 0 -0.0185" quat="0.5 0.5 0.5 0.5" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-          <!-- Part hip_l -->
-          <geom type="mesh" class="visual" pos="-0.0175 0 -0.0185" quat="0.707107 -0.707107 0 0" mesh="hip_l" material="hip_l_material"/>
-          <geom type="mesh" class="collision" pos="-0.0175 0 -0.0185" quat="0.707107 -0.707107 0 0" mesh="hip_l" material="hip_l_material"/>
+          <joint axis="0 0 1" name="left_hip_roll" type="hinge" range="-0.340339 0.261799" class="chosen_actuator" />
+          <inertial pos="0.0148072 -9.672344e-07 0.00851223" mass="0.00625702" fullinertia="1.446275e-06 1.952173e-06 1.041154e-06 2.572039e-10 6.175302e-07 -3.26557e-10" />
+          <!-- CAD parts (cad/build_mjcf.py) -->
+          <geom type="mesh" class="visual" mesh="cad_hip_left" material="cad_printed" />
+          <geom type="mesh" mesh="cad_hip_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
           <!-- Link upper_leg_left -->
-          <body name="upper_leg_left" pos="0.025 0 -0.0185" quat="0.5 -0.5 0.5 -0.5">
+          <body name="upper_leg_left" pos="0.0280131893 -7.17163086e-07 -0.00898627591" quat="0.5 -0.5 0.5 -0.5">
             <!-- Joint from hip_l to upper_leg_left -->
-            <joint axis="0 0 1" name="left_hip_pitch" type="hinge" range="-1.570796326794949 1.5707963267948442" class="chosen_actuator"/>
-            <inertial pos="0.0119679 0.0404774 0.0237961" mass="0.0764671" quat="0.620818 0.37428 -0.583696 0.365786" diaginertia="2.56227e-05 2.29355e-05 9.84724e-06"/>
-            <!-- Part upper_leg_left -->
-            <geom type="mesh" class="visual" pos="-0 -0 -0.0425" quat="0.5 -0.5 -0.5 -0.5" mesh="upper_leg_left" material="upper_leg_left_material"/>
-            <geom type="mesh" class="collision" pos="-0 -0 -0.0425" quat="0.5 -0.5 -0.5 -0.5" mesh="upper_leg_left" material="upper_leg_left_material"/>
-            <!-- Part xl330_4 -->
-            <geom type="mesh" class="visual" pos="0.022 0.0357771 0.0125" quat="0 0.707107 0 0.707107" mesh="xl330" material="xl330_material"/>
-            <geom type="mesh" class="collision" pos="0.022 0.0357771 0.0125" quat="0 0.707107 0 0.707107" mesh="xl330" material="xl330_material"/>
-            <!-- Part upper_leg_rigidity_plate -->
-            <geom type="mesh" class="visual" pos="0 0 -0.0425" quat="0.5 -0.5 -0.5 -0.5" mesh="upper_leg_rigidity_plate" material="upper_leg_rigidity_plate_material"/>
-            <geom type="mesh" class="collision" pos="0 0 -0.0425" quat="0.5 -0.5 -0.5 -0.5" mesh="upper_leg_rigidity_plate" material="upper_leg_rigidity_plate_material"/>
-            <!-- Part seeed_bearing__configuration__22x16x4_5 -->
-            <geom type="mesh" class="visual" pos="0.022 0.0357771 -0.004" quat="0 0 -0 1" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-            <geom type="mesh" class="collision" pos="0.022 0.0357771 -0.004" quat="0 0 -0 1" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-            <!-- Part xl330_5 -->
-            <geom type="mesh" class="visual" pos="0 -0 0.0125" quat="0.5 0.5 -0.5 0.5" mesh="xl330" material="xl330_material"/>
-            <geom type="mesh" class="collision" pos="0 -0 0.0125" quat="0.5 0.5 -0.5 0.5" mesh="xl330" material="xl330_material"/>
+            <joint axis="0 0 1" name="left_hip_pitch" type="hinge" range="-2.02245 2.57649" class="chosen_actuator" />
+            <inertial pos="0.01705601 -0.02214401 0.01941319" mass="0.148283" fullinertia="3.948631e-05 7.501598e-05 8.776833e-05 1.932587e-05 6.495643e-08 -4.831763e-09" />
+            <!-- CAD parts (cad/build_mjcf.py) -->
+            <geom type="mesh" class="visual" mesh="cad_shell_left" material="cad_printed" />
+            <geom type="mesh" mesh="cad_shell_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+            <geom type="mesh" class="visual" mesh="cad_shell_motor_cover_left" material="cad_printed" />
+            <geom type="mesh" mesh="cad_shell_motor_cover_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+            <geom type="mesh" class="visual" mesh="cad_cover_to_hip_m_left" material="cad_servo" />
+            <geom type="mesh" mesh="cad_cover_to_hip_m_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="upper_leg_left_0_servo_collision" />
+            <geom type="mesh" class="visual" mesh="cad_knee_to_cover_m_left" material="cad_servo" />
+            <geom type="mesh" mesh="cad_knee_to_cover_m_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="upper_leg_left_1_servo_collision" />
             <!-- Link leg -->
-            <body name="leg" pos="0.02995143 0.04870797 -0.004" quat="0 0.707107 0.707107 0">
+            <body name="leg" pos="0.0487788639 -0.0298298342 -3.05175781e-08" quat="0 0.707107 0.707107 0">
               <!-- Joint from upper_leg_left to leg -->
-              <joint axis="0 0 1" name="left_knee" type="hinge" range="-1.5707963267948983 1.5707963267948948" class="chosen_actuator"/>
-              <inertial pos="-1.78743e-10 0.0375051 -0.0112127" mass="0.0744991" quat="0.806473 0.591271 0 0" diaginertia="2.4381e-05 2.10888e-05 9.92256e-06"/>
-              <!-- Part leg -->
-              <geom type="mesh" class="visual" pos="-0.022 0.0357771 0.0385" quat="0.5 0.5 0.5 -0.5" mesh="leg" material="leg_material"/>
-              <geom type="mesh" class="collision" pos="-0.022 0.0357771 0.0385" quat="0.5 0.5 0.5 -0.5" mesh="leg" material="leg_material"/>
-              <!-- Part xl330_6 -->
-              <geom type="mesh" class="visual" pos="-0 0.042 -0.0115" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material"/>
-              <geom type="mesh" class="collision" pos="-0 0.042 -0.0115" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material"/>
+              <joint axis="0 0 1" name="left_knee" type="hinge" range="-1.87623 1.61443" class="chosen_actuator" />
+              <inertial pos="-0.0001724272 0.03707299 -0.01507575" mass="0.0722572" fullinertia="2.204334e-05 1.022968e-05 1.82872e-05 -1.085808e-07 9.253269e-09 2.469495e-06" />
+              <!-- CAD parts (cad/build_mjcf.py) -->
+              <geom type="mesh" class="visual" mesh="cad_knee_left" material="cad_printed" />
+              <geom type="mesh" mesh="cad_knee_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+              <geom type="mesh" class="visual" mesh="cad_knee_to_foot_m_left" material="cad_servo" />
+              <geom type="mesh" mesh="cad_knee_to_foot_m_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="leg_0_servo_collision" />
               <!-- Link ankle_left -->
-              <body name="ankle_left" pos="-0 0.05237 -0.026" quat="0 -1 -0 0">
+              <body name="ankle_left" pos="-2.99015045e-05 0.0523710327 -0.0352000046" quat="0 -1 -0 0">
                 <!-- Joint from leg to ankle_left -->
-                <joint axis="0 0 1" name="left_ankle" type="hinge" range="-1.5707963267949063 1.5707963267948868" class="chosen_actuator"/>
-                <inertial pos="-0.00707845 -0.0158046 -0.0180005" mass="0.0304348" quat="0.474723 0.505182 0.517426 0.501696" diaginertia="1.40612e-05 8.0699e-06 8.0429e-06"/>
-                <!-- Part sole_left -->
-                <geom type="mesh" class="visual" pos="-0.022 0.00622291 -0.0647" quat="0.5 -0.5 -0.5 -0.5" mesh="sole_left" material="sole_left_material"/>
-                <geom type="mesh" name="left_foot_collision" class="collision" pos="-0.022 0.00622291 -0.0647" quat="0.5 -0.5 -0.5 -0.5" mesh="sole_left" material="sole_left_material"/>
-                <!-- Part foot_left -->
-                <geom type="mesh" class="visual" pos="-0.022 0.00622291 -0.0647" quat="0.5 -0.5 -0.5 -0.5" mesh="foot_left" material="foot_left_material"/>
-                <geom type="mesh" class="collision" pos="-0.022 0.00622291 -0.0647" quat="0.5 -0.5 -0.5 -0.5" mesh="foot_left" material="foot_left_material"/>
-                <!-- Part seeed_bearing__configuration_default -->
-                <geom type="mesh" class="visual" pos="0 0 -0.0322" quat="0 0 0 1" mesh="seeed_bearing__configuration_default" material="seeed_bearing__configuration_default_material"/>
-                <geom type="mesh" class="collision" pos="0 0 -0.0322" quat="0 0 0 1" mesh="seeed_bearing__configuration_default" material="seeed_bearing__configuration_default_material"/>
-                <!-- Part ankle_left -->
-                <geom type="mesh" class="visual" pos="-0.022 0.00622291 -0.0647" quat="0.5 -0.5 -0.5 -0.5" mesh="ankle_left" material="ankle_left_material"/>
-                <geom type="mesh" class="collision" pos="-0.022 0.00622291 -0.0647" quat="0.5 -0.5 -0.5 -0.5" mesh="ankle_left" material="ankle_left_material"/>
+                <joint axis="0 0 1" name="left_ankle" type="hinge" range="-1.05023 1.00926" class="chosen_actuator" />
+                <inertial pos="-0.006366979 -0.01367856 -0.01890482" mass="0.0247563" fullinertia="6.466832e-06 1.091809e-05 6.5137e-06 -1.43759e-07 -1.267854e-08 -1.317284e-07" />
+                <!-- CAD parts (cad/build_mjcf.py) -->
+                <geom type="mesh" class="visual" mesh="cad_foot_left" material="cad_foot" />
+                <geom type="mesh" mesh="cad_foot_left_hull" rgba="0.9 0.2 0.2 0.3" name="left_foot_collision" class="collision" />
                 <!-- Frame left_foot -->
-                <site group="3" name="left_foot" pos="-0 -0.0238146 -0.0140852" quat="0 -0 -0.707107 -0.707107"/>
+                <site group="3" name="left_foot" pos="0 -0.0239454 -0.01838858" quat="0 0 0.7071068 0.7071068" />
               </body>
             </body>
           </body>
         </body>
       </body>
       <!-- Link neck -->
-      <body name="neck" pos="0.026 0.0145 0.0324215" quat="0 0 0.707107 -0.707107">
+      <body name="neck" pos="0.0313004096 0.0145 0.0360304132" quat="0 0 0.707107 -0.707107">
         <!-- Joint from trunk_base to neck -->
-        <joint axis="0 0 1" name="neck_pitch" type="hinge" range="-1.5707963267948974 1.0471975511965967" class="chosen_actuator"/>
-        <inertial pos="-0 -0.025 0.0141665" mass="0.0868414" fullinertia="4.07613e-05 7.37073e-06 3.85885e-05 -0 0 -0"/>
+        <joint axis="0 0 1" name="neck_pitch" type="hinge" range="-1.5707963267948974 1.0471975511965967" class="chosen_actuator" />
+        <inertial pos="-0 -0.025 0.0141665" mass="0.025" fullinertia="1.173441e-05 2.121894e-06 1.11089e-05 0 0 0" />
         <!-- Part neck -->
-        <geom type="mesh" class="visual" pos="0.022 0.05 0.028" quat="0.5 0.5 0.5 -0.5" mesh="neck" material="neck_material"/>
-        <geom type="mesh" class="collision" pos="0.022 0.05 0.028" quat="0.5 0.5 0.5 -0.5" mesh="neck" material="neck_material"/>
+        <geom type="mesh" class="visual" pos="0.022 0.05 0.028" quat="0.5 0.5 0.5 -0.5" mesh="neck" material="neck_material" />
+        <geom type="mesh" class="collision" pos="0.022 0.05 0.028" quat="0.5 0.5 0.5 -0.5" mesh="neck" material="neck_material" />
         <!-- Part xl330_7 -->
-        <geom type="mesh" class="visual" pos="0 0 0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material"/>
-        <geom type="mesh" class="collision" pos="0 0 0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material"/>
+        <geom type="mesh" class="visual" pos="0 0 0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material" />
+        <geom type="mesh" class="collision" pos="0 0 0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material" />
         <!-- Part xl330_8 -->
-        <geom type="mesh" class="visual" pos="-0 -0.05 0.0145" quat="0.5 0.5 -0.5 0.5" mesh="xl330" material="xl330_material"/>
-        <geom type="mesh" class="collision" pos="-0 -0.05 0.0145" quat="0.5 0.5 -0.5 0.5" mesh="xl330" material="xl330_material"/>
+        <geom type="mesh" class="visual" pos="-0 -0.05 0.0145" quat="0.5 0.5 -0.5 0.5" mesh="xl330" material="xl330_material" />
+        <geom type="mesh" class="collision" pos="-0 -0.05 0.0145" quat="0.5 0.5 -0.5 0.5" mesh="xl330" material="xl330_material" />
         <!-- Part neck_2 -->
-        <geom type="mesh" class="visual" pos="0.022 0.05 0.003" quat="0.5 0.5 0.5 -0.5" mesh="neck" material="neck_material"/>
-        <geom type="mesh" class="collision" pos="0.022 0.05 0.003" quat="0.5 0.5 0.5 -0.5" mesh="neck" material="neck_material"/>
+        <geom type="mesh" class="visual" pos="0.022 0.05 0.003" quat="0.5 0.5 0.5 -0.5" mesh="neck" material="neck_material" />
+        <geom type="mesh" class="collision" pos="0.022 0.05 0.003" quat="0.5 0.5 0.5 -0.5" mesh="neck" material="neck_material" />
         <!-- Link neck_pitch -->
         <body name="neck_pitch" pos="-0 -0.05 0" quat="0 1 -0 -0">
           <!-- Joint from neck to neck_pitch -->
-          <joint axis="0 0 1" name="head_pitch" type="hinge" range="-1.5707963267948966 1.5707963267948966" class="chosen_actuator_small"/>
-          <inertial pos="-6.533e-09 0.0116641 -0.0145" mass="0.00092" fullinertia="1.75614e-07 1.55508e-07 8.23675e-08 0 0 0"/>
+          <joint axis="0 0 1" name="head_pitch" type="hinge" range="-1.5707963267948966 1.5707963267948966" class="chosen_actuator_small" />
+          <inertial pos="-6.533e-09 0.0116641 -0.0145" mass="0.000471624" fullinertia="9.002596e-08 7.97189e-08 4.222449e-08 0 0 0" />
           <!-- Part neck_pitch -->
-          <geom type="mesh" class="visual" pos="-0 0.0287931 -0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="neck_pitch" material="neck_pitch_material"/>
-          <geom type="mesh" class="collision" pos="-0 0.0287931 -0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="neck_pitch" material="neck_pitch_material"/>
+          <geom type="mesh" class="visual" pos="-0 0.0287931 -0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="neck_pitch" material="neck_pitch_material" />
+          <geom type="mesh" class="collision" pos="-0 0.0287931 -0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="neck_pitch" material="neck_pitch_material" />
           <!-- Part seeed_bearing__configuration__22x16x4_6 -->
-          <geom type="mesh" class="visual" pos="-0 0.0207931 -0.0145" quat="0.707107 0.707107 -0 0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-          <geom type="mesh" class="collision" pos="-0 0.0207931 -0.0145" quat="0.707107 0.707107 -0 0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
+          <geom type="mesh" class="visual" pos="-0 0.0207931 -0.0145" quat="0.707107 0.707107 -0 0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material" />
+          <geom type="mesh" class="collision" pos="-0 0.0207931 -0.0145" quat="0.707107 0.707107 -0 0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material" />
           <!-- Link yaw_roll_motion -->
           <body name="yaw_roll_motion" pos="-0 0.0186931 -0.0145" quat="0 -0 -0.707107 -0.707107">
             <!-- Joint from neck_pitch to yaw_roll_motion -->
-            <joint axis="0 0 1" name="head_yaw" type="hinge" range="-2.530727415 2.530727415" class="chosen_actuator_small"/>
-            <inertial pos="-0.000166657 -0.00500964 0.0178065" mass="0.0438" fullinertia="6.28974e-06 7.30264e-06 8.63278e-06 2.89888e-07 -3.13603e-08 3.09078e-07"/>
+            <joint axis="0 0 1" name="head_yaw" type="hinge" range="-2.530727415 2.530727415" class="chosen_actuator_small" />
+            <inertial pos="-0.000166657 -0.00500964 0.0178065" mass="0.0224536" fullinertia="3.224343e-06 3.743591e-06 4.425469e-06 1.486068e-07 -1.60764e-08 1.584443e-07" />
             <!-- Part yaw_roll_motion -->
-            <geom type="mesh" class="visual" pos="0 0 0.01" quat="0.707107 0 0 0.707107" mesh="yaw_roll_motion" material="yaw_roll_motion_material"/>
-            <geom type="mesh" class="collision" pos="0 0 0.01" quat="0.707107 0 0 0.707107" mesh="yaw_roll_motion" material="yaw_roll_motion_material"/>
+            <geom type="mesh" class="visual" pos="0 0 0.01" quat="0.707107 0 0 0.707107" mesh="yaw_roll_motion" material="yaw_roll_motion_material" />
+            <geom type="mesh" class="collision" pos="0 0 0.01" quat="0.707107 0 0 0.707107" mesh="yaw_roll_motion" material="yaw_roll_motion_material" />
             <!-- Part xl330_9 -->
-            <geom type="mesh" class="visual" pos="0 0 0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material"/>
-            <geom type="mesh" class="collision" pos="0 0 0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material"/>
+            <geom type="mesh" class="visual" pos="0 0 0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material" />
+            <geom type="mesh" class="collision" pos="0 0 0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material" />
             <!-- Part seeed_bearing__configuration__22x16x4_7 -->
-            <geom type="mesh" class="visual" pos="-0.016 0 0.0145" quat="0.707107 -0 -0.707107 -0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-            <geom type="mesh" class="collision" pos="-0.016 0 0.0145" quat="0.707107 -0 -0.707107 -0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
+            <geom type="mesh" class="visual" pos="-0.016 0 0.0145" quat="0.707107 -0 -0.707107 -0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material" />
+            <geom type="mesh" class="collision" pos="-0.016 0 0.0145" quat="0.707107 -0 -0.707107 -0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material" />
             <!-- Part seeed_bearing__configuration__22x16x4_8 -->
-            <geom type="mesh" class="visual" pos="0.018 0 0.0145" quat="0.707107 0 -0.707107 -0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-            <geom type="mesh" class="collision" pos="0.018 0 0.0145" quat="0.707107 0 -0.707107 -0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
+            <geom type="mesh" class="visual" pos="0.018 0 0.0145" quat="0.707107 0 -0.707107 -0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material" />
+            <geom type="mesh" class="collision" pos="0.018 0 0.0145" quat="0.707107 0 -0.707107 -0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material" />
             <!-- Link jaw_soft -->
             <body name="jaw_soft" pos="-0.0179 0 0.0145" quat="0.707107 0 -0.707107 -0">
               <!-- Joint from yaw_roll_motion to jaw_soft -->
-              <joint axis="0 0 1" name="head_roll" type="hinge" range="-0.43633231299858327 0.4363323129985815" class="chosen_actuator_small"/>
-              <inertial pos="0.00460523 0.00120047 -0.0324761" mass="0.197166" fullinertia="0.000335088 0.000265407 0.000156552 -6.60426e-07 6.86397e-06 4.37097e-06"/>
+              <joint axis="0 0 1" name="head_roll" type="hinge" range="-0.43633231299858327 0.4363323129985815" class="chosen_actuator_small" />
+              <inertial pos="0.00460523 0.00120047 -0.0324761" mass="0.101075" fullinertia="0.000171778 0.0001360572 8.025408e-05 -3.385578e-07 3.518715e-06 2.240714e-06" />
               <!-- Part lens -->
-              <geom type="mesh" class="visual" pos="0.0155 -9.13778e-05 -0.05548" quat="0.5 -0.5 0.5 -0.5" mesh="lens" material="lens_material"/>
-              <geom type="mesh" class="collision" pos="0.0155 -9.13778e-05 -0.05548" quat="0.5 -0.5 0.5 -0.5" mesh="lens" material="lens_material"/>
+              <geom type="mesh" class="visual" pos="0.0155 -9.13778e-05 -0.05548" quat="0.5 -0.5 0.5 -0.5" mesh="lens" material="lens_material" />
+              <geom type="mesh" class="collision" pos="0.0155 -9.13778e-05 -0.05548" quat="0.5 -0.5 0.5 -0.5" mesh="lens" material="lens_material" />
               <!-- Part face_part -->
-              <geom type="mesh" class="visual" pos="-0.0045 -9.13778e-05 -0.0178" quat="0.5 0.5 0.5 0.5" mesh="face_part" material="face_part_material"/>
-              <geom type="mesh" class="collision" pos="-0.0045 -9.13778e-05 -0.0178" quat="0.5 0.5 0.5 0.5" mesh="face_part" material="face_part_material"/>
+              <geom type="mesh" class="visual" pos="-0.0045 -9.13778e-05 -0.0178" quat="0.5 0.5 0.5 0.5" mesh="face_part" material="face_part_material" />
+              <geom type="mesh" class="collision" pos="-0.0045 -9.13778e-05 -0.0178" quat="0.5 0.5 0.5 0.5" mesh="face_part" material="face_part_material" />
               <!-- Part xl330_10 -->
-              <geom type="mesh" class="visual" pos="0.003 0.0255 -0.018" quat="0.707107 0 -0 -0.707107" mesh="xl330" material="xl330_material"/>
-              <geom type="mesh" class="collision" pos="0.003 0.0255 -0.018" quat="0.707107 0 -0 -0.707107" mesh="xl330" material="xl330_material"/>
+              <geom type="mesh" class="visual" pos="0.003 0.0255 -0.018" quat="0.707107 0 -0 -0.707107" mesh="xl330" material="xl330_material" />
+              <geom type="mesh" class="collision" pos="0.003 0.0255 -0.018" quat="0.707107 0 -0 -0.707107" mesh="xl330" material="xl330_material" />
               <!-- Part jaw_soft -->
-              <geom type="mesh" class="visual" pos="-0.0046 0 -0.0179996" quat="0.5 0.5 0.5 0.5" mesh="jaw_soft" material="jaw_soft_material"/>
-              <geom type="mesh" class="collision" pos="-0.0046 0 -0.0179996" quat="0.5 0.5 0.5 0.5" mesh="jaw_soft" material="jaw_soft_material"/>
+              <geom type="mesh" class="visual" pos="-0.0046 0 -0.0179996" quat="0.5 0.5 0.5 0.5" mesh="jaw_soft" material="jaw_soft_material" />
+              <geom type="mesh" class="collision" pos="-0.0046 0 -0.0179996" quat="0.5 0.5 0.5 0.5" mesh="jaw_soft" material="jaw_soft_material" />
               <!-- Part motor_support -->
-              <geom type="mesh" class="visual" pos="-0.0045 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="motor_support" material="motor_support_material"/>
-              <geom type="mesh" class="collision" pos="-0.0045 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="motor_support" material="motor_support_material"/>
+              <geom type="mesh" class="visual" pos="-0.0045 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="motor_support" material="motor_support_material" />
+              <geom type="mesh" class="collision" pos="-0.0045 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="motor_support" material="motor_support_material" />
               <!-- Part top_head_shell -->
-              <geom type="mesh" class="visual" pos="-0.0045 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="top_head_shell" material="top_head_shell_material"/>
-              <geom type="mesh" class="collision" pos="-0.0045 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="top_head_shell" material="top_head_shell_material"/>
+              <geom type="mesh" class="visual" pos="-0.0045 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="top_head_shell" material="top_head_shell_material" />
+              <geom type="mesh" class="collision" pos="-0.0045 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="top_head_shell" material="top_head_shell_material" />
               <!-- Part xl330_11 -->
-              <geom type="mesh" class="visual" pos="0 0 0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material"/>
-              <geom type="mesh" class="collision" pos="0 0 0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material"/>
+              <geom type="mesh" class="visual" pos="0 0 0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material" />
+              <geom type="mesh" class="collision" pos="0 0 0.0145" quat="0.5 -0.5 -0.5 -0.5" mesh="xl330" material="xl330_material" />
               <!-- Part seeed_bearing__configuration_default_2 -->
-              <geom type="mesh" class="visual" pos="0.0032 -0.04 -0.018" quat="0.5 -0.5 0.5 0.5" mesh="seeed_bearing__configuration_default" material="seeed_bearing__configuration_default_material"/>
-              <geom type="mesh" class="collision" pos="0.0032 -0.04 -0.018" quat="0.5 -0.5 0.5 0.5" mesh="seeed_bearing__configuration_default" material="seeed_bearing__configuration_default_material"/>
+              <geom type="mesh" class="visual" pos="0.0032 -0.04 -0.018" quat="0.5 -0.5 0.5 0.5" mesh="seeed_bearing__configuration_default" material="seeed_bearing__configuration_default_material" />
+              <geom type="mesh" class="collision" pos="0.0032 -0.04 -0.018" quat="0.5 -0.5 0.5 0.5" mesh="seeed_bearing__configuration_default" material="seeed_bearing__configuration_default_material" />
               <!-- Part elec_rpi_robot_hat_pcb -->
-              <geom type="mesh" class="visual" pos="0.02694 0.0289936 -0.0519" quat="0.707107 0 -0 -0.707107" mesh="elec_rpi_robot_hat_pcb" material="elec_rpi_robot_hat_pcb_material"/>
-              <geom type="mesh" class="collision" pos="0.02694 0.0289936 -0.0519" quat="0.707107 0 -0 -0.707107" mesh="elec_rpi_robot_hat_pcb" material="elec_rpi_robot_hat_pcb_material"/>
+              <geom type="mesh" class="visual" pos="0.02694 0.0289936 -0.0519" quat="0.707107 0 -0 -0.707107" mesh="elec_rpi_robot_hat_pcb" material="elec_rpi_robot_hat_pcb_material" />
+              <geom type="mesh" class="collision" pos="0.02694 0.0289936 -0.0519" quat="0.707107 0 -0 -0.707107" mesh="elec_rpi_robot_hat_pcb" material="elec_rpi_robot_hat_pcb_material" />
               <!-- Part soft_mouth_top -->
-              <geom type="mesh" class="visual" pos="-0.00420071 1.7776e-08 -0.0180814" quat="0.5 0.5 0.5 0.5" mesh="soft_mouth_top" material="soft_mouth_top_material"/>
-              <geom type="mesh" class="collision" pos="-0.00420071 1.7776e-08 -0.0180814" quat="0.5 0.5 0.5 0.5" mesh="soft_mouth_top" material="soft_mouth_top_material"/>
+              <geom type="mesh" class="visual" pos="-0.00420071 1.7776e-08 -0.0180814" quat="0.5 0.5 0.5 0.5" mesh="soft_mouth_top" material="soft_mouth_top_material" />
+              <geom type="mesh" class="collision" pos="-0.00420071 1.7776e-08 -0.0180814" quat="0.5 0.5 0.5 0.5" mesh="soft_mouth_top" material="soft_mouth_top_material" />
               <!-- Part noenoeil -->
-              <geom type="mesh" class="visual" pos="-0.0045 -9.13778e-05 -0.0178" quat="0.5 0.5 0.5 0.5" mesh="noenoeil" material="noenoeil_material"/>
-              <geom type="mesh" class="collision" pos="-0.0045 -9.13778e-05 -0.0178" quat="0.5 0.5 0.5 0.5" mesh="noenoeil" material="noenoeil_material"/>
+              <geom type="mesh" class="visual" pos="-0.0045 -9.13778e-05 -0.0178" quat="0.5 0.5 0.5 0.5" mesh="noenoeil" material="noenoeil_material" />
+              <geom type="mesh" class="collision" pos="-0.0045 -9.13778e-05 -0.0178" quat="0.5 0.5 0.5 0.5" mesh="noenoeil" material="noenoeil_material" />
               <!-- Part jaw -->
-              <geom type="mesh" class="visual" pos="-0.0045 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="jaw" material="jaw_material"/>
-              <geom type="mesh" class="collision" pos="-0.0045 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="jaw" material="jaw_material"/>
+              <geom type="mesh" class="visual" pos="-0.0045 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="jaw" material="jaw_material" />
+              <geom type="mesh" class="collision" pos="-0.0045 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="jaw" material="jaw_material" />
               <!-- Part bottom_head_shell -->
-              <geom type="mesh" class="visual" pos="-0.0043 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="bottom_head_shell" material="bottom_head_shell_material"/>
-              <geom type="mesh" class="collision" pos="-0.0043 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="bottom_head_shell" material="bottom_head_shell_material"/>
+              <geom type="mesh" class="visual" pos="-0.0043 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="bottom_head_shell" material="bottom_head_shell_material" />
+              <geom type="mesh" class="collision" pos="-0.0043 -0 -0.018" quat="0.5 0.5 0.5 0.5" mesh="bottom_head_shell" material="bottom_head_shell_material" />
               <!-- Part m12_lens_holder -->
-              <geom type="mesh" class="visual" pos="0.0155 -9.13778e-05 -0.05558" quat="0.5 -0.5 0.5 -0.5" mesh="m12_lens_holder" material="m12_lens_holder_material"/>
-              <geom type="mesh" class="collision" pos="0.0155 -9.13778e-05 -0.05558" quat="0.5 -0.5 0.5 -0.5" mesh="m12_lens_holder" material="m12_lens_holder_material"/>
+              <geom type="mesh" class="visual" pos="0.0155 -9.13778e-05 -0.05558" quat="0.5 -0.5 0.5 -0.5" mesh="m12_lens_holder" material="m12_lens_holder_material" />
+              <geom type="mesh" class="collision" pos="0.0155 -9.13778e-05 -0.05558" quat="0.5 -0.5 0.5 -0.5" mesh="m12_lens_holder" material="m12_lens_holder_material" />
               <!-- Part pcb__raspberry_pi_zero_2_w -->
-              <geom type="mesh" class="visual" pos="0.015435 -1.13778e-05 -0.06001" quat="0.5 -0.5 -0.5 0.5" mesh="pcb__raspberry_pi_zero_2_w" material="pcb__raspberry_pi_zero_2_w_material"/>
-              <geom type="mesh" class="collision" pos="0.015435 -1.13778e-05 -0.06001" quat="0.5 -0.5 -0.5 0.5" mesh="pcb__raspberry_pi_zero_2_w" material="pcb__raspberry_pi_zero_2_w_material"/>
+              <geom type="mesh" class="visual" pos="0.015435 -1.13778e-05 -0.06001" quat="0.5 -0.5 -0.5 0.5" mesh="pcb__raspberry_pi_zero_2_w" material="pcb__raspberry_pi_zero_2_w_material" />
+              <geom type="mesh" class="collision" pos="0.015435 -1.13778e-05 -0.06001" quat="0.5 -0.5 -0.5 0.5" mesh="pcb__raspberry_pi_zero_2_w" material="pcb__raspberry_pi_zero_2_w_material" />
               <!-- Part speaker -->
-              <geom type="mesh" class="visual" pos="0.01 -0.016786 0.0260226" quat="0.5 0.5 0.5 0.5" mesh="speaker" material="speaker_material"/>
-              <geom type="mesh" class="collision" pos="0.01 -0.016786 0.0260226" quat="0.5 0.5 0.5 0.5" mesh="speaker" material="speaker_material"/>
+              <geom type="mesh" class="visual" pos="0.01 -0.016786 0.0260226" quat="0.5 0.5 0.5 0.5" mesh="speaker" material="speaker_material" />
+              <geom type="mesh" class="collision" pos="0.01 -0.016786 0.0260226" quat="0.5 0.5 0.5 0.5" mesh="speaker" material="speaker_material" />
               <!-- Frame head_camera -->
-              <site group="3" name="head_camera" pos="0.0155 -9.13778e-05 -0.0733" quat="0.707107 -0 0.707107 0"/>
-              <camera name="head_camera" pos="0.0155 -9.13778e-05 -0.0733" quat="0 0 -1 0"/>
+              <site group="3" name="head_camera" pos="0.0155 -9.13778e-05 -0.0733" quat="0.707107 -0 0.707107 0" />
+              <camera name="head_camera" pos="0.0155 -9.13778e-05 -0.0733" quat="0 0 -1 0" />
               <!-- Frame tof -->
-              <site group="3" name="tof" pos="0.0135 0.0224086 -0.0733" quat="0.707107 -0 0.707107 0"/>
+              <site group="3" name="tof" pos="0.0135 0.0224086 -0.0733" quat="0.707107 -0 0.707107 0" />
               <!-- Frame head_imu -->
-              <site group="3" name="head_imu" pos="0.0152323 0.000111069 -0.05106" quat="1 0 -0 0"/>
+              <site group="3" name="head_imu" pos="0.0152323 0.000111069 -0.05106" quat="1 0 -0 0" />
               <!-- Frame mouth_tip -->
-              <site group="3" name="mouth_tip" pos="-0.00809334 -0 -0.0777383" quat="0.704015 -0 0.710185 0"/>
+              <site group="3" name="mouth_tip" pos="-0.00809334 -0 -0.0777383" quat="0.704015 -0 0.710185 0" />
             </body>
           </body>
         </body>
       </body>
       <!-- Link bearing_roll -->
-      <body name="bearing_roll" pos="0.006 -0.0175 -0.005" quat="0 -0.707107 -0.707107 0">
+      <body name="bearing_roll" pos="0.00597313096 -0.0173423445 -0.00499999756" quat="0 -0.707107 -0.707107 0">
         <!-- Joint from trunk_base to bearing_roll -->
-        <joint axis="0 0 1" name="right_hip_yaw" type="hinge" range="-0.523598775598297 0.43633231299858416" class="chosen_actuator"/>
-        <inertial pos="-1.45068e-10 0.00163884 0.027846" mass="0.0749988" quat="0.99973 -0.0232491 0 0" diaginertia="2.08259e-05 1.79143e-05 9.87288e-06"/>
-        <!-- Part yaw2roll_2 -->
-        <geom type="mesh" class="visual" pos="-0.0175 -0.002 0.0125" quat="0 1 0 0" mesh="yaw2roll" material="yaw2roll_material"/>
-        <geom type="mesh" class="collision" pos="-0.0175 -0.002 0.0125" quat="0 1 0 0" mesh="yaw2roll" material="yaw2roll_material"/>
-        <!-- Part xl330_12 -->
-        <geom type="mesh" class="visual" pos="-0 -0 0.0125" quat="0 -0.707107 0.707107 0" mesh="xl330" material="xl330_material"/>
-        <geom type="mesh" class="collision" pos="-0 -0 0.0125" quat="0 -0.707107 0.707107 0" mesh="xl330" material="xl330_material"/>
-        <!-- Part bearing_roll_2 -->
-        <geom type="mesh" class="visual" pos="-0.0175 -0.002 0.0125" quat="0 1 0 0" mesh="bearing_roll" material="bearing_roll_material"/>
-        <geom type="mesh" class="collision" pos="-0.0175 -0.002 0.0125" quat="0 1 0 0" mesh="bearing_roll" material="bearing_roll_material"/>
-        <!-- Part seeed_bearing__configuration__22x16x4_9 -->
-        <geom type="mesh" class="visual" pos="-0 0.0165 0.0125" quat="0.5 0.5 0.5 -0.5" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-        <geom type="mesh" class="collision" pos="-0 0.0165 0.0125" quat="0.5 0.5 0.5 -0.5" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
+        <joint axis="0 0 1" name="right_hip_yaw" type="hinge" range="-0.497419 0.392699" class="chosen_actuator" />
+        <inertial pos="-0.0001408849 -0.003258042 0.02801877" mass="0.0737607" fullinertia="2.004149e-05 1.73222e-05 9.618932e-06 -2.395038e-08 1.382409e-07 2.400857e-07" />
+        <!-- CAD parts (cad/build_mjcf.py) -->
+        <geom type="mesh" class="visual" mesh="cad_hip_motorplate_right" material="cad_printed" />
+        <geom type="mesh" mesh="cad_hip_motorplate_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+        <geom type="mesh" class="visual" mesh="cad_yaw_to_roll_right" material="cad_printed" />
+        <geom type="mesh" mesh="cad_yaw_to_roll_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+        <geom type="mesh" class="visual" mesh="cad_yaw_to_roll_motor_right" material="cad_servo" />
+        <geom type="mesh" mesh="cad_yaw_to_roll_motor_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="bearing_roll_0_servo_collision" />
         <!-- Link hip_l_2 -->
-        <body name="hip_l_2" pos="-0 0.0165 0.0125" quat="0 0 0.707107 0.707107">
+        <body name="hip_l_2" pos="4.05311584e-09 0 0.0155910378" quat="0 0 0.707107 0.707107">
           <!-- Joint from bearing_roll to hip_l_2 -->
-          <joint axis="0 0 1" name="right_hip_roll" type="hinge" range="-0.3839724354387507 0.38397243543875426" class="chosen_actuator"/>
-          <inertial pos="0.0380471 4.16349e-08 -0.0213155" mass="0.0786731" quat="0.94694 -1.4126e-05 -0.321411 3.89086e-05" diaginertia="2.84877e-05 1.96985e-05 1.55619e-05"/>
-          <!-- Part hip_l_2 -->
-          <geom type="mesh" class="visual" pos="-0.0175 0 -0.0185" quat="0.707107 -0.707107 -0 -0" mesh="hip_l" material="hip_l_material"/>
-          <geom type="mesh" class="collision" pos="-0.0175 0 -0.0185" quat="0.707107 -0.707107 -0 -0" mesh="hip_l" material="hip_l_material"/>
-          <!-- Part seeed_bearing__configuration__22x16x4_10 -->
-          <geom type="mesh" class="visual" pos="0.025 0 -0.0185" quat="0.5 0.5 -0.5 -0.5" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-          <geom type="mesh" class="collision" pos="0.025 0 -0.0185" quat="0.5 0.5 -0.5 -0.5" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
+          <joint axis="0 0 1" name="right_hip_roll" type="hinge" range="-0.261799 0.340339" class="chosen_actuator" />
+          <inertial pos="0.01480713 9.595963e-07 0.008536796" mass="0.00625703" fullinertia="1.446275e-06 1.952174e-06 1.041154e-06 -2.571658e-10 6.175303e-07 3.265004e-10" />
+          <!-- CAD parts (cad/build_mjcf.py) -->
+          <geom type="mesh" class="visual" mesh="cad_hip_right" material="cad_printed" />
+          <geom type="mesh" mesh="cad_hip_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
           <!-- Link upper_leg_right -->
-          <body name="upper_leg_right" pos="0.025 0 -0.0185" quat="0.5 -0.5 0.5 -0.5">
+          <body name="upper_leg_right" pos="0.0280131893 7.13348389e-07 -0.00896171594" quat="0.5 -0.5 0.5 -0.5">
             <!-- Joint from hip_l_2 to upper_leg_right -->
-            <joint axis="0 0 1" name="right_hip_pitch" type="hinge" range="-1.57079632679494 1.570796326794853" class="chosen_actuator"/>
-            <inertial pos="-0.0119685 0.0404798 0.0237975" mass="0.0764666" quat="0.365786 0.583696 -0.37428 0.620818" diaginertia="2.56013e-05 2.29278e-05 9.82186e-06"/>
-            <!-- Part xl330_13 -->
-            <geom type="mesh" class="visual" pos="-0.022 0.0357771 0.0125" quat="0.707107 -0 -0.707107 -0" mesh="xl330" material="xl330_material"/>
-            <geom type="mesh" class="collision" pos="-0.022 0.0357771 0.0125" quat="0.707107 -0 -0.707107 -0" mesh="xl330" material="xl330_material"/>
-            <!-- Part seeed_bearing__configuration__22x16x4_11 -->
-            <geom type="mesh" class="visual" pos="-0.022 0.0357771 0" quat="0 1 -0 -0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-            <geom type="mesh" class="collision" pos="-0.022 0.0357771 0" quat="0 1 -0 -0" mesh="seeed_bearing__configuration__22x16x4" material="seeed_bearing__configuration__22x16x4_material"/>
-            <!-- Part upper_leg_rigidity_plate_2 -->
-            <geom type="mesh" class="visual" pos="-0 -0 0.0435" quat="0.5 -0.5 0.5 0.5" mesh="upper_leg_rigidity_plate" material="upper_leg_rigidity_plate_material"/>
-            <geom type="mesh" class="collision" pos="-0 -0 0.0435" quat="0.5 -0.5 0.5 0.5" mesh="upper_leg_rigidity_plate" material="upper_leg_rigidity_plate_material"/>
-            <!-- Part upper_leg_right -->
-            <geom type="mesh" class="visual" pos="-0 -0 -0.0425" quat="0.5 -0.5 0.5 0.5" mesh="upper_leg_right" material="upper_leg_right_material"/>
-            <geom type="mesh" class="collision" pos="-0 -0 -0.0425" quat="0.5 -0.5 0.5 0.5" mesh="upper_leg_right" material="upper_leg_right_material"/>
-            <!-- Part xl330_14 -->
-            <geom type="mesh" class="visual" pos="-0 -0 0.0125" quat="0.5 0.5 -0.5 0.5" mesh="xl330" material="xl330_material"/>
-            <geom type="mesh" class="collision" pos="-0 -0 0.0125" quat="0.5 0.5 -0.5 0.5" mesh="xl330" material="xl330_material"/>
+            <joint axis="0 0 1" name="right_hip_pitch" type="hinge" range="-2.57649 2.02245" class="chosen_actuator" />
+            <inertial pos="-0.01706156 -0.02215256 0.01939682" mass="0.148283" fullinertia="3.946416e-05 7.500921e-05 8.780689e-05 -1.93465e-05 -9.353554e-08 3.604768e-10" />
+            <!-- CAD parts (cad/build_mjcf.py) -->
+            <geom type="mesh" class="visual" mesh="cad_shell_right" material="cad_printed" />
+            <geom type="mesh" mesh="cad_shell_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+            <geom type="mesh" class="visual" mesh="cad_shell_motor_cover_right" material="cad_printed" />
+            <geom type="mesh" mesh="cad_shell_motor_cover_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+            <geom type="mesh" class="visual" mesh="cad_cover_to_hip_m_right" material="cad_servo" />
+            <geom type="mesh" mesh="cad_cover_to_hip_m_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="upper_leg_right_0_servo_collision" />
+            <geom type="mesh" class="visual" mesh="cad_knee_to_cover_m_right" material="cad_servo" />
+            <geom type="mesh" mesh="cad_knee_to_cover_m_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="upper_leg_right_1_servo_collision" />
             <!-- Link leg_2 -->
-            <body name="leg_2" pos="-0.02995143 0.04870797 -0.004" quat="0 1 -0 -0">
+            <body name="leg_2" pos="-0.048778862 -0.0298298342 -3.05175781e-08" quat="0 1 -0 -0">
               <!-- Joint from upper_leg_right to leg_2 -->
-              <joint axis="0 0 1" name="right_knee" type="hinge" range="-1.5707963267949339 1.5707963267948593" class="chosen_actuator"/>
-              <inertial pos="-0.0375051 -1.78744e-10 -0.0112127" mass="0.0744991" quat="0.570263 0.418092 0.418092 0.570263" diaginertia="2.4381e-05 2.10888e-05 9.92256e-06"/>
-              <!-- Part xl330_15 -->
-              <geom type="mesh" class="visual" pos="-0.042 0 -0.0115" quat="0.707107 -0 -0.707107 -0" mesh="xl330" material="xl330_material"/>
-              <geom type="mesh" class="collision" pos="-0.042 0 -0.0115" quat="0.707107 -0 -0.707107 -0" mesh="xl330" material="xl330_material"/>
-              <!-- Part leg_2 -->
-              <geom type="mesh" class="visual" pos="-0.0357771 -0.022 0.0385" quat="0.707107 0 0.707107 -0" mesh="leg" material="leg_material"/>
-              <geom type="mesh" class="collision" pos="-0.0357771 -0.022 0.0385" quat="0.707107 0 0.707107 -0" mesh="leg" material="leg_material"/>
+              <joint axis="0 0 1" name="right_knee" type="hinge" range="-1.61443 1.87623" class="chosen_actuator" />
+              <inertial pos="-0.03707299 0.0001724273 -0.01507569" mass="0.0722572" fullinertia="1.022968e-05 2.204334e-05 1.82872e-05 -1.085811e-07 -2.469495e-06 -9.253166e-09" />
+              <!-- CAD parts (cad/build_mjcf.py) -->
+              <geom type="mesh" class="visual" mesh="cad_knee_right" material="cad_printed" />
+              <geom type="mesh" mesh="cad_knee_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+              <geom type="mesh" class="visual" mesh="cad_knee_to_foot_m_right" material="cad_servo" />
+              <geom type="mesh" mesh="cad_knee_to_foot_m_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="leg_2_0_servo_collision" />
               <!-- Link ankle_right -->
-              <body name="ankle_right" pos="-0.05237 0 -0.026" quat="0 -0.707107 -0.707107 0">
+              <body name="ankle_right" pos="-0.0523710346 2.99015045e-05 -0.0352000046" quat="0 -0.707107 -0.707107 0">
                 <!-- Joint from leg_2 to ankle_right -->
-                <joint axis="0 0 1" name="right_ankle" type="hinge" range="-1.5707963267949028 1.5707963267948903" class="chosen_actuator"/>
-                <inertial pos="0.00707689 -0.0158063 -0.0180005" mass="0.0304437" quat="0.517424 0.501653 0.474683 0.505266" diaginertia="1.40646e-05 8.07149e-06 8.04515e-06"/>
-                <!-- Part ankle_right -->
-                <geom type="mesh" class="visual" pos="0.022 0.00622291 -0.0647" quat="0.5 -0.5 0.5 0.5" mesh="ankle_right" material="ankle_right_material"/>
-                <geom type="mesh" class="collision" pos="0.022 0.00622291 -0.0647" quat="0.5 -0.5 0.5 0.5" mesh="ankle_right" material="ankle_right_material"/>
-                <!-- Part sole_right -->
-                <geom type="mesh" class="visual" pos="0.022 0.00622291 -0.0647" quat="0.5 -0.5 0.5 0.5" mesh="sole_right" material="sole_right_material"/>
-                <geom type="mesh" name="right_foot_collision" class="collision" pos="0.022 0.00622291 -0.0647" quat="0.5 -0.5 0.5 0.5" mesh="sole_right" material="sole_right_material"/>
-                <!-- Part seeed_bearing__configuration_default_3 -->
-                <geom type="mesh" class="visual" pos="0 -0 -0.0292" quat="0 -1 -0 -0" mesh="seeed_bearing__configuration_default" material="seeed_bearing__configuration_default_material"/>
-                <geom type="mesh" class="collision" pos="0 -0 -0.0292" quat="0 -1 -0 -0" mesh="seeed_bearing__configuration_default" material="seeed_bearing__configuration_default_material"/>
-                <!-- Part foot_right -->
-                <geom type="mesh" class="visual" pos="0.022 0.00622291 -0.0647" quat="0.5 -0.5 0.5 0.5" mesh="foot_right" material="foot_right_material"/>
-                <geom type="mesh" class="collision" pos="0.022 0.00622291 -0.0647" quat="0.5 -0.5 0.5 0.5" mesh="foot_right" material="foot_right_material"/>
+                <joint axis="0 0 1" name="right_ankle" type="hinge" range="-1.00926 1.05023" class="chosen_actuator" />
+                <inertial pos="0.006368626 -0.01367816 -0.01890475" mass="0.0247584" fullinertia="6.467117e-06 1.09191e-05 6.514525e-06 1.435713e-07 1.263444e-08 -1.317385e-07" />
+                <!-- CAD parts (cad/build_mjcf.py) -->
+                <geom type="mesh" class="visual" mesh="cad_foot_right" material="cad_foot" />
+                <geom type="mesh" mesh="cad_foot_right_hull" rgba="0.9 0.2 0.2 0.3" name="right_foot_collision" class="collision" />
                 <!-- Frame right_foot -->
-                <site group="3" name="right_foot" pos="0 -0.0238146 -0.0140852" quat="0.707107 -0.707107 -0 0"/>
+                <site group="3" name="right_foot" pos="0 -0.0239454 -0.01838865" quat="0.7071068 -0.7071068 0 0" />
               </body>
             </body>
           </body>
@@ -442,98 +355,123 @@
     </body>
   </worldbody>
   <asset>
-    <mesh file="np_f970.stl"/>
-    <mesh file="yaw_roll_motion.stl"/>
-    <mesh file="yaw2roll.stl"/>
-    <mesh file="elec_rpi_robot_hat_pcb.stl"/>
-    <mesh file="upper_leg_left.stl"/>
-    <mesh file="seeed_bearing__configuration_default.stl"/>
-    <mesh file="jaw.stl"/>
-    <mesh file="motor_support.stl"/>
-    <mesh file="foot_left.stl"/>
-    <mesh file="leg.stl"/>
-    <mesh file="neck.stl"/>
-    <mesh file="banana_pcb_locker.stl"/>
-    <mesh file="xl330.stl"/>
-    <mesh file="seeed_bearing__configuration__22x16x4.stl"/>
-    <mesh file="upper_leg_rigidity_plate.stl"/>
-    <mesh file="upper_leg_right.stl"/>
-    <mesh file="sole_left.stl"/>
-    <mesh file="lens.stl"/>
-    <mesh file="ankle_right.stl"/>
-    <mesh file="power_support.stl"/>
-    <mesh file="m12_lens_holder.stl"/>
-    <mesh file="foot_right.stl"/>
-    <mesh file="bearing_roll.stl"/>
-    <mesh file="jaw_soft.stl"/>
-    <mesh file="face_part.stl"/>
-    <mesh file="sole_right.stl"/>
-    <mesh file="right_shell.stl"/>
-    <mesh file="bottom_head_shell.stl"/>
-    <mesh file="top_head_shell.stl"/>
-    <mesh file="neck_pitch.stl"/>
-    <mesh file="ankle_left.stl"/>
-    <mesh file="left_shell.stl"/>
-    <mesh file="pcb__raspberry_pi_zero_2_w.stl"/>
-    <mesh file="speaker.stl"/>
-    <mesh file="noenoeil.stl"/>
-    <mesh file="hip_l.stl"/>
-    <mesh file="soft_mouth_top.stl"/>
-    <mesh file="trunk_base.stl"/>
-    <material name="seeed_bearing__configuration__22x16x4_material" rgba="0.811765 0.858824 0.898039 1"/>
-    <material name="right_shell_material" rgba="0.85098 0.85098 0.839216 1"/>
-    <material name="banana_pcb_locker_material" rgba="0.647059 0.647059 0.647059 1"/>
-    <material name="trunk_base_material" rgba="0.129412 0.152941 0.129412 1"/>
-    <material name="xl330_material" rgba="0.286275 0.286275 0.286275 1"/>
-    <material name="power_support_material" rgba="0.67451 0.639216 0.603922 1"/>
-    <material name="np_f970_material" rgba="0.301961 0.301961 0.301961 1"/>
-    <material name="left_shell_material" rgba="0.8 0.8 0.8 1"/>
-    <material name="yaw2roll_material" rgba="0.129412 0.152941 0.129412 1"/>
-    <material name="bearing_roll_material" rgba="0.129412 0.152941 0.129412 1"/>
-    <material name="hip_l_material" rgba="0.67451 0.639216 0.603922 1"/>
-    <material name="upper_leg_left_material" rgba="0.85098 0.85098 0.839216 1"/>
-    <material name="upper_leg_rigidity_plate_material" rgba="0.67451 0.639216 0.603922 1"/>
-    <material name="leg_material" rgba="0.67451 0.639216 0.603922 1"/>
-    <material name="sole_left_material" rgba="0.956863 0.686275 0.137255 1"/>
-    <material name="foot_left_material" rgba="1 0.403922 0.121569 1"/>
-    <material name="seeed_bearing__configuration_default_material" rgba="0.811765 0.858824 0.898039 1"/>
-    <material name="ankle_left_material" rgba="1 0.403922 0.121569 1"/>
-    <material name="neck_material" rgba="0.67451 0.639216 0.603922 1"/>
-    <material name="neck_pitch_material" rgba="0.34902 0.376471 0.4 1"/>
-    <material name="yaw_roll_motion_material" rgba="0.129412 0.152941 0.129412 1"/>
-    <material name="lens_material" rgba="0.262745 0.282353 0.301961 1"/>
-    <material name="face_part_material" rgba="0.67451 0.639216 0.603922 1"/>
-    <material name="jaw_soft_material" rgba="0.85098 0.756863 0.866667 1"/>
-    <material name="motor_support_material" rgba="0.129412 0.152941 0.129412 1"/>
-    <material name="top_head_shell_material" rgba="0.85098 0.85098 0.839216 1"/>
-    <material name="elec_rpi_robot_hat_pcb_material" rgba="0.313725 0.486275 0.411765 1"/>
-    <material name="soft_mouth_top_material" rgba="0.85098 0.756863 0.866667 1"/>
-    <material name="noenoeil_material" rgba="0.956863 0.686275 0.137255 1"/>
-    <material name="jaw_material" rgba="1 0.403922 0.121569 1"/>
-    <material name="bottom_head_shell_material" rgba="1 0.403922 0.121569 1"/>
-    <material name="m12_lens_holder_material" rgba="0.262745 0.282353 0.301961 1"/>
-    <material name="pcb__raspberry_pi_zero_2_w_material" rgba="0.498039 0.498039 0.498039 1"/>
-    <material name="speaker_material" rgba="0.294118 0.290196 0.290196 1"/>
-    <material name="upper_leg_right_material" rgba="0.85098 0.85098 0.839216 1"/>
-    <material name="ankle_right_material" rgba="1 0.403922 0.121569 1"/>
-    <material name="sole_right_material" rgba="0.956863 0.686275 0.137255 1"/>
-    <material name="foot_right_material" rgba="1 0.403922 0.121569 1"/>
+    <mesh file="yaw_roll_motion.stl" />
+    <mesh file="elec_rpi_robot_hat_pcb.stl" />
+    <mesh file="seeed_bearing__configuration_default.stl" />
+    <mesh file="jaw.stl" />
+    <mesh file="motor_support.stl" />
+    <mesh file="neck.stl" />
+    <mesh file="xl330.stl" />
+    <mesh file="seeed_bearing__configuration__22x16x4.stl" />
+    <mesh file="lens.stl" />
+    <mesh file="m12_lens_holder.stl" />
+    <mesh file="jaw_soft.stl" />
+    <mesh file="face_part.stl" />
+    <mesh file="bottom_head_shell.stl" />
+    <mesh file="top_head_shell.stl" />
+    <mesh file="neck_pitch.stl" />
+    <mesh file="pcb__raspberry_pi_zero_2_w.stl" />
+    <mesh file="speaker.stl" />
+    <mesh file="noenoeil.stl" />
+    <mesh file="soft_mouth_top.stl" />
+    <material name="seeed_bearing__configuration__22x16x4_material" rgba="0.811765 0.858824 0.898039 1" />
+    <material name="xl330_material" rgba="0.286275 0.286275 0.286275 1" />
+    <material name="seeed_bearing__configuration_default_material" rgba="0.811765 0.858824 0.898039 1" />
+    <material name="neck_material" rgba="0.67451 0.639216 0.603922 1" />
+    <material name="neck_pitch_material" rgba="0.34902 0.376471 0.4 1" />
+    <material name="yaw_roll_motion_material" rgba="0.129412 0.152941 0.129412 1" />
+    <material name="lens_material" rgba="0.262745 0.282353 0.301961 1" />
+    <material name="face_part_material" rgba="0.67451 0.639216 0.603922 1" />
+    <material name="jaw_soft_material" rgba="0.85098 0.756863 0.866667 1" />
+    <material name="motor_support_material" rgba="0.129412 0.152941 0.129412 1" />
+    <material name="top_head_shell_material" rgba="0.85098 0.85098 0.839216 1" />
+    <material name="elec_rpi_robot_hat_pcb_material" rgba="0.313725 0.486275 0.411765 1" />
+    <material name="soft_mouth_top_material" rgba="0.85098 0.756863 0.866667 1" />
+    <material name="noenoeil_material" rgba="0.956863 0.686275 0.137255 1" />
+    <material name="jaw_material" rgba="1 0.403922 0.121569 1" />
+    <material name="bottom_head_shell_material" rgba="1 0.403922 0.121569 1" />
+    <material name="m12_lens_holder_material" rgba="0.262745 0.282353 0.301961 1" />
+    <material name="pcb__raspberry_pi_zero_2_w_material" rgba="0.498039 0.498039 0.498039 1" />
+    <material name="speaker_material" rgba="0.294118 0.290196 0.290196 1" />
+    <mesh name="cad_body_left" file="cad/cad_body_left.stl" />
+    <mesh name="cad_body_left_hull" file="cad/cad_body_left.stl" maxhullvert="64" />
+    <mesh name="cad_body_right" file="cad/cad_body_right.stl" />
+    <mesh name="cad_body_right_hull" file="cad/cad_body_right.stl" maxhullvert="64" />
+    <mesh name="cad_body_base_plate" file="cad/cad_body_base_plate.stl" />
+    <mesh name="cad_body_base_plate_hull" file="cad/cad_body_base_plate.stl" maxhullvert="64" />
+    <mesh name="cad_batteryholder" file="cad/cad_batteryholder.stl" />
+    <mesh name="cad_batteryholder_hull" file="cad/cad_batteryholder.stl" maxhullvert="64" />
+    <mesh name="cad_body_inside_m_left" file="cad/cad_body_inside_m_left.stl" />
+    <mesh name="cad_body_inside_m_left_hull" file="cad/cad_body_inside_m_left.stl" maxhullvert="64" />
+    <mesh name="cad_body_inside_m_right" file="cad/cad_body_inside_m_right.stl" />
+    <mesh name="cad_body_inside_m_right_hull" file="cad/cad_body_inside_m_right.stl" maxhullvert="64" />
+    <mesh name="cad_body_to_neck_m" file="cad/cad_body_to_neck_m.stl" />
+    <mesh name="cad_body_to_neck_m_hull" file="cad/cad_body_to_neck_m.stl" maxhullvert="64" />
+    <mesh name="cad_battery" file="cad/cad_battery.stl" />
+    <mesh name="cad_hip_motorplate_left" file="cad/cad_hip_motorplate_left.stl" />
+    <mesh name="cad_hip_motorplate_left_hull" file="cad/cad_hip_motorplate_left.stl" maxhullvert="64" />
+    <mesh name="cad_yaw_to_roll_left" file="cad/cad_yaw_to_roll_left.stl" />
+    <mesh name="cad_yaw_to_roll_left_hull" file="cad/cad_yaw_to_roll_left.stl" maxhullvert="64" />
+    <mesh name="cad_yaw_to_roll_motor_left" file="cad/cad_yaw_to_roll_motor_left.stl" />
+    <mesh name="cad_yaw_to_roll_motor_left_hull" file="cad/cad_yaw_to_roll_motor_left.stl" maxhullvert="64" />
+    <mesh name="cad_hip_left" file="cad/cad_hip_left.stl" />
+    <mesh name="cad_hip_left_hull" file="cad/cad_hip_left.stl" maxhullvert="64" />
+    <mesh name="cad_shell_left" file="cad/cad_shell_left.stl" />
+    <mesh name="cad_shell_left_hull" file="cad/cad_shell_left.stl" maxhullvert="64" />
+    <mesh name="cad_shell_motor_cover_left" file="cad/cad_shell_motor_cover_left.stl" />
+    <mesh name="cad_shell_motor_cover_left_hull" file="cad/cad_shell_motor_cover_left.stl" maxhullvert="64" />
+    <mesh name="cad_cover_to_hip_m_left" file="cad/cad_cover_to_hip_m_left.stl" />
+    <mesh name="cad_cover_to_hip_m_left_hull" file="cad/cad_cover_to_hip_m_left.stl" maxhullvert="64" />
+    <mesh name="cad_knee_to_cover_m_left" file="cad/cad_knee_to_cover_m_left.stl" />
+    <mesh name="cad_knee_to_cover_m_left_hull" file="cad/cad_knee_to_cover_m_left.stl" maxhullvert="64" />
+    <mesh name="cad_knee_left" file="cad/cad_knee_left.stl" />
+    <mesh name="cad_knee_left_hull" file="cad/cad_knee_left.stl" maxhullvert="64" />
+    <mesh name="cad_knee_to_foot_m_left" file="cad/cad_knee_to_foot_m_left.stl" />
+    <mesh name="cad_knee_to_foot_m_left_hull" file="cad/cad_knee_to_foot_m_left.stl" maxhullvert="64" />
+    <mesh name="cad_foot_left" file="cad/cad_foot_left.stl" />
+    <mesh name="cad_foot_left_hull" file="cad/cad_foot_left.stl" maxhullvert="64" />
+    <mesh name="cad_hip_motorplate_right" file="cad/cad_hip_motorplate_right.stl" />
+    <mesh name="cad_hip_motorplate_right_hull" file="cad/cad_hip_motorplate_right.stl" maxhullvert="64" />
+    <mesh name="cad_yaw_to_roll_right" file="cad/cad_yaw_to_roll_right.stl" />
+    <mesh name="cad_yaw_to_roll_right_hull" file="cad/cad_yaw_to_roll_right.stl" maxhullvert="64" />
+    <mesh name="cad_yaw_to_roll_motor_right" file="cad/cad_yaw_to_roll_motor_right.stl" />
+    <mesh name="cad_yaw_to_roll_motor_right_hull" file="cad/cad_yaw_to_roll_motor_right.stl" maxhullvert="64" />
+    <mesh name="cad_hip_right" file="cad/cad_hip_right.stl" />
+    <mesh name="cad_hip_right_hull" file="cad/cad_hip_right.stl" maxhullvert="64" />
+    <mesh name="cad_shell_right" file="cad/cad_shell_right.stl" />
+    <mesh name="cad_shell_right_hull" file="cad/cad_shell_right.stl" maxhullvert="64" />
+    <mesh name="cad_shell_motor_cover_right" file="cad/cad_shell_motor_cover_right.stl" />
+    <mesh name="cad_shell_motor_cover_right_hull" file="cad/cad_shell_motor_cover_right.stl" maxhullvert="64" />
+    <mesh name="cad_cover_to_hip_m_right" file="cad/cad_cover_to_hip_m_right.stl" />
+    <mesh name="cad_cover_to_hip_m_right_hull" file="cad/cad_cover_to_hip_m_right.stl" maxhullvert="64" />
+    <mesh name="cad_knee_to_cover_m_right" file="cad/cad_knee_to_cover_m_right.stl" />
+    <mesh name="cad_knee_to_cover_m_right_hull" file="cad/cad_knee_to_cover_m_right.stl" maxhullvert="64" />
+    <mesh name="cad_knee_right" file="cad/cad_knee_right.stl" />
+    <mesh name="cad_knee_right_hull" file="cad/cad_knee_right.stl" maxhullvert="64" />
+    <mesh name="cad_knee_to_foot_m_right" file="cad/cad_knee_to_foot_m_right.stl" />
+    <mesh name="cad_knee_to_foot_m_right_hull" file="cad/cad_knee_to_foot_m_right.stl" maxhullvert="64" />
+    <mesh name="cad_foot_right" file="cad/cad_foot_right.stl" />
+    <mesh name="cad_foot_right_hull" file="cad/cad_foot_right.stl" maxhullvert="64" />
+    <material name="cad_printed" rgba="0.80 0.82 0.85 1" />
+    <material name="cad_servo" rgba="0.18 0.18 0.20 1" />
+    <material name="cad_foot" rgba="1.00 0.40 0.12 1" />
+    <material name="cad_battery" rgba="0.30 0.30 0.55 1" />
   </asset>
   <actuator>
-    <position class="chosen_actuator" name="left_hip_yaw" joint="left_hip_yaw"/>
-    <position class="chosen_actuator" name="left_hip_roll" joint="left_hip_roll"/>
-    <position class="chosen_actuator" name="left_hip_pitch" joint="left_hip_pitch"/>
-    <position class="chosen_actuator" name="left_knee" joint="left_knee"/>
-    <position class="chosen_actuator" name="left_ankle" joint="left_ankle"/>
-    <position class="chosen_actuator" name="neck_pitch" joint="neck_pitch"/>
-    <position class="chosen_actuator_small" name="head_pitch" joint="head_pitch"/>
-    <position class="chosen_actuator_small" name="head_yaw" joint="head_yaw"/>
-    <position class="chosen_actuator_small" name="head_roll" joint="head_roll"/>
-    <position class="chosen_actuator" name="right_hip_yaw" joint="right_hip_yaw"/>
-    <position class="chosen_actuator" name="right_hip_roll" joint="right_hip_roll"/>
-    <position class="chosen_actuator" name="right_hip_pitch" joint="right_hip_pitch"/>
-    <position class="chosen_actuator" name="right_knee" joint="right_knee"/>
-    <position class="chosen_actuator" name="right_ankle" joint="right_ankle"/>
+    <position class="chosen_actuator" name="left_hip_yaw" joint="left_hip_yaw" />
+    <position class="chosen_actuator" name="left_hip_roll" joint="left_hip_roll" />
+    <position class="chosen_actuator" name="left_hip_pitch" joint="left_hip_pitch" />
+    <position class="chosen_actuator" name="left_knee" joint="left_knee" />
+    <position class="chosen_actuator" name="left_ankle" joint="left_ankle" />
+    <position class="chosen_actuator" name="neck_pitch" joint="neck_pitch" />
+    <position class="chosen_actuator_small" name="head_pitch" joint="head_pitch" />
+    <position class="chosen_actuator_small" name="head_yaw" joint="head_yaw" />
+    <position class="chosen_actuator_small" name="head_roll" joint="head_roll" />
+    <position class="chosen_actuator" name="right_hip_yaw" joint="right_hip_yaw" />
+    <position class="chosen_actuator" name="right_hip_roll" joint="right_hip_roll" />
+    <position class="chosen_actuator" name="right_hip_pitch" joint="right_hip_pitch" />
+    <position class="chosen_actuator" name="right_knee" joint="right_knee" />
+    <position class="chosen_actuator" name="right_ankle" joint="right_ankle" />
   </actuator>
-  <equality/>
+  <equality />
 </mujoco>

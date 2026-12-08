@@ -1,0 +1,18 @@
+{
+  "kt": 1.0810524436430626,
+  "R": 6.614200223173435,
+  "armature": 0.004221433984491254,
+  "friction_base": 0.06328280811590392,
+  "friction_stribeck": 1.53142610115594e-08,
+  "load_friction_motor": 2.2651030687538048e-08,
+  "load_friction_external": 0.15470384321887548,
+  "load_friction_motor_stribeck": 0.14451270849433837,
+  "load_friction_external_stribeck": 0.2571230219372956,
+  "load_friction_motor_quad": 0.0017805203084073416,
+  "load_friction_external_quad": 0.0006893797992811467,
+  "dtheta_stribeck": 0.2730750305347245,
+  "alpha": 9.985459798456905,
+  "friction_viscous": 0.006807366118427103,
+  "model": "m6",
+  "actuator": "st3215hs_sim"
+}

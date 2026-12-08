@@ -1,0 +1,97 @@
+"""Joint limits from the CAD: sweep each leg joint until real parts collide.
+
+Each joint is turned, from the standing pose (HOME), in 0.5-2 deg steps. At each
+angle, points sampled on every part that moves are tested for depth inside every
+part that does not (solid voxel grid + distance transform of the real STL solids,
+not the convex hulls MuJoCo collides). A joint stops when more than AREA mm2 of
+surface is deeper than DEEP mm inside another part. Bolted horn interfaces (within
+R_HORN of the joint axis on the two bodies the joint connects) are excluded.
+
+    python -I cad/sweep_joint_limits.py <asm_dir> <battery_dir> cad         src/mjlab_microduck/robot/microduck/robot_walk.xml <joint,joint,...> cad/joint_limits_sweep.json
+
+Slow (tens of minutes per joint pair). Output feeds JOINT_LIMIT_SOURCE in build_mjcf.py.
+"""
+import sys, json, numpy as np, mujoco, trimesh
+from pathlib import Path
+from scipy import ndimage
+sys.path.insert(0, sys.argv[3]); import build_mjcf as bm
+ASM, BAT, XML = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[4]
+PIT=0.5; DEEP=1.0; AREA=2.0; R_HORN=12.0; DENS=4.0   # mm, mm, mm2, mm, pts/mm2
+m=mujoco.MjModel.from_xml_path(XML); d=mujoco.MjData(m)
+get,_=bm.load_parts(ASM,BAT)
+owner={}
+for n in bm.TRUNK['printed']+bm.TRUNK['servos']+[bm.TRUNK['battery']]: owner[n]='trunk_base'
+for side,Sd in (('left','Left'),('right','Right')):
+    for lb,rb,j,pr,sv in bm.LEG:
+        for p in pr+sv: owner[p%Sd]= lb if side=='left' else rb
+rng=np.random.default_rng(0); parts=[]
+for name,body in owner.items():
+    T=get(name)                                   # trunk frame mm, CAD pose
+    if name in ('Shell_Motor_Cover_Left','Shell_Motor_Cover_Right'): T=bm.consistent_winding(T)
+    tm=trimesh.Trimesh(vertices=T.reshape(-1,3),faces=np.arange(len(T)*3).reshape(-1,3)); tm.merge_vertices()
+    a=tm.area_faces; n=int(a.sum()*DENS)+1; idx=rng.choice(len(a),n,p=a/a.sum())
+    r1=np.sqrt(rng.random(n)); r2=rng.random(n); Tr=tm.triangles[idx]
+    P=(1-r1)[:,None]*Tr[:,0]+(r1*(1-r2))[:,None]*Tr[:,1]+(r1*r2)[:,None]*Tr[:,2]
+    grid=None
+    if tm.is_watertight and tm.is_winding_consistent:
+        vg=tm.voxelized(PIT).fill(); D=ndimage.distance_transform_edt(vg.matrix).astype(np.float32)*PIT
+        grid=(vg,D)
+    parts.append(dict(name=name,body=m.body(body).id,P=P,area_pt=a.sum()/n,grid=grid)); print('  part',name,len(P),'pts', 'depth map' if grid else 'surface only', flush=True)
+print(len(parts),'parts;', sum(p['grid'] is not None for p in parts),'with depth maps (watertight)', flush=True)
+def fk(q):
+    d.qpos[:]=0; d.qpos[3]=1
+    for k,v in q.items(): d.qpos[m.jnt_qposadr[m.joint(k).id]]=v
+    mujoco.mj_kinematics(m,d); return d.xpos.copy()*1000, d.xmat.reshape(-1,3,3).copy()
+X0,R0=fk({})
+HP=0.3521   # HOME hip pitch (microduck_constants.HOME_HIP_PITCH)
+HOME={'left_hip_pitch':HP,'right_hip_pitch':-HP,'left_ankle':-HP,'right_ankle':HP}
+def anc(b):
+    o=[]
+    while b>0: o.append(b); b=m.body_parentid[b]
+    return o
+def to_world(P,b,X,R):   # CAD-pose trunk-frame points of body b -> world at pose (X,R)
+    return ((P-X0[b])@R0[b])@R[b].T+X[b]
+def from_world(W,b,X,R):
+    return ((W-X[b])@R[b])@R0[b].T+X0[b]
+def pen(A,B,X,R,excl):
+    if B['grid'] is None: return 0.0
+    W=to_world(A['P'],A['body'],X,R); L=from_world(W,B['body'],X,R)
+    vg,D=B['grid']; lo,hi=vg.bounds
+    s=np.all((L>lo)&(L<hi),axis=1)
+    if not s.any(): return 0.0
+    idx=vg.points_to_indices(L[s]); ok=np.all((idx>=0)&(idx<np.array(D.shape)),axis=1)
+    dep=np.zeros(len(idx),np.float32); dep[ok]=D[tuple(idx[ok].T)]
+    deep=dep>DEEP
+    if excl is not None and deep.any():
+        c,ax=excl; r=W[s][deep]-c; r=r-np.outer(r@ax,ax); keep=np.linalg.norm(r,axis=1)>R_HORN
+        return keep.sum()*A['area_pt']
+    return deep.sum()*A['area_pt']
+def collide(jn,q):
+    X,R=fk({**HOME,jn:q}); j=m.joint(jn).id; jb=m.jnt_bodyid[j]
+    mujoco.mj_kinematics(m,d); excl=(d.xanchor[j]*1000, d.xaxis[j].copy())
+    mov=[p for p in parts if jb in anc(p['body'])]; sta=[p for p in parts if jb not in anc(p['body'])]
+    out=[]
+    for a in mov:
+        for b in sta:
+            adj=(a['body']==jb and b['body']==m.body_parentid[jb])
+            ar=pen(a,b,X,R,excl if adj else None)+pen(b,a,X,R,excl if adj else None)
+            if ar>0: out.append((a['name'],b['name'],round(float(ar),1)))
+    return sorted(out,key=lambda x:-x[2])
+res={}
+for jn in sys.argv[5].split(','):
+    base={**HOME}.get(jn,0.0); b0=collide(jn,base); lim={}
+    for sg in (1,-1):
+        hit=None; prev=0
+        for deg in np.arange(2,182,2.0):
+            c=collide(jn,base+sg*np.radians(deg))
+            if sum(x[2] for x in c if (x[0],x[1]) not in {(y[0],y[1]) for y in b0})>=AREA or sum(x[2] for x in c)>=sum(x[2] for x in b0)+AREA:
+                for dd in np.arange(deg-1.5,deg+0.01,0.5):   # refine
+                    c2=collide(jn,base+sg*np.radians(dd))
+                    if sum(x[2] for x in c2)>=sum(x[2] for x in b0)+AREA: hit=(float(dd),c2); break
+                break
+        lim[sg]=None if hit is None else dict(deg_from_home=hit[0], q=float(base+sg*np.radians(hit[0])), parts=hit[1][:3])
+    res[jn]=dict(home=base, at_home=b0, plus=lim[1], minus=lim[-1])
+    print(f"\n{jn} HOME {base:+.4f}  penetration at HOME: {b0}")
+    for k,v in (('+',lim[1]),('-',lim[-1])):
+        print(f"  {k}: " + ('free 180 deg' if v is None else f"collides {v['deg_from_home']:.1f} deg from HOME, q={v['q']:+.3f} rad: {v['parts']}"), flush=True)
+json.dump(res,open(sys.argv[6],'w'),indent=1)

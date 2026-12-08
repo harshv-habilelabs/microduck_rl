@@ -3,6 +3,8 @@ from pathlib import Path
 
 import mujoco
 from mjlab.actuator import XmlActuatorCfg
+
+from mjlab_microduck import motors
 from mjlab_microduck.actuator import (
     BacklashEncoderBamActuatorCfg,
     FrictionDRBamActuatorCfg,
@@ -77,6 +79,9 @@ def name_servo_collision_geoms(spec: mujoco.MjSpec) -> mujoco.MjSpec:
     is the event that strips gears — so this names each housing collision geom
     ``<body>_<k>_servo_collision``. The ``_collision`` suffix puts them under
     FULL_COLLISION (condim 1) like the other named collision geoms.
+
+    Leg/trunk ST3215 housings are already named this way by cad/build_mjcf.py;
+    only the placeholder head's XL330 meshes are named here.
     """
     counts: dict[str, int] = {}
     for geom in spec.geoms:
@@ -113,24 +118,25 @@ def get_rollers_backlash_spec() -> mujoco.MjSpec:
     return mujoco.MjSpec.from_file(str(MICRODUCK_GROUNDCONTACT_ROLLERS_BACKLASH_XML))
 
 
+# Standing pose for the CAD-built legs (cad/build_mjcf.py; joint zero = the CAD
+# assembly pose). Solved, not tuned: trunk upright, feet flat (foot keeps its
+# zero orientation, so ankle = -hip_pitch with the knee at 0), knee at its
+# designed 31.4 deg bend, hip pitch chosen so the whole-robot CoM sits over the
+# middle of the feet (it is 2 mm BEHIND the heels in the CAD pose itself, mostly
+# the rear battery). Held 3 s on the Feetech BAM model from 8 noisy starts:
+# settles under 1 deg of tilt. Re-solve after any mass change (head!).
+HOME_HIP_PITCH = 0.3521   # rad, left (right is negated)
+HOME_TRUNK_Z = 0.1498     # m, trunk_base origin above the floor, soles flat
 HOME_FRAME = EntityCfg.InitialStateCfg(
     joint_pos={
-        # Lower body — STAND2 pose: trunk shifted ~5mm forward over the feet so
-        # the CoM sits over the ankle axis (was ~5mm behind it at the old HOME,
-        # which biased the robot backward and made the standup policy droop its
-        # head forward as a counterweight). Leg pitch chain leaned forward:
-        # hip_pitch 30°→26.24°, ankle 30°→25.95°, knee 0°→0.28°. Matches the
-        # STAND keyframe in scene.xml / scene_walk.xml.
         r".*hip_yaw.*": 0.0,
-        r".*left_hip_roll.*": -0.0873,
-        r".*right_hip_roll.*": 0.0873,
-        r".*left_hip_pitch.*": -0.4579,
-        r".*right_hip_pitch.*": 0.4579,
-        r".*left_knee.*": -0.0049,
-        r".*right_knee.*": 0.0049,
-        r".*left_ankle.*": 0.4530,
-        r".*right_ankle.*": -0.4530,
-        # Head
+        r".*hip_roll.*": 0.0,
+        r".*left_hip_pitch.*": HOME_HIP_PITCH,
+        r".*right_hip_pitch.*": -HOME_HIP_PITCH,
+        r".*knee.*": 0.0,
+        r".*left_ankle.*": -HOME_HIP_PITCH,
+        r".*right_ankle.*": HOME_HIP_PITCH,
+        # Head (placeholder head, see cad/build_mjcf.py)
         r".*neck_pitch.*": 0.3491,
         r".*head_pitch.*": 0.3491,
         r".*head_yaw.*": 0.0,
@@ -179,15 +185,9 @@ if PLASTIC_GEARS:
     print(f"[microduck] {PLASTIC_GEARS_ENV}=1: plastic-gear XL330 on every joint (no metal gears)")
 
 # ===========================================================================
-# STALE ON THIS BRANCH -- see docs/servo_retarget.md
-# The MJCF is retargeted to Waveshare ST3215-HS (legs + neck_pitch) and Feetech
-# SCS0009 (head + jaw), but EVERY value below still describes the XL330 build:
-# motor model, the metal/plastic gear mix, the Dynamixel firmware kp, the 2S
-# vin_range, and the Dynamixel bus delays. Training runs, and the mass/geometry
-# work is valid for design validation, but the actuator dynamics are wrong, so
-# a policy from this branch MUST NOT go on the robot.
-# Fixing it needs bench fits (BAM has no ST3215-HS or SCS0009 model) and a
-# decision on the split 3S / 6V rails -- do not guess the parameters.
+# The XL330 settings below are the UPSTREAM robot's. The default motors on this
+# branch are the Feetech ones further down (``mjlab_microduck.motors``). Set
+# MICRODUCK_XL330=1 to get the XL330 group back, e.g. to replay an old policy.
 # ===========================================================================
 _BAM_ACTUATOR_KWARGS = dict(
     motor_name="xl330",
@@ -210,6 +210,47 @@ actuators = FrictionDRBamActuatorCfg(**_BAM_ACTUATOR_KWARGS)
 # of the gear play). Only for the backlash model; the target regex already
 # excludes the passive_* backlash joints from actuation.
 backlash_actuators = BacklashEncoderBamActuatorCfg(**_BAM_ACTUATOR_KWARGS)
+
+# -- Feetech motors (default) ------------------------------------------------
+# Two groups on purpose: each BAM actuator owns a supply, and the robot really
+# has two (3S pack for legs + neck_pitch, 6 V regulator for the head). Values
+# and their provenance: mjlab_microduck/motors/__init__.py. Not bench-fitted for
+# these exact parts, so servo_specs.RETARGET_COMPLETE stays False.
+_FEETECH_LEG_KWARGS = dict(
+    json_path=motors.ST3215HS_JSON,
+    target_names_expr=(motors.LEG_JOINTS_EXPR,),
+    kp_fw=motors.ST3215_KP_FW,
+    vin_range=motors.ST3215_VIN_RANGE,
+    vin_drop_gain_range=motors.ST3215_VIN_DROP_GAIN_RANGE,
+    vin_min=motors.ST3215_VIN_MIN,
+    delay_min_lag=motors.DELAY_MIN_LAG,
+    delay_max_lag=motors.DELAY_MAX_LAG,
+)
+_FEETECH_HEAD_KWARGS = dict(
+    json_path=motors.SCS0009_JSON,
+    target_names_expr=(motors.HEAD_JOINTS_EXPR,),
+    kp_fw=motors.SCS0009_KP_FW,
+    vin_range=motors.SCS0009_VIN_RANGE,
+    delay_min_lag=motors.DELAY_MIN_LAG,
+    delay_max_lag=motors.DELAY_MAX_LAG,
+)
+
+XL330_ENV = "MICRODUCK_XL330"
+USE_XL330 = os.environ.get(XL330_ENV, "").strip().lower() in ("1", "true", "yes")
+
+if USE_XL330:
+    print(f"[microduck] {XL330_ENV}=1: upstream XL330 motors, NOT this robot's")
+    actuator_groups = (actuators,)
+    backlash_actuator_groups = (backlash_actuators,)
+else:
+    actuator_groups = (
+        FrictionDRBamActuatorCfg(**_FEETECH_LEG_KWARGS),
+        FrictionDRBamActuatorCfg(**_FEETECH_HEAD_KWARGS),
+    )
+    backlash_actuator_groups = (
+        BacklashEncoderBamActuatorCfg(**_FEETECH_LEG_KWARGS),
+        BacklashEncoderBamActuatorCfg(**_FEETECH_HEAD_KWARGS),
+    )
 
 # -- BAM M4 actuator
 # actuators = DelayedActuatorCfg(
@@ -234,7 +275,7 @@ MICRODUCK_WALK_ROBOT_CFG = EntityCfg(
     init_state=HOME_FRAME,
     collisions=(FULL_COLLISION,),
     articulation=EntityArticulationInfoCfg(
-        actuators=(actuators,),
+        actuators=actuator_groups,
         soft_joint_pos_limit_factor=0.9,
     ),
 )
@@ -244,7 +285,7 @@ MICRODUCK_STANDUP_ROBOT_CFG = EntityCfg(
     init_state=HOME_FRAME,
     collisions=(FULL_COLLISION,),
     articulation=EntityArticulationInfoCfg(
-        actuators=(actuators,),
+        actuators=actuator_groups,
         soft_joint_pos_limit_factor=0.9,
     ),
 )
@@ -257,7 +298,7 @@ MICRODUCK_ALLCOLLISIONS_ROBOT_CFG = EntityCfg(
     init_state=HOME_FRAME,
     collisions=(FULL_COLLISION,),
     articulation=EntityArticulationInfoCfg(
-        actuators=(actuators,),
+        actuators=actuator_groups,
         soft_joint_pos_limit_factor=0.9,
     ),
 )
@@ -267,7 +308,7 @@ MICRODUCK_GROUND_PICK_ROBOT_CFG = EntityCfg(
     init_state=HOME_FRAME,
     collisions=(FULL_COLLISION,),
     articulation=EntityArticulationInfoCfg(
-        actuators=(actuators,),
+        actuators=actuator_groups,
         soft_joint_pos_limit_factor=0.9,
     ),
 )
@@ -284,7 +325,7 @@ MICRODUCK_BACKLASH_ROBOT_CFG = EntityCfg(
     init_state=BACKLASH_HOME_FRAME,
     collisions=(FULL_COLLISION,),
     articulation=EntityArticulationInfoCfg(
-        actuators=(backlash_actuators,),
+        actuators=backlash_actuator_groups,
         soft_joint_pos_limit_factor=0.9,
     ),
 )
@@ -294,7 +335,7 @@ MICRODUCK_WALK_BACKLASH_ROBOT_CFG = EntityCfg(
     init_state=BACKLASH_HOME_FRAME,
     collisions=(FULL_COLLISION,),
     articulation=EntityArticulationInfoCfg(
-        actuators=(backlash_actuators,),
+        actuators=backlash_actuator_groups,
         soft_joint_pos_limit_factor=0.9,
     ),
 )
@@ -306,7 +347,7 @@ MICRODUCK_ALLCOLLISIONS_BACKLASH_ROBOT_CFG = EntityCfg(
     init_state=BACKLASH_HOME_FRAME,
     collisions=(FULL_COLLISION,),
     articulation=EntityArticulationInfoCfg(
-        actuators=(backlash_actuators,),
+        actuators=backlash_actuator_groups,
         soft_joint_pos_limit_factor=0.9,
     ),
 )
@@ -319,7 +360,7 @@ MICRODUCK_ROLLERS_BACKLASH_ROBOT_CFG = EntityCfg(
     init_state=BACKLASH_HOME_FRAME,
     collisions=(),
     articulation=EntityArticulationInfoCfg(
-        actuators=(backlash_actuators,),
+        actuators=backlash_actuator_groups,
         soft_joint_pos_limit_factor=0.9,
     ),
 )
@@ -342,7 +383,7 @@ MICRODUCK_WALK_ROLLERS_ROBOT_CFG = EntityCfg(
     init_state=HOME_FRAME,
     collisions=(),  # roller wheel collision geoms have no explicit names; XML defaults apply
     articulation=EntityArticulationInfoCfg(
-        actuators=(actuators,),
+        actuators=actuator_groups,
         soft_joint_pos_limit_factor=0.9,
     ),
 )

@@ -42,6 +42,7 @@ BAM_MAX_CURRENT = None            # no extra (phase-current) limiter on top of t
 # delay_max_lag), in PHYSICS steps (5 ms): each step the position target reaching
 # the firmware law is 3-6 steps old, the lag redrawn every step. The policies
 # depend on it: run without it, velstand stands still instead of walking.
+# These are the legacy XL330 values; --motors feetech uses motors.DELAY_*_LAG.
 BAM_DELAY_MIN_LAG = 3
 BAM_DELAY_MAX_LAG = 6
 # Metal-gear XL330-M288-T on these joints (bam "xl330m288t-MG", which carries the
@@ -65,6 +66,87 @@ def load_bam_model(kp_fw: float, vin: float, max_current):
     bam_model.actuator.vin = vin
     bam_model.actuator.max_current = max_current if (max_current and max_current > 0) else None
     return bam_model
+
+
+class DualSupplyController:
+    """The Feetech build: one BAM controller per supply (legs / head), exposed
+    like a single ``MujocoController`` over all 14 joints."""
+
+    def __init__(self, parts, n_joints: int):
+        self.parts = parts  # [(MujocoController, indices into q_target), ...]
+        self.q_target = np.zeros(n_joints)
+
+    def reset(self, qpos):
+        for ctrl, idx in self.parts:
+            ctrl.reset(qpos)
+            self.q_target[idx] = ctrl.q_target
+
+    def update(self):
+        for ctrl, idx in self.parts:
+            ctrl.q_target = self.q_target[idx]
+            ctrl.update()
+
+    def scale_kp(self, factor: float):
+        for ctrl, _ in self.parts:
+            act = ctrl.model.actuator
+            act.base_kp = getattr(act, "base_kp", act.kp)
+            act.kp = act.base_kp * factor
+
+
+def load_mujoco_with_feetech(xml_path: str, timestep: float, vin: float = 11.1,
+                             vin_drop_gain: float | None = 0.1):
+    """Like :func:`load_mujoco_with_bam`, for the motors training now uses."""
+    import re
+
+    from bam.model import load_model
+    from bam.mujoco import MujocoController
+    from mjlab_microduck import motors
+
+    groups = (
+        (motors.ST3215HS_JSON, motors.LEG_JOINTS_EXPR, vin, vin_drop_gain, motors.ST3215_VIN_MIN),
+        (motors.SCS0009_JSON, motors.HEAD_JOINTS_EXPR, 6.0, None, None),
+    )
+    models = [load_model(g[0]) for g in groups]
+    for bam_model, g in zip(models, groups):
+        bam_model.actuator.vin = g[2]
+
+    spec = mujoco.MjSpec.from_file(xml_path)
+    names, joints = [], []
+    for act in spec.actuators:
+        tgt = act.target
+        tgt_name = tgt.name if hasattr(tgt, "name") else str(tgt)
+        if tgt_name.startswith("passive_"):
+            continue
+        hits = [m for m, g in zip(models, groups) if re.fullmatch(g[1], tgt_name)]
+        assert len(hits) == 1, f"joint {tgt_name} must belong to exactly one supply"
+        limit = hits[0].actuator.vin * hits[0].kt.value / hits[0].R.value
+        act.set_to_motor()
+        act.forcelimited = True
+        act.forcerange = (-limit, limit)
+        act.ctrllimited = False
+        act.gear = [1.0, 0, 0, 0, 0, 0]
+        names.append(act.name)
+        joints.append(tgt_name)
+        for joint in spec.joints:
+            if joint.name == tgt_name:
+                joint.damping = np.zeros((3, 1))
+                joint.frictionloss = 0.0
+                joint.solref_friction = BAM_STIFF_SOLREF_FRICTION
+                joint.solimp_friction = BAM_STIFF_SOLIMP_FRICTION
+                break
+
+    model = spec.compile()
+    model.opt.timestep = timestep
+    data = mujoco.MjData(model)
+    parts = []
+    for bam_model, (_, expr, _, drop, vin_min) in zip(models, groups):
+        idx = np.array([i for i, j in enumerate(joints) if re.fullmatch(expr, j)])
+        ctrl = MujocoController(bam_model, [names[i] for i in idx], model, data,
+                                vin_drop_gain=drop, vin_min=vin_min)
+        parts.append((ctrl, idx))
+        print(f"BAM {bam_model.name} {bam_model.actuator_name} on {len(idx)} joints "
+              f"| vin={bam_model.actuator.vin:.1f}V kp_fw={bam_model.actuator.kp:.0f}")
+    return model, data, DualSupplyController(parts, len(names)), names
 
 
 class BamCommandDelay:
@@ -171,24 +253,22 @@ BALL_RADIUS = 0.035
 # This is the reference pose that:
 # - Actions are offsets from (motor_target = DEFAULT_POSE + action * scale)
 # - Joint observations are relative to (obs_joint_pos = current_pos - DEFAULT_POSE)
-# STAND2 pose (matches HOME_FRAME in microduck_constants.py): trunk shifted
-# ~5mm forward so the CoM sits over the ankle axis. Leg pitch chain leaned
-# forward vs the old pose: hip_pitch 30°→26.24°, ankle 30°→25.95°, knee 0°→0.28°.
+# HOME_FRAME in microduck_constants.py (CAD-built legs, joint zero = CAD pose).
 DEFAULT_POSE = np.array([
     0.0,      # left_hip_yaw
-    -0.0873,  # left_hip_roll
-    -0.4579,  # left_hip_pitch
-    -0.0049,  # left_knee
-    0.4530,   # left_ankle
+    0.0,      # left_hip_roll
+    0.3521,   # left_hip_pitch
+    0.0,      # left_knee
+    -0.3521,  # left_ankle
     0.3491,   # neck_pitch
     0.3491,   # head_pitch
     0.0,      # head_yaw
     0.0,      # head_roll
     0.0,      # right_hip_yaw
-    0.0873,   # right_hip_roll
-    0.4579,   # right_hip_pitch
-    0.0049,   # right_knee
-    -0.4530,  # right_ankle
+    0.0,      # right_hip_roll
+    -0.3521,  # right_hip_pitch
+    0.0,      # right_knee
+    0.3521,   # right_ankle
 ], dtype=np.float32)
 
 
@@ -1253,9 +1333,14 @@ def main():
                              "Required for policies trained with the new pose-command-tracking setup. "
                              "Old policies (51D obs, head_offset added to ctrl) need this flag OFF.")
     parser.add_argument("--no-bam-delay", action="store_true",
-                        help=f"Disable the BAM command delay ({BAM_DELAY_MIN_LAG}-{BAM_DELAY_MAX_LAG} "
-                             "physics steps, as in training). Not the same as --delay, which "
+                        help="Disable the BAM command delay (motors.DELAY_*_LAG for feetech, "
+                             f"{BAM_DELAY_MIN_LAG}-{BAM_DELAY_MAX_LAG} for xl330, physics steps, as in training). Not the same as --delay, which "
                              "buffers policy actions in 20 ms policy steps.")
+    parser.add_argument("--motors", choices=("feetech", "xl330"), default="feetech",
+                        help="Which motors to simulate. feetech: ST3215-HS legs + SCS0009 head "
+                             "(current training). xl330: upstream motors, for policies trained "
+                             "before the switch. --vin/--kp-fw/--current-limit/--plastic-gears "
+                             "apply to xl330 only.")
     parser.add_argument("--plastic-gears", action="store_true",
                         help="Plastic-gear XL330 on every joint (policies trained with "
                              "MICRODUCK_PLASTIC_GEARS=1). Default: metal-gear XL330-M288-T on "
@@ -1334,7 +1419,9 @@ def main():
         xml_path = MICRODUCK_XML
     print(f"Loading MuJoCo model from: {xml_path}")
     bam_ctrl = None
-    if not args.no_bam:
+    if not args.no_bam and args.motors == "feetech":
+        model, data, bam_ctrl, _bam_names = load_mujoco_with_feetech(xml_path, 0.005)
+    elif not args.no_bam:
         # Same actuator the policies are trained against in warp (BAM M6 XL330,
         # voltage control + load-dependent friction budget), driven on CPU by
         # bam.mujoco.MujocoController. Voltage DR collapses to fixed --vin /
@@ -1441,17 +1528,22 @@ def main():
     qpos_adr = model.jnt_qposadr[freejoint_id]
     data.qpos[qpos_adr + 0] = 0.0
     data.qpos[qpos_adr + 1] = 0.0
-    data.qpos[qpos_adr + 2] = 0.1385 if args.roller else 0.125  # rollers add 13.5mm height
+    data.qpos[qpos_adr + 2] = 0.1601 if args.roller else 0.1498  # ROLLER_STAND_Z / HOME_TRUNK_Z
     data.qpos[qpos_adr + 3:qpos_adr + 7] = [1, 0, 0, 0]
     for i, qpos_idx in enumerate(policy.joint_qpos_indices):
         data.qpos[qpos_idx] = policy.default_pose[i]
     if bam_ctrl is not None:
         bam_ctrl.reset(data.qpos)   # clears voltage-drop state, q_target = current qpos
         if not args.no_bam_delay:
-            policy.bam_delay = BamCommandDelay(BAM_DELAY_MIN_LAG, BAM_DELAY_MAX_LAG)
+            if args.motors == "feetech":
+                from mjlab_microduck import motors as _motors
+                lo, hi = _motors.DELAY_MIN_LAG, _motors.DELAY_MAX_LAG
+            else:
+                lo, hi = BAM_DELAY_MIN_LAG, BAM_DELAY_MAX_LAG
+            policy.bam_delay = BamCommandDelay(lo, hi)
             policy.bam_delay.reset(policy.default_pose)
-            print(f"BAM command delay: {BAM_DELAY_MIN_LAG}-{BAM_DELAY_MAX_LAG} physics steps "
-                  f"({BAM_DELAY_MIN_LAG * 5}-{BAM_DELAY_MAX_LAG * 5} ms), as in training")
+            print(f"BAM command delay: {lo}-{hi} physics steps "
+                  f"({lo * 5}-{hi * 5} ms), as in training")
     policy.set_position_targets(policy.default_pose)
     mujoco.mj_forward(model, data)
 
@@ -1523,6 +1615,9 @@ def main():
     _STANDBY_KP = 2.0
 
     def set_standby_gains(on: bool):
+        if isinstance(bam_ctrl, DualSupplyController):
+            bam_ctrl.scale_kp(_STANDBY_KP / _XML_KP_NOMINAL if on else 1.0)
+            return
         if bam_ctrl is not None:
             bam_ctrl.model.actuator.kp = args.kp_fw * (_STANDBY_KP / _XML_KP_NOMINAL if on else 1.0)
             print(f"  BAM kp_fw set to {bam_ctrl.model.actuator.kp:.0f}")

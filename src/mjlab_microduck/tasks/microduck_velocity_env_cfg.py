@@ -30,8 +30,8 @@ ENABLE_SYMMETRY = False
 # Domain randomization toggles
 ENABLE_COM_RANDOMIZATION = True
 ENABLE_HEAD_COM_RANDOMIZATION = True  # Randomize CoM of the head assembly bodies
-ENABLE_KP_RANDOMIZATION = False # Was True
-ENABLE_KD_RANDOMIZATION = False # Was True
+ENABLE_KP_RANDOMIZATION = True  # Feetech P gain (kp 16 legs / 15 head) is not bench-fitted: +-25%
+ENABLE_KD_RANDOMIZATION = False # Was True
 ENABLE_MASS_INERTIA_RANDOMIZATION = True  # Can enable once walking is stable
 ENABLE_JOINT_FRICTION_RANDOMIZATION = True  # Scales BAM's friction budget per-env via FrictionDRBamActuator.friction_scale
 ENABLE_JOINT_DAMPING_RANDOMIZATION = False
@@ -60,22 +60,33 @@ COM_RANDOMIZATION_RANGE = 0.003  # ±3mm initial, ramped to ±8mm via curriculum
 # mechanism as the trunk CoM randomization above. The head-roll body is named
 # bottom_head_shell in the walk model and jaw_soft in the 2026-07 roller model,
 # hence the alternation. NOTE: bearing_roll is NOT a head body — in both models
-# it is the right-hip-yaw link (child of trunk_base); it has always been listed
-# here by mistake and is kept only to preserve existing DR behavior.
+# it is the right-hip-yaw link (child of trunk_base). It was listed here by
+# mistake (moving only the RIGHT leg's CoM) and is removed for the CAD-built model.
 HEAD_COM_RANDOMIZATION_RANGE = 0.003  # ±3mm initial, ramped via curriculum
 HEAD_BODY_NAMES = (
     "neck",
     "neck_pitch",
     "yaw_roll_motion",
     "(bottom_head_shell|jaw_soft)",
-    "bearing_roll",
 )
-MASS_INERTIA_RANDOMIZATION_RANGE = (0.95, 1.05)  # ±5% applied to BOTH mass and inertia together.
-KP_RANDOMIZATION_RANGE = (0.85, 1.15)  # ±15%
+# CAD-built model (cad/build_mjcf.py). Mass and inertia scaled together, per body group:
+#  trunk: printed parts + 3 servos + battery come from CAD/datasheets, but electronics,
+#    wiring and fasteners are in NO body yet (model 1291 g; the robot is expected nearer
+#    1.5 kg) -- skewed upward until the assembled robot is weighed.
+#  head: a placeholder at the SCS0009 budget (124 g above head_pitch); no real head yet.
+#  legs: 68 g datasheet servo + printed part (wall/infill model, a few g uncertain).
+MASS_INERTIA_RANDOMIZATION_RANGE = (0.95, 1.35)    # trunk_base
+HEAD_MASS_RANDOMIZATION_RANGE = (0.6, 1.5)         # neck and every body above it
+LEG_MASS_RANDOMIZATION_RANGE = (0.95, 1.08)        # every leg link
+LEG_BODY_NAMES = (
+    "yaw2roll", "hip_l", "upper_leg_left", "leg", "ankle_left",
+    "bearing_roll", "hip_l_2", "upper_leg_right", "leg_2", "ankle_right",
+)
+KP_RANDOMIZATION_RANGE = (0.75, 1.25)  # ±25%: gain chosen from LeRobot/datasheets, not measured
 KD_RANDOMIZATION_RANGE = (0.9, 1.1)  # ±10% (can increase to 0.8-1.2)
-JOINT_FRICTION_RANDOMIZATION_RANGE = (0.9, 1.1)
+JOINT_FRICTION_RANDOMIZATION_RANGE = (0.6, 1.5)  # ST3215-HS = STS3215 fit scaled by gear ratio, not fitted
 JOINT_DAMPING_RANDOMIZATION_RANGE = (0.9, 1.1)
-ARMATURE_RANDOMIZATION_RANGE = (0.9, 1.1)  # ±10% reflected rotor inertia (microban: dr.joint_armature, same range)
+ARMATURE_RANDOMIZATION_RANGE = (0.7, 1.4)  # reflected rotor inertia; scaled by gear ratio^2, not measured
 VELOCITY_PUSH_INTERVAL_S = (3.0, 6.0)  # Apply pushes every 3-6 seconds
 VELOCITY_PUSH_RANGE = (-0.3, 0.3)  # Velocity change range in m/s. Was ±0.5 — an
 # ADDITIVE kick larger than max walk speed (0.4) every 3-6 s trains a permanently
@@ -117,7 +128,7 @@ from mjlab.tasks.velocity.mdp import UniformVelocityCommandCfg
 from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
-from mjlab_microduck.robot.microduck_constants import MICRODUCK_WALK_ROBOT_CFG
+from mjlab_microduck.robot.microduck_constants import HOME_TRUNK_Z, MICRODUCK_WALK_ROBOT_CFG
 from mjlab_microduck.tasks import mdp as microduck_mdp
 from mjlab_microduck.tasks.symmetry import PpoWithSymmetryCfg, SYMMETRY_CFG
 
@@ -211,7 +222,7 @@ def make_microduck_velocity_env_cfg(
         r".*hip_roll.*": 0.05,  # 0.1→0.06→0.05 — hold the 5°-inward stance, stop the leg splay to vertical
         r".*hip_pitch.*": 0.4,
         r".*knee.*": 0.4,
-        r".*ankle.*": 0.25, # was 0.15
+        r".*ankle.*": 0.25, # was 0.15
     }
 
     site_names = ["left_foot", "right_foot"]
@@ -379,7 +390,7 @@ def make_microduck_velocity_env_cfg(
     cfg.events["foot_friction"].params[
         "asset_cfg"
     ].geom_names = foot_frictions_geom_names
-    cfg.events["foot_friction"].params["ranges"] = (0.7, 1.3)  # Grippier footpad — narrowed from (0.3, 1.2)
+    cfg.events["foot_friction"].params["ranges"] = (0.4, 1.3)  # CAD foot is printed; no pad known (PLA on hard floor ~0.3-0.5). Narrow once sole material is known.
     # Terminate environments that have gone numerically unstable (NaN physics).
     # MuJoCo can produce NaN joint positions on extreme contact impulses.
     # Terminating immediately resets to a valid state before NaN propagates
@@ -390,7 +401,8 @@ def make_microduck_velocity_env_cfg(
         params={"sensor_names": (feet_ground_cfg.name,)},
     )
 
-    cfg.events["reset_base"].params["pose_range"]["z"] = (0.12, 0.13)
+    # Absolute trunk height (init_state.pos is 0): spawn 0-5 mm above flat feet.
+    cfg.events["reset_base"].params["pose_range"]["z"] = (HOME_TRUNK_Z, HOME_TRUNK_Z + 0.005)
 
     # Velocity-based pushes for robustness training
     if ENABLE_VELOCITY_PUSHES:
@@ -458,7 +470,7 @@ def make_microduck_velocity_env_cfg(
         # Physics-consistent mass + inertia randomization via mjlab's pseudo_inertia:
         # alpha scales BOTH mass and inertia by e^(2*alpha) with the CoM unchanged
         # (so it does NOT conflict with randomize_com). alpha_range is derived from
-        # the ±5% mass scale range: e^(2*alpha) ∈ [0.95, 1.05].
+        # the mass scale range: e^(2*alpha) ∈ MASS_INERTIA_RANDOMIZATION_RANGE.
         # Replaces the old custom randomize_mass_and_inertia, which was a silent
         # no-op under mjlab 1.3.0 (direct per-env body_mass/body_inertia writes are
         # not expanded and collapse to a single shared value). Startup mode = fixed
@@ -472,6 +484,19 @@ def make_microduck_velocity_env_cfg(
                 "alpha_range": (math.log(_mi_lo) / 2.0, math.log(_mi_hi) / 2.0),
             },
         )
+        # Head (placeholder mass) and legs get their own ranges; see the constants.
+        for _ev, _bodies, (_lo, _hi) in (
+            ("randomize_head_mass", HEAD_BODY_NAMES, HEAD_MASS_RANDOMIZATION_RANGE),
+            ("randomize_leg_mass", LEG_BODY_NAMES, LEG_MASS_RANDOMIZATION_RANGE),
+        ):
+            cfg.events[_ev] = EventTermCfg(
+                func=dr.pseudo_inertia,
+                mode="startup",
+                params={
+                    "asset_cfg": SceneEntityCfg("robot", body_names=_bodies),
+                    "alpha_range": (math.log(_lo) / 2.0, math.log(_hi) / 2.0),
+                },
+            )
 
     if ENABLE_JOINT_FRICTION_RANDOMIZATION:
         # Joint-friction DR under BAM: scales BAM's velocity-independent friction
@@ -589,10 +614,10 @@ def make_microduck_velocity_env_cfg(
             cfg.observations["critic"].terms[_term].func = _safe
 
     # Observation noise configuration (edit these values as needed)
-    cfg.observations["actor"].terms["base_ang_vel"].noise = Unoise(n_min=-0.03, n_max=0.03) # was 0.2
-    cfg.observations["actor"].terms[gravity_term_name].noise = Unoise(n_min=-0.01, n_max=0.01)  # was 0.15
-    cfg.observations["actor"].terms["joint_pos"].noise = Unoise(n_min=-0.001, n_max=0.001)  # was 0.05
-    cfg.observations["actor"].terms["joint_vel"].noise = Unoise(n_min=-0.25, n_max=0.25)  # was 2.0
+    cfg.observations["actor"].terms["base_ang_vel"].noise = Unoise(n_min=-0.03, n_max=0.03) # was 0.2
+    cfg.observations["actor"].terms[gravity_term_name].noise = Unoise(n_min=-0.01, n_max=0.01)  # was 0.15
+    cfg.observations["actor"].terms["joint_pos"].noise = Unoise(n_min=-0.0026, n_max=0.0026)  # half an SCS0009 step (1024 counts / 300 deg)
+    cfg.observations["actor"].terms["joint_vel"].noise = Unoise(n_min=-0.25, n_max=0.25)  # was 2.0
 
     # IMU mounting-misalignment DR (per-env constant rotation of the IMU-derived
     # observations). Applied to the ACTOR only (the policy sees a slightly rotated
