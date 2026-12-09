@@ -3,39 +3,29 @@
   "home": 0.3491,
   "at_home": [],
   "plus": {
-   "deg_from_home": 39.0,
-   "q": 1.0297784082777885,
+   "deg_from_home": 39.5,
+   "q": 1.03850505453776,
    "parts": [
     [
      "pod_sleeve",
      "Body_Left",
-     3.5
-    ],
-    [
-     "pod_sleeve",
-     "Body_Right",
-     0.7
+     9.0
     ]
    ]
   },
   "minus": {
-   "deg_from_home": 162.0,
-   "q": -2.478333388230814,
+   "deg_from_home": 161.0,
+   "q": -2.4608800957108707,
    "parts": [
     [
      "shell_jaw",
      "Hip_MotorPlate_Right",
-     225.5
+     17.0
     ],
     [
      "shell_jaw",
      "Hip_MotorPlate_Left",
-     216.5
-    ],
-    [
-     "shell_jaw",
-     "Yaw to Roll Motor Left",
-     29.0
+     12.5
     ]
    ]
   }
@@ -44,24 +34,24 @@
   "home": 0.3491,
   "at_home": [],
   "plus": {
-   "deg_from_home": 58.5,
-   "q": 1.3701176124166827,
+   "deg_from_home": 59.5,
+   "q": 1.387570904936626,
    "parts": [
     [
      "shell_jaw",
      "neck_cap",
-     34.7
+     50.0
     ]
    ]
   },
   "minus": {
-   "deg_from_home": 72.0,
-   "q": -0.9075370614359173,
+   "deg_from_home": 78.0,
+   "q": -1.012256816555577,
    "parts": [
     [
      "pod_sleeve",
      "neck_cap",
-     2.5
+     3.0
     ]
    ]
   }
@@ -76,19 +66,19 @@
   "home": 0.0,
   "at_home": [],
   "plus": {
-   "deg_from_home": 27.5,
-   "q": 0.4799655442984406,
+   "deg_from_home": 30.0,
+   "q": 0.5235987755982988,
    "parts": [
     [
      "jaw_servo_cradle",
      "roll_bracket",
-     4.7
+     6.2
     ]
    ]
   },
   "minus": {
-   "deg_from_home": 25.0,
-   "q": -0.4363323129985824,
+   "deg_from_home": 23.5,
+   "q": -0.41015237421866746,
    "parts": [
     [
      "shell_bottom_head_shell",

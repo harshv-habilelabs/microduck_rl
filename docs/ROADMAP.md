@@ -415,6 +415,146 @@ motor model: load = 8 x position error at the factory P = 32 (the sim's error
 gain is within 9 %), and the 3-count unloaded stop error matches the model's
 3.7 counts. Those servos were still at P = 32, not the 16 the sim uses.
 
+## 3h. Dec 9 CAD (designer export v3) and the electronics (2026-12-09)
+
+(Asked for as "3g"; 3g is taken by the Dec 8 rebuild above.)
+
+The designer's Dec 9 export, regenerated with `cad/build_mjcf.py` and every step
+downstream re-run: joint-limit sweep, HOME, heights, keyframes. Changed parts:
+Body_Left/Right, Body_Base_Plate, Hip_Left/Right, Hip_MotorPlate_Left/Right,
+Shell_Left/Right, BatteryHolder, and the feet (the designer's "Foot Trial Right"
+and its mirror). New: "IMU Holder". Unchanged: battery position, every servo
+case, knees, Yaw_To_Roll brackets, covers. Inputs as prepared (asm_v3 / batt_v3:
+the duplicate Shell_Left1 and a 2 mm "Support Neg" cube dropped).
+
+Same day, by the user's decision, the electronics went in: body boards as
+lumped trunk masses, and the head's parts replaced (below). Every mass of a
+bought part is an ESTIMATE unless a vendor figure is named.
+
+| | before (Dec 8, committed) | after |
+|---|---|---|
+| total mass | 1329.2 g | **1506.9 g** |
+| of which CAD (legs, trunk, neck) change | | -2.7 g (1326.5 without the new electronics) |
+| trunk_base | 423.8 g | 601.5 g (CAD +5.4 incl. IMU Holder 1.2 g; body electronics +172.3 g) |
+| each foot (ankle body) | 24.8 g | 14.7 g |
+| each thigh (upper_leg) | 148.3 g | 153.0 g |
+| each hip_l / yaw2roll | 6.3 / 73.8 g | 7.0 / 74.2 g |
+| head (jaw_soft) | 143.8 g | 151.9 g |
+| robot CoM rel. trunk, joint zero | (3.3, -0.4, -13.5) mm | (3.0, -0.1, -6.6) mm |
+| robot CoM rel. trunk, HOME | (-3.2, -0.4, -15.7) mm | (-2.2, -0.1, -8.5) mm |
+| HOME_HIP_PITCH | 0.3521 rad (20.2 deg) | **0.3467 rad (19.87 deg)** |
+| HOME_TRUNK_Z | 0.1498 m | **0.1489 m** |
+| INIT keyframe z (joint zero) | 0.1457 m | 0.1448 m |
+| foot sole, trunk frame at joint zero | z -145.69 mm | z -144.77 mm |
+| battery bottom above floor at HOME | 47.8 mm | 46.9 mm (pack bottom 102.0 mm under the trunk origin, unchanged) |
+| lowest non-foot collision geom at HOME | 11.3 mm (shank servo) | 10.4 mm |
+| IMU site (trunk frame) | (-2.8, 0, 34.0) mm, chosen | (-4.31, -0.16, 37.25) mm, from the IMU Holder |
+| leg ranges (left; right mirrored), deg | | |
+| hip_yaw | -22.5 / +28.5 | -24.5 / +29.0 |
+| hip_roll | -19.5 / +15.0 | -20.5 / +23.0 |
+| hip_pitch | -115.9 / +147.6 | -130.1 / +169.9 (150 deg cap from HOME) |
+| knee | -107.5 / +92.5 | -108.5 / +89.0 |
+| ankle | -60.2 / +57.8 | -63.4 / +61.1 |
+| neck_pitch / head_pitch | -139.0..+56.0 / -49.0..+75.5 | -138.0..+56.5 / -55.0..+76.5 |
+| head_yaw / head_roll | +-145 / +-22.0 | +-145 / +-20.5 |
+
+**HOME** is solved the same way as on Dec 8: trunk upright, feet flat, knee at
+zero, hip pitch such that the robot's CoM is over the middle of the foot's
+fore-aft extent. Note on the old number: solved again on the committed Dec 8
+model it comes out 0.3557, not 0.3521 -- the head was added after HOME was
+solved and HOME was not re-solved. On the Dec 9 CAD alone HOME was 0.3540
+(20.28 deg, trunk z 0.1488); the electronics raise the CoM ~5 mm and give
+0.3467.
+
+**IMU.** The holder is an 18.0 x 25.5 x 2.0 mm plate (trunk z 33.2-35.2) with
+four 1.7 mm corner screw holes and two hollow standoffs underneath that land on
+the tops of the two trunk hip-yaw servos. The underside is taken by the
+standoffs and nothing in the CAD is within 15 mm above the plate, so the board
+(a GY-521, ~21 x 16, fits the plate) lies flat on top. Site = plate centre in
+x/y, z = plate top + 1.6 mm PCB + 0.45 mm (half the MPU-6050's 0.9 mm QFN).
+Axes = trunk axes. Unknowns: where the chip sits on the GY-521 (photos put it
+near the centre, +-3 mm) and how the board is rotated on the plate (the runtime
+maps chip axes onto trunk axes).
+
+**Body electronics (ESTIMATES, `BODY_ELEC` in cad/build_mjcf.py).** Waveshare
+servo driver board 21 g (Waveshare, "Servo Driver with ESP32"; Bus Servo
+Adapter (A) would be 16 g), Feetech FE-URT-1 12.5 g (vendor), 2 x UBEC 5 V 5 A
+21 g each (Hobbywing UBEC 5A; a generic HKU5 is 11.5 g), 300 W 12 A buck with
+heatsinks 65 g (listings 52-78 g), GY-521 1.8 g (vendor), torso wiring 30 g
+(estimate): 172.3 g. **They do not fit in the Dec 9 torso.** A 1 mm free-space
+map of the torso in front of the battery holder (shells, servos, holders, the
+IMU board, the neck servo swept over the head-pose command range) has 44 cm3
+free in total and no pocket thicker than ~10 mm; the boards are ~150 cm3, the
+buck alone 70 cm3. So they are modelled mass-only, overlapping, at the centroid
+of that free space (trunk (3, 0, 26) mm), mirrored in y, away from the battery
+bay; the GY-521 is the only one with a real place. **The designer needs to
+give the electronics a bay**; when that exists, put the real positions into
+`BODY_ELEC`.
+
+**Head electronics (cad/head/design_head.py, masses in `LUMP_G`).** Radxa Zero
+3W 13.5 g (no official mass; a retailer lists 13.6) replaces the Pi Zero 2 W
+(11 g) in the same 65 x 30 spot. Radxa Camera 8M 219 with its own lens, 5 g
+estimate: PCB 32 x 32 x 1.6 and lens block 13.2 x 13.2 x 14.4 (Radxa drawing),
+optical axis +x at (y 0, z 136.06), lens front at x 80, right behind the face
+opening; the Pollen M12 lens holder and lens part are removed from geometry and
+mass. 2440 4 ohm 2 W speaker, 24 x 40 x 7, 8 g estimate (replaces the 25 x 35 x 7,
+5 g placeholder), WeAct I2S PCM5100A amp board (18.24 square, 2 g) on top of it
+(no room beside it inside the shell), INMP441 mic board (14 x 14, 1.2 g)
+upright behind the face at +y. No ToF: the second face window has no sensor
+behind it; the `tof` site stays (sim/tof.py reads it). No buzzer.
+`cad/head/check_head.py`: every part fits. **Head moment: 188.8 g above
+head_pitch, CoM 29.8 mm from the axis, 5.62 g.m** (was 181 g, 5.3 g.m) = 0.055
+N.m with the head tipped 90 deg, **80 % of the SCS0009's 0.0686 N.m continuous
+rating**; 115 % of the 4.9 g.m budget (which is 70 % of continuous). Upright the
+moment is much smaller (at joint zero the CoM is 7.5 mm ahead of the axis and
+28.8 mm above it). Not
+redesigned. One motion hit in check_head predates this change: the pod sleeve
+touches the bottom shell (6 mm2) only with head_yaw -75 and head_roll -20 at once.
+
+**Two fixes to the collision measures, found on this CAD.** (1) The distance
+transform in `cad/sweep_joint_limits.py` (and `cad/head/check_head.py`) ran on
+a voxel grid cropped to each part's bbox; scipy does not count outside the array
+as empty, so a 2 mm plate read up to 7.5 mm deep at its faces. On this CAD that
+put the hip-yaw bracket (0.16 mm under the new base plate, not touching it)
+27 mm2 "inside" the plate at HOME and clamped hip yaw to +-4 deg. Fixed by
+padding the grid. (2) With the depth now correct, DEEP = 1.0 mm made two
+crossing printed walls (1.5-2.5 mm) invisible: Hip_Left through Body_Base_Plate
+at 28.5 deg of hip roll read 0 mm2. DEEP is now 0.5 mm (one voxel; near-contacts
+within ~0.25 mm still never count). Both change how every limit is measured, so
+part of the range differences in the table is method, not CAD. Hip pitch is the
+big one: its old limit was the knee's flat face sliding past the body's side
+with under 0.5 mm of gap (the same artefact as the hip-yaw bracket); the leg in
+fact clears the body until the foot reaches the head. Leg limits are
+also capped at FREE_LIMIT_DEG (150 deg) from HOME when first contact is further
+out, as free directions already were.
+
+**Checked (2026-12-09, final model).**
+- HOME held by the servos (Feetech BAM, constant target, no policy) for 3 s from
+  8 starts (joints +-0.05 rad, tilt <= 2 deg, drop <= 5 mm): 8/8 stay up; trunk
+  pitch settles 0.2-2.2 deg forward (Dec 8 model: 0.1-1.0), height 147.5-148.4 mm
+  (nominal 148.9; 149.0 on Dec 8), drift <= 11 mm, worst actuator 9 % of its
+  limit. Same result on the allcollisions scene.
+- At HOME only the two foot geoms touch the floor (8/8 trials, walk and
+  allcollisions scenes). Battery 46.9 mm above the floor; lowest other collision
+  geom 10.4 mm.
+- Self-collision (MuJoCo hulls, allcollisions and walk): none at HOME. Across
+  each leg joint's range: the hip-yaw brackets touch each other in the last
+  2 deg of hip yaw (1.2 mm; was 0.6), and Hip_Left's hull touches the base plate
+  and the hip-yaw servo from 19 deg of hip roll to the 23 deg limit (<= 1.8 mm;
+  the hull is bigger than the part, which first touches at 26.5 deg). Hip pitch,
+  knee, ankle: nothing over the whole range.
+- 341 tests pass (5 skipped); no test pinned an old literal. Smoke run
+  (Velocity-Flat-Backlash, 64 envs, 5 iterations): NaN-free, `battery_ground`
+  terminations logged every iteration.
+
+**Not done / open.** The other tasks' pre-CAD heights (STAND_Z, SIT_Z, standing
+bands of stand-up, sit-stand, roulade, ball-kick, roller) are still the pre-CAD
+values flagged in `servo_specs.RETARGET_BLOCKERS`; only the walking path is
+derived from the CAD HOME. Trunk mass DR stays x0.95-1.35, skewed up for the
+electronics that were missing; revisit after weighing. The standing pose
+settles pitched forward (see the checks): the printed sole is a shallow rocker
+whose lowest zone is under the ankle, behind the middle of the foot.
+
 ---
 
 ## 4. Critical path

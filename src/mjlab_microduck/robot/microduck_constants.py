@@ -122,11 +122,15 @@ def get_rollers_backlash_spec() -> mujoco.MjSpec:
 # assembly pose). Solved, not tuned: trunk upright, feet flat (foot keeps its
 # zero orientation, so ankle = -hip_pitch with the knee at 0), knee at its
 # designed 31.4 deg bend, hip pitch chosen so the whole-robot CoM sits over the
-# middle of the feet (it is 2 mm BEHIND the heels in the CAD pose itself, mostly
-# the rear battery). Held 3 s on the Feetech BAM model from 8 noisy starts:
-# settles under 1 deg of tilt. Re-solve after any mass change (head!).
-HOME_HIP_PITCH = 0.3521   # rad, left (right is negated)
-HOME_TRUNK_Z = 0.1498     # m, trunk_base origin above the floor, soles flat
+# middle of the feet (it is 3 mm BEHIND the heels in the CAD pose itself, mostly
+# the rear battery). "Middle of the feet" = middle of the foot's full fore-aft
+# extent, neck/head at their HOME. Re-solved 2026-12-09 for the Dec 9 CAD with
+# the body and head electronics (19.87 deg; was 0.3521). Held 3 s on the Feetech BAM model from 8 noisy
+# starts: the trunk settles pitched ~1.8 deg forward (the printed sole is a
+# shallow rocker, its lowest zone under the ankle, behind the foot's middle).
+# Re-solve after any mass change (head!).
+HOME_HIP_PITCH = 0.3467   # rad, left (right is negated)
+HOME_TRUNK_Z = 0.1489     # m, trunk_base origin above the floor: lowest sole point at z=0
 HOME_FRAME = EntityCfg.InitialStateCfg(
     joint_pos={
         r".*hip_yaw.*": 0.0,

@@ -27,10 +27,10 @@
         <!-- Keyframes for the CAD-built legs (cad/build_mjcf.py). Joint zero = the
              CAD assembly pose (INIT); it is NOT statically stable: the CoM sits
              behind the heels there. STAND = HOME_FRAME in microduck_constants.py:
-             hips swung back 20.1 deg so the CoM is over the middle of the feet,
+             hips swung back 19.9 deg so the CoM is over the middle of the feet,
              knee at its designed 31 deg bend, feet flat. The old SIT/FOLD poses
              were for the Pollen legs and are gone; re-derive them if needed. -->
-        <key name="INIT" qpos="0 0 0.1457 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0" ctrl="0 0 0 0 0 0 0 0 0 0 0 0 0 0"/>
-        <key name="STAND" qpos="0 0 0.1498 1 0 0 0 0 0 0.3521 0 -0.3521 0.3491 0.3491 0 0 0 0 -0.3521 0 0.3521" ctrl="0 0 0.3521 0 -0.3521 0.3491 0.3491 0 0 0 0 -0.3521 0 0.3521"/>
+        <key name="INIT" qpos="0 0 0.1448 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0" ctrl="0 0 0 0 0 0 0 0 0 0 0 0 0 0"/>
+        <key name="STAND" qpos="0 0 0.1489 1 0 0 0 0 0 0.3467 0 -0.3467 0.3491 0.3491 0 0 0 0 -0.3467 0 0.3467" ctrl="0 0 0.3467 0 -0.3467 0.3491 0.3491 0 0 0 0 -0.3467 0 0.3467"/>
     </keyframe>
 </mujoco>

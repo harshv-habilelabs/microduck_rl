@@ -9,18 +9,18 @@
     [
      "Hip_Left",
      "Hip_MotorPlate_Right",
-     2.7
+     4.7
     ]
    ]
   },
   "minus": {
-   "deg_from_home": 25.5,
-   "q": -0.44505895925855404,
+   "deg_from_home": 27.5,
+   "q": -0.4799655442984406,
    "parts": [
     [
      "Yaw_To_Roll_Left",
      "Yaw to Roll Motor Right",
-     2.0
+     2.5
     ]
    ]
   }
@@ -29,24 +29,50 @@
   "home": 0.0,
   "at_home": [],
   "plus": {
-   "deg_from_home": 24.5,
-   "q": 0.4276056667386107,
+   "deg_from_home": 26.5,
+   "q": 0.4625122517784973,
    "parts": [
     [
      "Hip_Left",
      "Body_Base_Plate",
-     22.7
+     6.2
     ]
    ]
   },
   "minus": {
-   "deg_from_home": 22.5,
-   "q": -0.39269908169872414,
+   "deg_from_home": 23.5,
+   "q": -0.41015237421866746,
    "parts": [
     [
      "Hip_Left",
      "Hip_MotorPlate_Left",
-     2.5
+     3.2
+    ]
+   ]
+  }
+ },
+ "left_hip_pitch": {
+  "home": 0.3467,
+  "at_home": [],
+  "plus": {
+   "deg_from_home": 175.5,
+   "q": 3.409752837250048,
+   "parts": [
+    [
+     "Foot_Left",
+     "shell_jaw",
+     5.5
+    ]
+   ]
+  },
+  "minus": {
+   "deg_from_home": 156.0,
+   "q": -2.376013633111154,
+   "parts": [
+    [
+     "Foot_Left",
+     "shell_jaw",
+     5.5
     ]
    ]
   }
@@ -55,50 +81,50 @@
   "home": 0.0,
   "at_home": [],
   "plus": {
-   "deg_from_home": 95.5,
-   "q": 1.6667894356545847,
+   "deg_from_home": 92.0,
+   "q": 1.6057029118347832,
    "parts": [
     [
      "Knee to Foot M Left",
      "Shell_Left",
-     5.2
+     2.2
     ]
    ]
   },
   "minus": {
-   "deg_from_home": 110.5,
-   "q": -1.928588823453734,
+   "deg_from_home": 111.5,
+   "q": -1.9460421159736774,
    "parts": [
     [
      "Knee to Foot M Left",
      "Knee to Cover M Left",
-     26.5
+     8.5
     ]
    ]
   }
  },
  "left_ankle": {
-  "home": -0.3521,
+  "home": -0.3467,
   "at_home": [],
   "plus": {
-   "deg_from_home": 81.0,
-   "q": 1.0616166941154068,
+   "deg_from_home": 84.0,
+   "q": 1.1193765716752369,
    "parts": [
     [
      "Foot_Left",
      "Knee to Foot M Left",
-     5.0
+     4.2
     ]
    ]
   },
   "minus": {
-   "deg_from_home": 43.0,
-   "q": -1.1025915783575617,
+   "deg_from_home": 46.5,
+   "q": -1.1582781021773632,
    "parts": [
     [
      "Foot_Left",
      "Knee to Foot M Left",
-     5.7
+     4.0
     ]
    ]
   }
@@ -107,24 +133,24 @@
   "home": 0.0,
   "at_home": [],
   "plus": {
-   "deg_from_home": 26.0,
-   "q": 0.4537856055185257,
+   "deg_from_home": 28.0,
+   "q": 0.4886921905584123,
    "parts": [
     [
      "Yaw_To_Roll_Right",
      "Yaw to Roll Motor Left",
-     3.0
+     2.7
     ]
    ]
   },
   "minus": {
-   "deg_from_home": 31.5,
-   "q": -0.5497787143782138,
+   "deg_from_home": 32.0,
+   "q": -0.5585053606381855,
    "parts": [
     [
      "Hip_Right",
      "Hip_MotorPlate_Left",
-     2.5
+     4.2
     ]
    ]
   }
@@ -133,24 +159,50 @@
   "home": 0.0,
   "at_home": [],
   "plus": {
-   "deg_from_home": 24.0,
-   "q": 0.4188790204786391,
+   "deg_from_home": 23.5,
+   "q": 0.41015237421866746,
    "parts": [
     [
      "Hip_Right",
      "Hip_MotorPlate_Right",
+     2.2
+    ]
+   ]
+  },
+  "minus": {
+   "deg_from_home": 26.0,
+   "q": -0.4537856055185257,
+   "parts": [
+    [
+     "Hip_Right",
+     "Body_Base_Plate",
+     2.0
+    ]
+   ]
+  }
+ },
+ "right_hip_pitch": {
+  "home": -0.3467,
+  "at_home": [],
+  "plus": {
+   "deg_from_home": 155.5,
+   "q": 2.367286986851182,
+   "parts": [
+    [
+     "Foot_Right",
+     "shell_jaw",
      2.5
     ]
    ]
   },
   "minus": {
-   "deg_from_home": 18.0,
-   "q": -0.3141592653589793,
+   "deg_from_home": 175.5,
+   "q": -3.409752837250048,
    "parts": [
     [
-     "Hip_Right",
-     "Body_Base_Plate",
-     13.5
+     "Foot_Right",
+     "shell_jaw",
+     4.0
     ]
    ]
   }
@@ -159,102 +211,50 @@
   "home": 0.0,
   "at_home": [],
   "plus": {
-   "deg_from_home": 110.5,
-   "q": 1.928588823453734,
+   "deg_from_home": 111.5,
+   "q": 1.9460421159736774,
    "parts": [
     [
      "Knee to Foot M Right",
      "Knee to Cover M Right",
-     23.0
+     8.2
     ]
    ]
   },
   "minus": {
-   "deg_from_home": 95.5,
-   "q": -1.6667894356545847,
+   "deg_from_home": 92.5,
+   "q": -1.6144295580947547,
    "parts": [
     [
      "Knee to Foot M Right",
      "Shell_Right",
-     4.5
+     4.0
     ]
    ]
   }
  },
  "right_ankle": {
-  "home": 0.3521,
+  "home": 0.3467,
   "at_home": [],
   "plus": {
-   "deg_from_home": 43.0,
-   "q": 1.1025915783575617,
+   "deg_from_home": 46.5,
+   "q": 1.1582781021773632,
    "parts": [
     [
      "Foot_Right",
      "Knee to Foot M Right",
-     8.7
+     6.0
     ]
    ]
   },
   "minus": {
-   "deg_from_home": 81.0,
-   "q": -1.0616166941154068,
+   "deg_from_home": 84.0,
+   "q": -1.1193765716752369,
    "parts": [
     [
      "Foot_Right",
      "Knee to Foot M Right",
-     5.7
-    ]
-   ]
-  }
- },
- "left_hip_pitch": {
-  "home": 0.3512,
-  "at_home": [],
-  "plus": {
-   "deg_from_home": 131.0,
-   "q": 2.6375813201125715,
-   "parts": [
-    [
-     "Knee_Left",
-     "Body_Left",
      2.5
-    ]
-   ]
-  },
-  "minus": {
-   "deg_from_home": 141.0,
-   "q": -2.109714245312005,
-   "parts": [
-    [
-     "Knee_Left",
-     "Body_Left",
-     2.2
-    ]
-   ]
-  }
- },
- "right_hip_pitch": {
-  "home": -0.3512,
-  "at_home": [],
-  "plus": {
-   "deg_from_home": 139.0,
-   "q": 2.074807660272118,
-   "parts": [
-    [
-     "Knee_Right",
-     "Body_Right",
-     2.5
-    ]
-   ]
-  },
-  "minus": {
-   "deg_from_home": 130.5,
-   "q": -2.6288546738526,
-   "parts": [
-    [
-     "Knee_Right",
-     "Body_Right",
-     3.0
     ]
    ]
   }

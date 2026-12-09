@@ -5316,6 +5316,11 @@ class UniformPoseCommand(CommandTerm):
         super().__init__(cfg, env)
         self.dim = len(cfg.ranges)
         self._command = torch.zeros(self.num_envs, self.dim, device=self.device)
+        self._pair = None
+        if cfg.pair_map is not None:
+            m = load_head_pose_map(cfg.pair_map.path)
+            t = lambda k: torch.tensor(m[k], device=self.device, dtype=torch.float32)
+            self._pair = (t("neck_pitch"), t("head_pitch_lo"), t("head_pitch_hi"))
 
     @property
     def command(self) -> torch.Tensor:
@@ -5334,6 +5339,8 @@ class UniformPoseCommand(CommandTerm):
         r = torch.empty(n, device=self.device)
         for i, (lo, hi) in enumerate(self.cfg.ranges):
             self._command[env_ids, i] = r.uniform_(lo, hi)
+        if self._pair is not None:
+            self._constrain_pair(env_ids)
         # Explicit zero-command bucket. Uniform sampling essentially never
         # produces the all-zero command, so the deployment idle case ("hold the
         # nominal pose") would otherwise be absent from training (velocity
@@ -5344,6 +5351,78 @@ class UniformPoseCommand(CommandTerm):
             self._command[env_ids[zero_mask]] = 0.0
 
 
+    def _constrain_pair(self, env_ids: torch.Tensor) -> None:
+        """Keep (dim a, dim b) inside a collision-free map (see PairMapCfg).
+
+        Dim a (neck_pitch) is drawn within the map's extent; dim b (head_pitch) is
+        re-drawn uniformly from (its curriculum range) ∩ (the free interval at
+        that neck angle), or clamped into the free interval when they do not
+        overlap. Unconstrained samples are unchanged, so the curriculum's shape
+        is kept wherever the real robot can actually go.
+        """
+        pm = self.cfg.pair_map
+        grid, lo_t, hi_t = self._pair
+        a, b = pm.dims
+        home_a, home_b = pm.home
+        # dim a: uniform over (its curriculum range) ∩ (the map's extent), so no
+        # probability mass piles up at the joint limit.
+        ra_lo, ra_hi = self.cfg.ranges[a]
+        a_lo = max(ra_lo, float(grid[0]) - home_a)
+        a_hi = min(ra_hi, float(grid[-1]) - home_a)
+        if a_lo <= a_hi:
+            ua = torch.rand(len(env_ids), device=self.device)
+            self._command[env_ids, a] = a_lo + ua * (a_hi - a_lo)
+        qa = (self._command[env_ids, a] + home_a).clamp(grid[0], grid[-1])
+        self._command[env_ids, a] = qa - home_a
+        k = torch.searchsorted(grid, qa).clamp(1, len(grid) - 1)
+        w = (qa - grid[k - 1]) / (grid[k] - grid[k - 1])
+        free_lo = lo_t[k - 1] + w * (lo_t[k] - lo_t[k - 1]) - home_b
+        free_hi = hi_t[k - 1] + w * (hi_t[k] - hi_t[k - 1]) - home_b
+        r_lo, r_hi = self.cfg.ranges[b]
+        lo = torch.clamp(free_lo, min=r_lo)
+        hi = torch.clamp(free_hi, max=r_hi)
+        ok = lo <= hi
+        u = torch.rand(len(env_ids), device=self.device)
+        drawn = lo + u * (hi - lo)
+        clamped = torch.minimum(torch.maximum(self._command[env_ids, b], free_lo), free_hi)
+        self._command[env_ids, b] = torch.where(ok, drawn, clamped)
+
+
+_HEAD_POSE_MAP_CACHE: dict = {}
+
+
+def load_head_pose_map(path: str) -> dict:
+    """Read a collision-free (neck_pitch, head_pitch) map made by cad/head_pose_map.py.
+
+    Relative paths are resolved against the repo root. Angles are absolute joint
+    angles in rad: for each neck_pitch grid value, head_pitch must stay within
+    [head_pitch_lo, head_pitch_hi].
+    """
+    import json
+    from pathlib import Path
+    pth = Path(path)
+    if not pth.is_absolute():
+        pth = Path(__file__).resolve().parents[3] / pth
+    key = str(pth)
+    if key not in _HEAD_POSE_MAP_CACHE:
+        m = json.loads(pth.read_text())
+        g = np.asarray(m["neck_pitch"], float)
+        lo = np.asarray(m["head_pitch_lo"], float)
+        hi = np.asarray(m["head_pitch_hi"], float)
+        assert g.ndim == 1 and len(g) >= 2 and np.all(np.diff(g) > 0), "neck grid must increase"
+        assert lo.shape == g.shape == hi.shape and np.all(lo <= hi), "bad head_pitch intervals"
+        _HEAD_POSE_MAP_CACHE[key] = m
+    return _HEAD_POSE_MAP_CACHE[key]
+
+
+@dataclass(kw_only=True)
+class PairMapCfg:
+    """Couple two command dims through a collision-free map (absolute joint angles)."""
+    path: str = "cad/head_pose_map.json"
+    dims: tuple[int, int] = (0, 1)              # (neck_pitch, head_pitch) in the command
+    home: tuple[float, float] = (0.3491, 0.3491)  # HOME of those joints: commands are deltas
+
+
 @dataclass(kw_only=True)
 class UniformPoseCommandCfg(CommandTermCfg):
     """Per-dim uniform ranges; builds a UniformPoseCommand."""
@@ -5351,6 +5430,8 @@ class UniformPoseCommandCfg(CommandTermCfg):
     ranges: tuple[tuple[float, float], ...] = ()
     # Probability that a resample yields the exact all-zero command.
     zero_command_prob: float = 0.0
+    # Optional: keep two dims inside a collision-free map (head_pose: neck/head pitch).
+    pair_map: Optional[PairMapCfg] = None
 
     def build(self, env: ManagerBasedRlEnv) -> "UniformPoseCommand":
         return UniformPoseCommand(self, env)

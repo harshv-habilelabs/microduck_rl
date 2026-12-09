@@ -11,6 +11,20 @@
 > mm from its axis: **5.3 g.m, over the 4.9 g.m budget below** (77 % of the
 > continuous rating with the head tipped 90 deg; small when upright). Picture:
 > `docs/img/head_design.png`. The rest of this file is the original brief.
+>
+> **Update 2026-12-09 (electronics):** Radxa Zero 3W replaces the Pi Zero 2 W
+> (same 65 x 30 footprint); a Radxa Camera 8M 219 (IMX219, own lens, PCB
+> 32 x 32) sits right behind the face camera opening, optical axis +x at y 0,
+> z 136 (the Pollen M12 holder and lens are gone); a 24 x 40 mm 4 ohm 2 W slim
+> speaker with a WeAct I2S PCM5100A amp board on it; an INMP441 mic behind the
+> face on the +y side. **No ToF**: the face's second window has no sensor
+> behind it (the `tof` site stays for sim/tof.py). No buzzer. Masses are
+> ESTIMATES (`LUMP_G` in cad/build_mjcf.py). Now **188.8 g above head_pitch,
+> CoM 29.8 mm from its axis: 5.62 g.m** = 0.055 N.m with the head tipped 90 deg,
+> **80 % of the 0.0686 N.m continuous rating** (115 % of the 4.9 g.m budget,
+> which is set at 70 % of continuous). `cad/head/check_head.py`: fit OK; one
+> motion hit that predates this change (pod_sleeve into the bottom shell,
+> 6 mm2, only at head_yaw -75 with head_roll -20 together).
 
 The assembly archive stops at `neck_pitch`. Everything above it — three
 SCS0009 servos, their brackets, the shell, the jaw — still has to be designed.

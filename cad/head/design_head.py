@@ -22,9 +22,13 @@ the look of the head (the Pollen shell parts, scaled by SHELL_SCALE). New:
             that horn, case standing up inside the head; an L bracket on its
             rear face carries the head_roll horn.
   head      (body jaw_soft) the head_roll SCS0009 behind the yaw stage, shaft
-            forward into that horn, held by a bulkhead; the jaw SCS0009; Pi Zero
-            2 W, camera, speaker; the Pollen shell scaled to SHELL_SCALE with an
-            opening in its floor that clears the pod at every yaw and roll.
+            forward into that horn, held by a bulkhead; the jaw SCS0009; Radxa
+            Zero 3W, Radxa Camera 8M 219, speaker + I2S amp, I2S mic; the Pollen
+            shell scaled to SHELL_SCALE with an opening in its floor that clears
+            the pod at every yaw and roll. No ToF (the face window on the +y side
+            has no sensor behind it; the `tof` site is kept for sim/tof.py).
+            The Pollen M12 lens holder and lens are dropped (2026-12-09): the
+            camera module carries its own lens.
 
 The servo bodies are envelopes from the Waveshare SC09 STEP (case, ears,
 spline), not the STEP itself. Fit: 0.4 mm pocket gap, as in the user's CAD.
@@ -66,7 +70,7 @@ HORN_R, HORN_T = 10.0, 2.5     # SCS0009 round horn, as fitted
 P_Z = 96.0           # head_pitch axis height. Clears the pod's swing over the
                      # neck cap to ~-45 deg (looking up) at this height.
 ROLL_ABOVE_YAW = 14.0
-SHELL_SCALE = 0.95   # Pollen head scaled: room for the Pi, camera, speaker and jaw servo
+SHELL_SCALE = 0.95   # Pollen head scaled: room for the computer, camera, speaker and jaw servo
 SHELL_LIFT = 3.0     # mm, shell raised after scaling about its floor point
 FLOOR_HOLE_R = 30.0  # head floor opening around the yaw axis
 BULKHEAD_ABOVE = 4.0  # bulkhead reaches this far above the roll servo case
@@ -77,12 +81,20 @@ BULKHEAD_ABOVE = 4.0  # bulkhead reaches this far above the roll servo case
 # held by a clamp cradle with its ears clipped (the only slot it fits).
 JAW_SERVO = ((70.4, -24.55, 125.3), (1, 0, 0), (0, 0, 1))
 JAW_SERVO_EARS = False
+# Sizes from the vendors' drawings where they exist (2026-12-09), masses in
+# build_mjcf.LUMP_G. Boxes; the camera is its PCB + lens block (CAMERA below).
 ELEC = [
-    ("camera_board", "camera", (63.5, -12.5, 124.0), (2.5, 25.0, 24.0)),   # behind the M12 holder
-    ("pi_zero_2w", "pi", (-3.0, -15.0, 141.0), (65.0, 30.0, 5.0)),        # flat, under the crown
-    ("speaker", "speaker", (-9.0, -18.0, 130.0), (25.0, 35.0, 7.0)),      # flat over the roll servo
+    ("radxa_zero_3w", "compute", (-3.0, -15.0, 141.0), (65.0, 30.0, 5.0)),  # flat, under the crown; 65x30 (Radxa drawing), 5 mm with USB-C/HDMI
+    ("speaker", "speaker", (-9.0, -20.0, 130.0), (24.0, 40.0, 7.0)),      # 2440 4 ohm 2 W slim, flat over the roll servo; 7 mm ESTIMATE
+    ("i2s_amp", "amp", (-8.0, -9.15, 137.5), (18.3, 18.3, 3.0)),          # WeAct I2S Speaker Module (PCM5100A), 18.24 sq (WeAct outline), on the speaker (no room beside it)
+    ("i2s_mic", "mic", (68.0, 16.0, 127.0), (2.5, 14.0, 14.0)),           # INMP441 board, upright behind the face, +y of the camera
     ("head_wiring", "wiring", (30.0, 15.0, 124.0), (20.0, 20.0, 10.0)),   # cable slack, lumped
 ]
+# Radxa Camera 8M 219 (IMX219), its own lens (Radxa product brief p.5): PCB
+# 32 x 32 x 1.6, lens block 13.2 x 13.2 standing 14.38 proud of it (15.98 total).
+# Optical axis +x on the face camera opening's centre line (head_camera site).
+CAMERA_LENS_FRONT_X = 80.0
+CAMERA_AXIS_YZ = (0.0, 136.06)
 SITE_NAMES = ("head_camera", "tof", "head_imu", "mouth_tip")
 # Old site positions (trunk frame, joints at 0) in the Pollen head:
 OLD_SITES = {"head_camera": (86.7, -0.1, 134.7), "tof": (86.7, 22.4, 132.7),
@@ -270,7 +282,14 @@ def main():
     for name, kind, lo_, size in ELEC:
         lo_ = np.asarray(lo_, float)
         parts[name] = (box(lo_, lo_ + np.asarray(size, float)), "jaw_soft", kind)
+    cy, cz = CAMERA_AXIS_YZ
+    xl = CAMERA_LENS_FRONT_X - 14.38
+    cam = box((xl - 1.6, cy - 16.0, cz - 16.0), (xl, cy + 16.0, cz + 16.0)) + \
+        box((xl, cy - 6.6, cz - 6.6), (CAMERA_LENS_FRONT_X, cy + 6.6, cz + 6.6))
+    parts["camera_8m_219"] = (cam, "jaw_soft", "camera")
     for n, t in shell.items():
+        if n in ("m12_lens_holder", "lens"):       # replaced by the camera's own lens
+            continue
         parts[f"shell_{n}"] = (t, "jaw_soft", "printed")
 
     # ---------------- write -----------------------------------------------

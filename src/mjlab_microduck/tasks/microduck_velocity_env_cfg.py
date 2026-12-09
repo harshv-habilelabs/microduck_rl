@@ -40,6 +40,17 @@ ENABLE_VELOCITY_PUSHES = True  # Velocity-based pushes for robustness training
 ENABLE_IMU_ORIENTATION_RANDOMIZATION = True  # Simulates mounting errors
 ENABLE_ENCODER_BIAS = True  # Per-env joint encoder calibration offset (actor obs sees joint_pos + bias)
 ENABLE_BASE_ORIENTATION_RANDOMIZATION = False  # Randomize initial tilt to force reactive behavior
+# End the episode when the battery touches the ground. The pack hangs 102 mm
+# below the trunk origin (47 mm above the floor at HOME, Dec 9 CAD), so a 47 mm
+# crouch puts it on the floor. Run 1 on this robot (Kaggle, 2026-12-08, 6000 iters) learned
+# exactly that: it sat with 2/3 of its weight on the battery and waved its feet
+# to farm air_time, never walking (it fell in 0.25 s once the battery could not
+# touch). Nothing else ends or penalises the contact: fell_over checks tilt only.
+ENABLE_BATTERY_GROUND_TERMINATION = True
+# Keep sampled (neck_pitch, head_pitch) commands inside the CAD collision-free map
+# (cad/head_pose_map.json), so the policy is never asked for a pose where the head
+# would hit the body.
+ENABLE_HEAD_POSE_MAP = True
 
 # Head/body pose command tracking (replaces the old neck-offset disturbance scheme).
 # Head pose: 4D deltas-from-HOME on neck/head joints; vel env tracks these as a
@@ -70,14 +81,17 @@ HEAD_BODY_NAMES = (
     "(bottom_head_shell|jaw_soft)",
 )
 # CAD-built model (cad/build_mjcf.py). Mass and inertia scaled together, per body group:
-#  trunk: printed parts + 2 servos + battery come from CAD/datasheets, but electronics,
-#    wiring and fasteners are in NO body yet (model ~1.33 kg with the head) -- skewed
-#    upward until the assembled robot is weighed.
-#  head (above head_pitch): the cad/head design, 181 g with estimated electronics;
+#  trunk: printed parts + 2 servos + battery come from CAD/datasheets; since
+#    2026-12-09 the body electronics and torso wiring are ESTIMATED lumps (172 g,
+#    cad/build_mjcf.py BODY_ELEC; model 1.51 kg). Fasteners and leg wiring are still
+#    in no body (a few tens of grams). Range 0.9-1.2 of 602 g = -60/+120 g: covers
+#    the electronics estimates being off and the unmodelled fasteners. Revisit
+#    once the assembled robot is weighed.
+#  head (above head_pitch): the cad/head design, 189 g with estimated electronics;
 #    not yet printed or weighed.
 #  legs and neck: 68 g datasheet servo + printed part (wall/infill model). The neck
 #    body is the neck servo's case plus the head-pitch arm.
-MASS_INERTIA_RANDOMIZATION_RANGE = (0.95, 1.35)    # trunk_base
+MASS_INERTIA_RANDOMIZATION_RANGE = (0.9, 1.2)    # trunk_base
 HEAD_MASS_RANDOMIZATION_RANGE = (0.8, 1.3)         # every body above head_pitch
 HEAD_MASS_BODY_NAMES = ("neck_pitch", "yaw_roll_motion", "jaw_soft")
 LEG_MASS_RANDOMIZATION_RANGE = (0.95, 1.08)        # every leg link, and the neck
@@ -254,6 +268,16 @@ def make_microduck_velocity_env_cfg(
         num_slots=1,
     )
 
+    # Battery pack (box geom battery_collision on trunk_base) touching the ground.
+    battery_ground_cfg = ContactSensorCfg(
+        name="battery_ground_contact",
+        primary=ContactMatch(mode="geom", pattern=r"^battery_collision$", entity="robot"),
+        secondary=ContactMatch(mode="body", pattern="terrain"),
+        fields=("found",),
+        reduce="none",
+        num_slots=1,
+    )
+
     # mjlab 1.3.0: foot_height obs + foot_clearance/foot_swing_height rewards are
     # now driven by a per-foot terrain-height ray sensor (was site_pos based).
     # Mirrors microban's foot_height_scan.
@@ -279,6 +303,8 @@ def make_microduck_velocity_env_cfg(
     # Robot setup
     cfg.scene.entities = {"robot": MICRODUCK_WALK_ROBOT_CFG}
     cfg.scene.sensors = (feet_ground_cfg, self_collision_cfg, foot_height_scan_cfg)
+    if ENABLE_BATTERY_GROUND_TERMINATION:
+        cfg.scene.sensors += (battery_ground_cfg,)
     cfg.viewer.body_name = "trunk_base"
 
     # Action configuration
@@ -403,6 +429,13 @@ def make_microduck_velocity_env_cfg(
         time_out=False,
         params={"sensor_names": (feet_ground_cfg.name,)},
     )
+
+    if ENABLE_BATTERY_GROUND_TERMINATION:
+        cfg.terminations["battery_ground"] = TerminationTermCfg(
+            func=mdp.illegal_contact,
+            time_out=False,
+            params={"sensor_name": battery_ground_cfg.name},
+        )
 
     # Absolute trunk height (init_state.pos is 0): spawn 0-5 mm above flat feet.
     cfg.events["reset_base"].params["pose_range"]["z"] = (HOME_TRUNK_Z, HOME_TRUNK_Z + 0.005)
@@ -690,11 +723,13 @@ def make_microduck_velocity_env_cfg(
     #   neck_pitch, head_pitch, head_yaw, head_roll). Tracked as a primary
     # reward — see "head_pose_tracking" added below. Initial ranges are small
     # non-zero so input neurons stay alive from step 0; curriculum widens them.
-    # Per-joint final caps reflect each joint's mechanically reachable delta
-    # from HOME (XML limits minus HOME offset, with ~10% safety margin):
-    #   neck_pitch / head_pitch: ±1.10 rad (limit ±π/2 with HOME=±20°)
-    #   head_yaw                : ±1.40 rad (limit ±π/2 with HOME=0)
-    #   head_roll               : ±0.31 rad (limit ±20°)
+    # Final caps: neck/head pitch ±1.10 rad, head_yaw ±1.40, head_roll ±0.31.
+    # On the CAD-built robot these boxes include poses where the head hits the
+    # body (and pitch deltas past the joint limits), so with ENABLE_HEAD_POSE_MAP
+    # every (neck_pitch, head_pitch) sample is kept inside the collision-free map
+    # cad/head_pose_map.json (made by cad/head_pose_map.py; worst case over
+    # head_yaw/head_roll, with a clearance margin). The runtime must apply the
+    # same map to user head commands.
     # Initial ranges are small non-zero so input neurons stay alive from step 0.
     cfg.commands["head_pose"] = microduck_mdp.UniformPoseCommandCfg(
         resampling_time_range=HEAD_POSE_CMD_RESAMPLE_S,
@@ -704,6 +739,7 @@ def make_microduck_velocity_env_cfg(
             (-0.07, 0.07),    # head_yaw
             (-0.015, 0.015),  # head_roll (tighter — much smaller mechanical range)
         ),
+        pair_map=microduck_mdp.PairMapCfg() if ENABLE_HEAD_POSE_MAP else None,
     )
     # Body pose command (6D delta from nominal standing: [x, y, z, roll, pitch, yaw]).
     # Vel env carries this slot for runtime obs-shape parity; tracked at a tiny

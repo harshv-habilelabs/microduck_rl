@@ -27,9 +27,14 @@ legs, and must be re-solved for this robot (HOME, keyframes) anyway.
 Still NOT from the CAD, because the CAD does not contain them (written into
 the report this prints, and into docs):
   - the head is a design (cad/head/), not yet printed or weighed; its
-    electronics (Pi Zero 2 W, camera, speaker, 8 g of wiring) are lumped
-  - the IMU's mounting place: chosen (IMU_POS_M), not in the CAD
-  - leg/trunk electronics, wiring, fasteners, horns: no mass for them anywhere
+    electronics (Radxa Zero 3W, camera, speaker, amp, mic, wiring) are lumped
+    masses (LUMP_G, ESTIMATES)
+  - the IMU board itself: the CAD has its holder ("IMU Holder", a trunk part);
+    the chip's place on it is assumed (IMU_BOARD_MM, IMU_CHIP_HALF_MM, see `imu_site`)
+  - the body electronics (servo bus boards, UBECs, 300 W buck, IMU board,
+    torso wiring): lumped masses in BODY_ELEC (ESTIMATES), placed by assumption,
+    mass only. At their real size they do NOT fit in the Dec 9 torso.
+  - leg wiring, fasteners, horns: no mass for them anywhere
 
 Run (STL dirs are DATA, pass them as arguments):
 
@@ -75,7 +80,45 @@ HEAD_BODIES = {"head_pitch": ("neck_pitch", "neck"), "head_yaw": ("yaw_roll_moti
 HEAD_AXIS = {"head_pitch": (0.0, 1.0, 0.0), "head_yaw": (0.0, 0.0, 1.0), "head_roll": (-1.0, 0.0, 0.0)}
 SCS0009_G = 13.2        # datasheet
 # Bought parts in the head, not printed: grams (estimates until weighed).
-LUMP_G = {"horn": 1.0, "pi": 11.0, "camera": 3.0, "speaker": 5.0, "wiring": 8.0}
+# ESTIMATES unless a source is named (vendor research 2026-12-09):
+#   compute  Radxa Zero 3W: no official mass; 13.6 g one retailer, Pi Zero 2 W
+#            class 11-15 g. 13.5 ESTIMATE
+#   camera   Radxa Camera 8M 219 board + own lens, no official mass: 5 ESTIMATE
+#   speaker  2440 (24 x 40) 4 ohm 2 W slim speaker, no datasheet: 8 ESTIMATE
+#   amp      WeAct I2S Speaker Module (PCM5100A + 2x NS4150B), 18.24 sq: 2 ESTIMATE
+#   mic      INMP441 breakout, ~14 x 14: 1.2 ESTIMATE
+#   wiring   head cable slack: 8 ESTIMATE;  horn: SCS0009 round horn 1.0 ESTIMATE
+LUMP_G = {"horn": 1.0, "compute": 13.5, "camera": 5.0, "speaker": 8.0, "amp": 2.0,
+          "mic": 1.2, "wiring": 8.0}
+# Body electronics, lumped on the trunk: name -> (grams, lower corner (trunk
+# frame, mm), size (mm), source). Every mass is an ESTIMATE until weighed; the
+# vendor-listed ones are marked so. PLACEMENT IS AN ASSUMPTION: the Dec 9 torso
+# has no room for them. A 1 mm free-space map of the torso in front of the
+# battery holder (shells, servos, holders, the neck servo swept over the
+# head-pose command range, the IMU board) has 44 cm3 free in total and nothing
+# thicker than ~10 mm; the boards are ~150 cm3 (the buck alone 70 cm3). So they
+# sit, overlapping, at the centroid of that free space (trunk (3, 0, 26) mm),
+# mirrored in y, away from the battery bay; mass only, no collision. Only the
+# GY-521 has a real place: flat on the IMU Holder (`imu_site`).
+BODY_ELEC_CENTRE = (3.0, 0.0, 26.0)
+BODY_ELEC = {
+    # Waveshare "Servo Driver with ESP32" (the serial bus servo driver board),
+    # 65 x 30, 21 g (Waveshare product page). Bus Servo Adapter (A) would be 16 g.
+    "elec_servo_driver": (21.0, (-29.5, 3.0, 20.0), (65.0, 30.0, 12.0), "vendor 21 g; height ESTIMATE"),
+    # Feetech FE-URT-1: 55.8 x 36.6 x 11.5, 12.5 g (Seeed listing)
+    "elec_fe_urt_1": (12.5, (-24.9, -36.3, 20.25), (55.8, 36.6, 11.5), "vendor 12.5 g"),
+    # 2x UBEC 5 V 5 A: Hobbywing UBEC 5A, 50 x 17 x 10, 21 g each (Hobbywing);
+    # a generic HKU5 is 11.5 g
+    "elec_ubec_l": (21.0, (-22.0, 16.0, 21.0), (50.0, 17.0, 10.0), "vendor 21 g (Hobbywing)"),
+    "elec_ubec_r": (21.0, (-22.0, -33.0, 21.0), (50.0, 17.0, 10.0), "vendor 21 g (Hobbywing)"),
+    # 12 A 300 W buck (XL4016 class, two heatsinks): 65 x 47 x 23, 52-78 g across
+    # listings, 65 typical
+    "elec_buck_300w": (65.0, (-20.5, -32.5, 14.5), (47.0, 65.0, 23.0), "vendor spread 52-78 g, 65 ESTIMATE"),
+    # GY-521 (MPU-6050): ~21 x 16, 1.6 PCB, ~2.5 over the chip, 1.8 g (vendor)
+    "elec_gy521": (1.8, None, (16.0, 21.0, 2.5), "vendor 1.8 g; position from the IMU Holder"),
+    # Torso wiring: 11 ST3215 bus leads, power leads, connectors. ESTIMATE
+    "elec_torso_wiring": (30.0, (-27.0, -30.0, 6.0), (60.0, 60.0, 40.0), "ESTIMATE"),
+}
 # Part name -> grams measured on a scale. Overrides the shell/infill model.
 MEASURED_G: dict[str, float] = {}
 
@@ -93,9 +136,10 @@ def to_trunk(p_mm):
 
 # ---------------------------------------------------------------------------
 # Bodies. (MJCF name, joint, printed parts, servo parts). %s -> Left/Right.
-TRUNK = dict(printed=["Body_Left", "Body_Right", "Body_Base_Plate", "BatteryHolder"],
+IMU_HOLDER = "IMU Holder"
+TRUNK = dict(printed=["Body_Left", "Body_Right", "Body_Base_Plate", "BatteryHolder", IMU_HOLDER],
              servos=["Body Inside M left", "Body Inside M Right"],
-             battery="Battery")
+             battery="Battery", elec=list(BODY_ELEC))
 # The neck servo's CASE is the neck link: the trunk shells (Body_Left/Right)
 # carry discs bolted to both of its horns, so the horns stay with the trunk and
 # the case turns with neck_pitch. Its top carries the head (cad/head).
@@ -122,21 +166,26 @@ HEAD_EXCLUDES_SETS = [set(x) for x in HEAD_EXCLUDES]
 # the angle at which real CAD solids first collide, per side and direction). The
 # range is that angle minus LIMIT_MARGIN_DEG, made left/right symmetric by taking
 # the tighter side (every leg joint mirrors by negation), so mirrored behaviour the
-# policy learns is reachable on both legs. A direction free for 180 deg is capped
-# at FREE_LIMIT_DEG from HOME (FREE_LIMIT_HEAD_DEG for the 300-deg SCS0009 head
+# policy learns is reachable on both legs. A direction free for 180 deg, or first
+# colliding beyond FREE_LIMIT_DEG, is capped at FREE_LIMIT_DEG from HOME (FREE_LIMIT_HEAD_DEG for the 300-deg SCS0009 head
 # servos). The neck and head joints are swept the same way (head_limits_sweep.json).
 JOINT_LIMIT_SOURCE = HERE / "joint_limits_sweep.json"
 HEAD_LIMIT_SOURCE = HERE / "head_limits_sweep.json"
 
-# IMU (trunk frame, m; board flat, x forward, z up). The old Microduck spot,
-# 12 mm under the base plate, is filled by the hip-yaw parts in this CAD (a
-# 22x17x5 mm board overlaps them by 3-4 mm at every hip-yaw angle). This is the
-# free spot inside the body shells closest to the standing robot's CoM that fits
-# a 22x17x5 mm board with 1 mm clearance: centreline, between the two hip-yaw
-# servos, under the neck servo; 55 mm straight above the CoM. Needs a bracket.
-# Chosen for the real robot 2026-12-08 (picture: docs/img/imu_positions.png).
-# Mount it flat, chip x forward, z up; any real tilt must be copied here.
-IMU_POS_M = (-0.0028, 0.0, 0.034)
+# IMU: the CAD (Dec 9 export) has its holder, "IMU Holder", a printed trunk part:
+# an 18.0 x 25.5 x 2.0 mm plate (trunk z 33.2..35.2) with four 1.7 mm corner holes
+# 3.1 mm in from the edges (screw holes for the board), and two hollow 5 mm
+# standoffs under it (z 30.2..33.2, counterbored from the top) that land on the tops
+# of the two trunk hip-yaw servo cases. Nothing in the CAD is above the plate for
+# >15 mm, and the underside is taken by the standoffs, so the board lies flat ON TOP
+# of the plate. The board is a GY-521 (MPU-6050, ~21 x 16 mm, fits the 25.5 x 18
+# plate); it is not in the CAD, so `imu_site` assumes: chip at the plate's centre
+# in x/y (the GY-521 has it roughly central, +-3 mm from board photos), on the
+# board's top face, board IMU_BOARD_MM thick, sensing point IMU_CHIP_HALF_MM above.
+# Site axes = trunk axes (the plate is flat and square to the trunk); the chip's
+# in-plane rotation on the board is the runtime's to map (docs/robot_settings.md).
+IMU_BOARD_MM = 1.6        # GY-521 PCB
+IMU_CHIP_HALF_MM = 0.45   # MPU-6050 QFN, 4 x 4 x 0.9 mm (datasheet)
 LIMIT_MARGIN_DEG = 3.0
 FREE_LIMIT_DEG = 150.0
 FREE_LIMIT_HEAD_DEG = 145.0
@@ -292,6 +341,8 @@ def load_parts(asm: Path, batt: Path):
     head = {key(f.stem): f for f in HEAD_DIR.glob("*.stl")}
 
     def get(name):
+        if name in BODY_ELEC:
+            return body_elec_box(name, get)
         p = on_disk.get(key(name))
         if p is not None:
             return to_trunk(read_tris(p).reshape(-1, 3)).reshape(-1, 3, 3)
@@ -300,6 +351,25 @@ def load_parts(asm: Path, batt: Path):
             raise SystemExit(f"missing STL for part {name!r}")
         return read_tris(p)
     return get, on_disk
+
+
+def box_tris(lo, size):
+    import trimesh
+    lo, size = np.asarray(lo, float), np.asarray(size, float)
+    b = trimesh.creation.box(extents=size)
+    b.apply_translation(lo + size / 2)
+    return np.asarray(b.triangles)
+
+
+def body_elec_box(name, get):
+    """Trunk-frame triangles (mm) of a BODY_ELEC lump. The GY-521 lies flat on
+    the IMU Holder's plate, centred on it (as `imu_site` assumes)."""
+    g, lo, size, _ = BODY_ELEC[name]
+    if lo is None:
+        V = get(IMU_HOLDER).reshape(-1, 3)
+        c = (V.min(0) + V.max(0)) / 2
+        lo = (c[0] - size[0] / 2, c[1] - size[1] / 2, V[:, 2].max())
+    return box_tris(lo, size)
 
 
 def head_design():
@@ -393,7 +463,8 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
     # parent of every rebuilt body, and the joint whose axis its origin is on
     bodies = {"trunk_base": dict(parent=None, joint=None, anchor=np.zeros(3), parts=[])}
     tparts = [(n, "printed") for n in TRUNK["printed"]] + \
-             [(n, "servo") for n in TRUNK["servos"]] + [(TRUNK["battery"], "battery")]
+             [(n, "servo") for n in TRUNK["servos"]] + [(TRUNK["battery"], "battery")] + \
+             [(n, "body_elec") for n in TRUNK["elec"]]
     bodies["trunk_base"]["parts"] = tparts
     for side, S in (("left", "Left"), ("right", "Right")):
         parent = "trunk_base"
@@ -416,7 +487,8 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
     report = {"axis_check_deg": {}, "bodies": {}, "assumptions": {
         "PLA_DENSITY_g_per_mm3": PLA_DENSITY, "WALL_MM": WALL_MM, "INFILL": INFILL,
         "ST3215_G": ST3215_G, "BATTERY_G": BATTERY_G, "MEASURED_G": MEASURED_G,
-        "SCS0009_G": SCS0009_G, "LUMP_G (head, estimates)": LUMP_G, "head_params": H["params"]}}
+        "SCS0009_G": SCS0009_G, "LUMP_G (head, estimates)": LUMP_G, "head_params": H["params"],
+        "BODY_ELEC (trunk, estimates; placement assumed)": {k: v[0] for k, v in BODY_ELEC.items()}}}
     for b, info in bodies.items():
         if info["joint"] is None:
             continue
@@ -452,6 +524,8 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
                 m0, m1, m2 = solid_props_at_mass(Tb, SCS0009_G)
             elif kind in LUMP_G:
                 m0, m1, m2 = solid_props_at_mass(Tb, LUMP_G[kind])
+            elif kind == "body_elec":
+                m0, m1, m2 = solid_props_at_mass(Tb, BODY_ELEC[name][0])
             else:
                 m0, m1, m2 = solid_props_at_mass(Tb, BATTERY_G)
             partmass[name] = round(float(m0), 2)
@@ -482,6 +556,12 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
     for n in HEAD_SITES:
         p = np.array(H["sites"][n], float)
         sites[n] = ((p - bodies["jaw_soft"]["anchor"]) @ Rb["jaw_soft"] / 1000.0, None)
+    # head camera: a MuJoCo camera looks along its -z with +y up. At joint zero it
+    # must look out of the face (trunk +x) with image-up = trunk +z, so its frame
+    # in the trunk is x=-y, y=+z, z=-x. (The onshape-era quat "0 0 -1 0" looked
+    # backwards with image-up sideways.)
+    R_cam_trunk = np.array([[0.0, 0.0, -1.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+    sites["head_camera"] = (sites["head_camera"][0], quat_of(Rb["jaw_soft"].T @ R_cam_trunk))
 
     # body positions in the parent frame
     for b, info in bodies.items():
@@ -491,9 +571,21 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
         info["pos"] = (info["anchor"] - bodies[info["parent"]]["anchor"]) @ Rp / 1000.0
         report.setdefault("joint_anchor_mm_trunk", {})[info["joint"]] = np.round(info["anchor"], 3).tolist()
 
+    sites["imu"] = (imu_site(get), None)
+    report["imu_site_mm_trunk"] = np.round(sites["imu"][0] * 1000, 2).tolist()
+
     total = sum(i["mass"] for i in bodies.values() if "mass" in i)
     report["legs_trunk_total_g"] = round(total * 1000, 1)
     return bodies, geoms, sites, report
+
+
+def imu_site(get):
+    """IMU sensing point (trunk frame, m) from the IMU Holder's shape: centre of
+    the board plate's footprint, board on the plate's top face (see IMU_BOARD_MM)."""
+    V = get(IMU_HOLDER).reshape(-1, 3)
+    lo, hi = V.min(0), V.max(0)
+    return np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2,
+                     hi[2] + IMU_BOARD_MM + IMU_CHIP_HALF_MM]) / 1000.0
 
 
 # ---------------------------------------------------------------------------
@@ -578,7 +670,7 @@ def rewrite(path: Path, bodies, geoms, sites, ranges):
                 continue
             el.insert(k, ET.Element("geom", {"type": "mesh", "class": "visual",
                                              "mesh": g["slug"], "material": mat})); k += 1
-            if g["kind"] in LUMP_G:            # bought parts inside the head: mass only
+            if g["kind"] in LUMP_G or g["kind"] == "body_elec":   # bought parts: mass only
                 continue
             attrs = {"type": "mesh", "mesh": g["slug"] + "_hull", "rgba": "0.9 0.2 0.2 0.3"}
             if g["kind"] == "foot":
@@ -604,11 +696,13 @@ def rewrite(path: Path, bodies, geoms, sites, ranges):
 
     for s in root.iter("site"):
         if s.get("name") == "imu":
-            s.set("pos", fmt(IMU_POS_M, 6)); s.set("quat", "1 0 0 0")
+            s.set("pos", fmt(sites["imu"][0], 6)); s.set("quat", "1 0 0 0")
     head_el = allb["jaw_soft"]
     for ch in head_el:
         if ch.tag in ("site", "camera") and ch.get("name") in HEAD_SITES:
             ch.set("pos", fmt(sites[ch.get("name")][0], 7))
+            if ch.tag == "camera":
+                ch.set("quat", fmt(sites[ch.get("name")][1], 6))
 
     # contact excludes between head bodies whose convex hulls overlap by
     # design (the shell's hull spans the floor opening the pod and neck arm sit
@@ -670,7 +764,9 @@ def leg_joint_ranges(path: Path = JOINT_LIMIT_SOURCE) -> dict[str, tuple[float, 
     for jn, r in sw.items():
         hi = r["plus"]["q"] - mg if r["plus"] else r["home"] + free
         lo = r["minus"]["q"] + mg if r["minus"] else r["home"] - free
-        raw[jn] = (lo, hi)
+        # a first contact further out than FREE_LIMIT_DEG gets the same cap as a free
+        # direction (Dec 9 CAD: hip pitch is clear of the body for ~160-176 deg)
+        raw[jn] = (max(lo, r["home"] - free), min(hi, r["home"] + free))
     out = {}
     for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle"):
         (llo, lhi), (rlo, rhi) = raw[f"left_{j}"], raw[f"right_{j}"]

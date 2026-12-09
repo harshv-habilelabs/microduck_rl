@@ -5,7 +5,7 @@ only walks if the robot's code and servos use the **same conventions as the
 sim**. This is the list. Each item says where its value lives in this repo, so
 a change there must be copied to the robot.
 
-Status (2026-12-08): the sim side is set; nothing below is measured on the
+Status (2026-12-09, Dec 9 CAD + estimated electronics): the sim side is set; nothing below is measured on the
 robot yet. Items marked **MEASURE** are assumptions the sim randomises around.
 
 ## 1. Joint order and zero
@@ -42,15 +42,15 @@ positions are also given to the policy **relative to HOME**.
 
 | Joint | HOME (rad) |
 |---|---|
-| left_hip_pitch / right_hip_pitch | +0.3521 / -0.3521 |
-| left_ankle / right_ankle | -0.3521 / +0.3521 |
+| left_hip_pitch / right_hip_pitch | +0.3467 / -0.3467 |
+| left_ankle / right_ankle | -0.3467 / +0.3467 |
 | knees, hip yaw, hip roll, head_yaw, head_roll | 0 |
 | neck_pitch, head_pitch | +0.3491 |
 
 **OPEN (park for the runtime harness):** on the robot, every servo reads zero
 (+-0.5 deg) when it "stands straight". In the sim, zero is the CAD assembly
 pose (knee bent 31.4 deg) and HOME is *not* all-zero: hip_pitch and ankle are
-20.2 deg off zero, neck_pitch and head_pitch 20.0 deg. Two things to settle
+19.9 deg off zero, neck_pitch and head_pitch 20.0 deg. Two things to settle
 before the first deploy: (a) is the robot's all-zero pose the CAD assembly
 pose (knees bent 31.4 deg, shank vertical)? If not, the difference is a fixed
 per-joint offset the harness must add. (b) The harness must use HOME above as
@@ -59,7 +59,7 @@ the CAD pose, 20 deg away from where the policy expects to start.
 
 Lives in `robot/microduck_constants.py` (`HOME_HIP_PITCH`, `HOME_FRAME`),
 copied in `scripts/infer_policy.py` and the scene keyframes. The trunk stands
-at 0.1498 m in this pose.
+at 0.1489 m in this pose (Dec 9 CAD).
 
 ## 3. Joint limits
 
@@ -69,16 +69,18 @@ bad command cannot drive parts into each other.
 
 | Joint (left; right = mirrored) | Range (deg) |
 |---|---|
-| hip_yaw | -22.5 to +28.5 |
-| hip_roll | -19.5 to +15.0 |
-| hip_pitch | -115.9 to +147.6 |
-| knee | -107.5 to +92.5 |
-| ankle | -60.2 to +57.8 |
+| hip_yaw | -24.5 to +29.0 |
+| hip_roll | -20.5 to +23.0 |
+| hip_pitch | -130.1 to +169.9 (150 deg cap from HOME; the leg clears the body) |
+| knee | -108.5 to +89.0 |
+| ankle | -63.4 to +61.1 |
 
-| neck_pitch | -139.0 to +56.0 |
-| head_pitch | -49.0 to +75.5 |
+| neck_pitch | -138.0 to +56.5 |
+| head_pitch | -55.0 to +76.5 |
 | head_yaw | -145 to +145 (free; SCS0009 travel) |
-| head_roll | -22.0 to +22.0 |
+| head_roll | -20.5 to +20.5 |
+
+Dec 9 CAD, swept 2026-12-09 with the corrected depth measure (ROADMAP 3h).
 
 Neck and head: same sweep over the head design (`cad/head_limits_sweep.json`),
 each joint from HOME with the others at HOME; yaw and roll made symmetric.
@@ -143,18 +145,24 @@ pins two numbers of the leg motor model:
 
 ## 6. IMU
 
-- **Position:** inside the body on the centreline, on top of the two trunk
-  hip-yaw servos, behind the neck servo: trunk frame (-2.8, 0, +34) mm. Picture:
-  `docs/img/imu_positions.png`. Model: `IMU_POS_M` in `cad/build_mjcf.py`.
-- **Orientation:** board flat, chip x forward, y left, z up. If the real mount
-  is tilted or rotated, tell the sim (it trains for small random misalignment,
-  not a fixed offset).
+- **Position:** on the CAD's "IMU Holder" (Dec 9 export), a board-sized
+  18.0 x 25.5 mm plate screwed onto the tops of the two trunk hip-yaw servos,
+  centreline, behind the neck servo. The board lies flat on the plate's top face
+  (trunk z 35.2 mm), held by its four corner screws. Sim IMU site: trunk frame
+  (-4.3, -0.2, +37.25) mm = plate centre, + 1.6 mm GY-521 PCB, + 0.45 mm to the
+  middle of the MPU-6050 (QFN 0.9 mm). **MEASURE:** where the chip sits on your
+  GY-521 (the sim assumes the board's centre) and tell the sim if it is off by
+  more than a few mm. Model: `imu_site` in `cad/build_mjcf.py`.
+- **Orientation:** board flat, chip x forward, y left, z up (the plate is square
+  to the trunk). The chip's axes on the board are the runtime's to map onto
+  these. If the real mount is tilted, tell the sim (it trains for small random
+  misalignment, not a fixed offset).
 - **What the policy reads:** angular velocity (rad/s, body frame) and the
   gravity direction in the body frame (unit vector, about (0, 0, -1) standing
   upright). The robot must compute gravity from the accelerometer + gyro.
 - **Filter:** trust the gyro; give the accelerometer a small weight, and
   ignore it when total acceleration is far from 1 g (impacts, and the IMU is
-  55 mm above the robot's centre of mass, so trunk rocking adds acceleration).
+  51 mm above the robot's centre of mass, so trunk rocking adds acceleration).
   The sim currently gives the policy a perfect gravity vector, so filter error
   on the robot is a sim-to-real gap: keep it small.
 - **Ranges (MPU-6050/6500 family):** gyro +-500 deg/s (GYRO_CONFIG 0x08),
@@ -166,7 +174,7 @@ pins two numbers of the leg motor model:
 | What | Sim assumption | Why it matters |
 |---|---|---|
 | Motor behaviour (both servos) | scaled/estimated models | the largest sim-to-real gap; `docs/bam_bench.md` |
-| Robot weight | 1.329 kg, trunk/leg electronics not modelled; trunk mass x0.95-1.35 | balance and torque |
+| Robot weight | 1.507 kg (Dec 9 CAD + estimated electronics, `BODY_ELEC`/`LUMP_G` in cad/build_mjcf.py); trunk mass x0.95-1.35 | balance and torque |
 | Command delay | 10-30 ms (bus response measured < 20 ms) | timing of every step |
 | Gear backlash | +-1 deg (`-Backlash-` tasks) | foot placement |
 | Sole material | friction 0.4-1.3 | slipping |

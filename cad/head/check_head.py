@@ -29,7 +29,8 @@ PIT, DEEP, AREA, FIT_DEEP, DENS = 0.4, 0.5, 2.0, 0.8, 4.0
 # Head-joint box the head must move through freely (deg). Command curriculum:
 # head_pitch HOME(+20) +-63, head_yaw +-80, head_roll +-17.8.
 HEAD_BOX = {"head_pitch": (-45, 85), "head_yaw": (-90, 90), "head_roll": (-20, 20)}
-LUMP_G = {"scs0009": 13.2, "horn": 1.0, "pi": 11.0, "camera": 3.0, "speaker": 5.0, "wiring": 8.0}
+import build_mjcf as _bm  # noqa: E402  masses of bought parts: one table, in the generator
+LUMP_G = {"scs0009": _bm.SCS0009_G, **_bm.LUMP_G}
 # parts built to bolt or glue onto the shell (they meet its walls by design)
 ATTACHED = ("roll_bulkhead", "jaw_servo_cradle")
 # a servo and the part that holds it (voxel fill closes the mount's opening)
@@ -72,7 +73,8 @@ def load():
         t = trimesh.load(D / f"{n}.stl")
         P, _ = trimesh.sample.sample_surface(t, int(t.area * DENS) + 1, seed=int(rng.integers(1 << 30)))
         vg = t.voxelized(PIT).fill()
-        dist = ndimage.distance_transform_edt(vg.matrix).astype(np.float32) * PIT
+        # padded: scipy's EDT does not count outside the (bbox-cropped) array as empty
+        dist = ndimage.distance_transform_edt(np.pad(vg.matrix, 1))[1:-1, 1:-1, 1:-1].astype(np.float32) * PIT
         parts[n] = dict(body=v["body"], kind=v["kind"], tm=t, P=P, area_pt=t.area / len(P), grid=(vg, dist))
     return parts
 

@@ -232,10 +232,11 @@ RETARGET_BLOCKERS = (
     "command delay: training randomises 2-6 physics steps (10-30 ms, "
     "motors.DELAY_*_LAG); the bus response was measured within 20 ms, the "
     "end-to-end delay (policy output to servo moving) on the robot is not",
-    "robot mass: the model is 1329 g, with the head's electronics estimated and "
-    "none in the trunk or legs (trunk mass randomised x0.95-1.35); weigh the robot",
-    "the head (cad/head) is a design, not yet printed: its mass (181 g above "
-    "head_pitch) is estimated and its moment, 5.3 g.m, is over the 4.9 g.m "
+    "robot mass: the model is 1507 g, with the body and head electronics "
+    "estimated (cad/build_mjcf.py BODY_ELEC, LUMP_G) and placed by assumption "
+    "(trunk mass randomised x0.95-1.35); weigh the robot",
+    "the head (cad/head) is a design, not yet printed: its mass (189 g above "
+    "head_pitch) is estimated and its moment, 5.6 g.m, is over the 4.9 g.m "
     "SCS0009 budget (head_spec.md); weigh it, and the head-pitch servo's "
     "temperature on long forward tilts",
     "joint zero is the CAD assembly pose and HOME is solved from the CAD: the "
@@ -243,7 +244,7 @@ RETARGET_BLOCKERS = (
     "match docs/robot_settings.md",
     "STAND_Z / SIT_Z / ROLLER_STAND_Z of the stand-up, sit-stand, roulade, "
     "ball-kick and roller tasks come from the pre-CAD model; only the walking "
-    "tasks use the CAD HOME (trunk z 0.1498). Re-derive before using them",
+    "tasks use the CAD HOME (trunk z 0.1489). Re-derive before using them",
 )
 
 

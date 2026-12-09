@@ -614,6 +614,13 @@ def make_microduck_velstand_env_cfg(play: bool = False, rough: bool = False) -> 
     # Walk layer: the PROVEN velocity recipe, verbatim.
     cfg = make_microduck_velocity_env_cfg(play=play, rough=rough)
 
+    # Fallen and sitting states are the point of VelStand (get up, sit, rise),
+    # and the battery touches the floor in them, so the walking-only battery
+    # termination does not apply here. Fall/sit farming is handled by VelStand's
+    # own gates (see the run-2/run-6 notes above).
+    cfg.terminations.pop("battery_ground", None)
+    cfg.scene.sensors = tuple(s for s in cfg.scene.sensors if s.name != "battery_ground_contact")
+
     # In play mode the curriculum doesn't run, so the fall-termination disable
     # below never fires — just delete the termination outright.
     if play:

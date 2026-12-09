@@ -4,7 +4,7 @@ Each joint is turned, from the standing pose (HOME), in 0.5-2 deg steps. At each
 angle, points sampled on every part that moves are tested for depth inside every
 part that does not (solid voxel grid + distance transform of the real STL solids,
 not the convex hulls MuJoCo collides). A joint stops when more than AREA mm2 of
-surface is deeper than DEEP mm inside another part. Bolted horn interfaces (within
+surface is deeper than DEEP (0.5) mm inside another part. Bolted horn interfaces (within
 R_HORN of the joint axis on the two bodies the joint connects) are excluded.
 
     python -I cad/sweep_joint_limits.py <asm_dir> <battery_dir> cad         src/mjlab_microduck/robot/microduck/robot_walk.xml <joint,joint,...> cad/joint_limits_sweep.json
@@ -18,14 +18,20 @@ from pathlib import Path
 from scipy import ndimage
 sys.path.insert(0, sys.argv[3]); import build_mjcf as bm
 ASM, BAT, XML = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[4]
-PIT=0.5; DEEP=1.0; AREA=2.0; R_HORN=12.0; DENS=4.0   # mm, mm, mm2, mm, pts/mm2
+PIT=0.5; DEEP=0.5; AREA=2.0; R_HORN=12.0; DENS=4.0   # mm, mm, mm2, mm, pts/mm2
+# DEEP 0.5 (was 1.0 until 2026-12-09, with an unpadded distance transform, below):
+# a printed wall is 1.5-2.5 mm thick, so no point can be more than ~1 mm inside it,
+# and at 1.0 two crossing walls were invisible (Hip_Left through Body_Base_Plate at
+# 28.5 deg of hip roll: 0 mm2 at DEEP 1.0, 55 mm2 at 0.5). 0.5 is one voxel: a
+# point within ~0.25 mm of a surface never counts, so near-contacts (the hip-yaw
+# bracket runs 0.16 mm under the base plate) do not either.
 m=mujoco.MjModel.from_xml_path(XML); d=mujoco.MjData(m)
 get,_=bm.load_parts(ASM,BAT)
 owner={}
 for n in bm.TRUNK['printed']+bm.TRUNK['servos']+[bm.TRUNK['battery']]: owner[n]='trunk_base'
 owner[bm.NECK_SERVO]=bm.NECK_BODY
 for n,v in bm.head_design()['parts'].items():
-    if v['kind'] not in ('pi','camera','speaker','wiring'): owner[n]=v['body']   # bought parts: no shape of record
+    if v['kind']=='horn' or v['kind'] not in bm.LUMP_G: owner[n]=v['body']   # bought parts (lumped masses): no shape of record
 for side,Sd in (('left','Left'),('right','Right')):
     for lb,rb,j,pr,sv in bm.LEG:
         for p in pr+sv: owner[p%Sd]= lb if side=='left' else rb
@@ -39,7 +45,11 @@ for name,body in owner.items():
     P=(1-r1)[:,None]*Tr[:,0]+(r1*(1-r2))[:,None]*Tr[:,1]+(r1*r2)[:,None]*Tr[:,2]
     grid=None
     if tm.is_watertight and tm.is_winding_consistent:
-        vg=tm.voxelized(PIT).fill(); D=ndimage.distance_transform_edt(vg.matrix).astype(np.float32)*PIT
+        # Pad with empty voxels before the distance transform: the voxel grid is cropped
+        # to the part's bbox, and scipy's EDT does not treat outside the array as empty,
+        # so unpadded, a 2 mm plate read up to 7.5 mm deep at its faces (Hip_MotorPlate,
+        # Body_Base_Plate) and 0.2 mm near-contacts showed as collisions (2026-12-09).
+        vg=tm.voxelized(PIT).fill(); D=ndimage.distance_transform_edt(np.pad(vg.matrix,1))[1:-1,1:-1,1:-1].astype(np.float32)*PIT
         grid=(vg,D)
     parts.append(dict(name=name,body=m.body(body).id,P=P,area_pt=a.sum()/n,grid=grid)); print('  part',name,len(P),'pts', 'depth map' if grid else 'surface only', flush=True)
 print(len(parts),'parts;', sum(p['grid'] is not None for p in parts),'with depth maps (watertight)', flush=True)
@@ -48,7 +58,7 @@ def fk(q):
     for k,v in q.items(): d.qpos[m.jnt_qposadr[m.joint(k).id]]=v
     mujoco.mj_kinematics(m,d); return d.xpos.copy()*1000, d.xmat.reshape(-1,3,3).copy()
 X0,R0=fk({})
-HP=0.3521   # HOME hip pitch (microduck_constants.HOME_HIP_PITCH)
+HP=0.3467   # HOME hip pitch (microduck_constants.HOME_HIP_PITCH)
 HN=0.3491  # HOME neck_pitch / head_pitch (microduck_constants.HOME_FRAME)
 HOME={'left_hip_pitch':HP,'right_hip_pitch':-HP,'left_ankle':-HP,'right_ankle':HP,'neck_pitch':HN,'head_pitch':HN}
 def anc(b):

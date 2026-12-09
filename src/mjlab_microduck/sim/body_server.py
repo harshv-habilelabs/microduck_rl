@@ -67,7 +67,7 @@ TIMESTEP = 0.005
 
 # Where `scripts/infer_policy.py` puts a duck before it starts: trunk this high, upright, every joint
 # at the home pose. Not a keyframe — the keyframes are poses and this is a *placement*.
-HOME_TRUNK_Z = 0.1433
+HOME_TRUNK_Z = 0.1489  # = microduck_constants.HOME_TRUNK_Z (the CAD HOME, 2026-12-09)
 
 # `duck_ipc_proto::JOINT_NAMES`, which is protocol: every positional array on the wire is indexed by
 # it. Duplicated here rather than shared, because the two repositories cannot share a constant — and

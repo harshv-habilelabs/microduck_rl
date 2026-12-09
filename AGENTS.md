@@ -17,8 +17,8 @@ policy that worked in the viewer and failed on hardware.
 > IMU and head sites; joint ranges from `cad/joint_limits_sweep.json` (legs) and
 > `cad/head_limits_sweep.json` (neck/head), made by `cad/sweep_joint_limits.py`.
 > Never hand-edit the six robot_{walk,groundcontact,allcollisions}{,_backlash}.xml:
-> change the generator and re-run it. Model: 1329 g, joint zero = CAD assembly
-> pose, HOME solved from the CAD (trunk z 0.1498). The neck servo's case is the
+> change the generator and re-run it. Model: 1507 g (Dec 9 CAD export + estimated electronics), joint zero = CAD assembly
+> pose, HOME solved from the CAD (trunk z 0.1489). The neck servo's case is the
 > neck link. The head is designed, not yet built. The motor models are scaled, not
 > bench-fitted, so **do not deploy** (`servo_specs.RETARGET_BLOCKERS`).
 > Read `docs/ROADMAP.md` (plan), `docs/robot_settings.md` (what the robot must

@@ -257,18 +257,18 @@ BALL_RADIUS = 0.035
 DEFAULT_POSE = np.array([
     0.0,      # left_hip_yaw
     0.0,      # left_hip_roll
-    0.3521,   # left_hip_pitch
+    0.3467,   # left_hip_pitch
     0.0,      # left_knee
-    -0.3521,  # left_ankle
+    -0.3467,  # left_ankle
     0.3491,   # neck_pitch
     0.3491,   # head_pitch
     0.0,      # head_yaw
     0.0,      # head_roll
     0.0,      # right_hip_yaw
     0.0,      # right_hip_roll
-    -0.3521,  # right_hip_pitch
+    -0.3467,  # right_hip_pitch
     0.0,      # right_knee
-    0.3521,   # right_ankle
+    0.3467,   # right_ankle
 ], dtype=np.float32)
 
 
@@ -1528,7 +1528,7 @@ def main():
     qpos_adr = model.jnt_qposadr[freejoint_id]
     data.qpos[qpos_adr + 0] = 0.0
     data.qpos[qpos_adr + 1] = 0.0
-    data.qpos[qpos_adr + 2] = 0.1601 if args.roller else 0.1498  # ROLLER_STAND_Z / HOME_TRUNK_Z
+    data.qpos[qpos_adr + 2] = 0.1601 if args.roller else 0.1489  # ROLLER_STAND_Z / HOME_TRUNK_Z
     data.qpos[qpos_adr + 3:qpos_adr + 7] = [1, 0, 0, 0]
     for i, qpos_idx in enumerate(policy.joint_qpos_indices):
         data.qpos[qpos_idx] = policy.default_pose[i]
