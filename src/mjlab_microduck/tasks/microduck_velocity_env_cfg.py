@@ -99,11 +99,15 @@ LEG_BODY_NAMES = (
     "yaw2roll", "hip_l", "upper_leg_left", "leg", "ankle_left",
     "bearing_roll", "hip_l_2", "upper_leg_right", "leg_2", "ankle_right", "neck",
 )
-KP_RANDOMIZATION_RANGE = (0.75, 1.25)  # ±25%: gain chosen from LeRobot/datasheets, not measured
+KP_RANDOMIZATION_RANGE = (0.85, 1.15)  # ±15% (was ±25% in run 2): gain chosen from LeRobot/datasheets, not measured. Widen again once a gait exists or the servos are bench-fitted
 KD_RANDOMIZATION_RANGE = (0.9, 1.1)  # ±10% (can increase to 0.8-1.2)
-JOINT_FRICTION_RANDOMIZATION_RANGE = (0.6, 1.5)  # ST3215-HS = STS3215 fit scaled by gear ratio, not fitted
+JOINT_FRICTION_RANDOMIZATION_RANGE = (0.8, 1.25)  # was 0.6-1.5 in run 2. ST3215-HS = STS3215 fit scaled by gear ratio, not fitted
 JOINT_DAMPING_RANDOMIZATION_RANGE = (0.9, 1.1)
-ARMATURE_RANDOMIZATION_RANGE = (0.7, 1.4)  # reflected rotor inertia; scaled by gear ratio^2, not measured
+ARMATURE_RANDOMIZATION_RANGE = (0.85, 1.2)  # was 0.7-1.4 in run 2. Reflected rotor inertia; scaled by gear ratio^2, not measured
+# Run 3 note on the three ranges above: a scripted in-place gait that steps 30 mm
+# never fell across 24 random draws of the run 2 ranges, but fell 9/10 with all
+# three at their worst corner (kp x0.75, armature x1.4, friction x1.5). Narrowed
+# so the first gait is learnable; widen once the servos are bench-fitted.
 VELOCITY_PUSH_INTERVAL_S = (3.0, 6.0)  # Apply pushes every 3-6 seconds
 VELOCITY_PUSH_RANGE = (-0.3, 0.3)  # Velocity change range in m/s. Was ±0.5 — an
 # ADDITIVE kick larger than max walk speed (0.4) every 3-6 s trains a permanently
@@ -385,12 +389,15 @@ def make_microduck_velocity_env_cfg(
 
     # Velocity tracking rewards
     cfg.rewards["track_linear_velocity"].weight = 2.0
-    cfg.rewards["track_linear_velocity"].params["std"] = math.sqrt(0.1)
+    # std 0.25 (was sqrt(0.1) = 0.316, upstream). With 0.316, standing still under a
+    # 0.15 m/s command still earned 80% of this reward (exp(-0.15^2/0.1)); with 0.25
+    # it earns 70%, and 24% (was 41%) under 0.3 m/s.
+    cfg.rewards["track_linear_velocity"].params["std"] = 0.25
     cfg.rewards["track_angular_velocity"].weight = 2.0
     cfg.rewards["track_angular_velocity"].params["std"] = math.sqrt(0.5)
 
     # Action smoothness: stage-0 value; the action_rate_weight curriculum below
-    # ramps it -0.1 → -1.0 by iter 1500.
+    # ramps it -0.1 → -1.0 between iters 1500 and 3500.
     cfg.rewards["action_rate_l2"].weight = -0.1
 
     cfg.rewards["foot_clearance"].params["command_threshold"] = 0.01
@@ -419,7 +426,7 @@ def make_microduck_velocity_env_cfg(
     cfg.events["foot_friction"].params[
         "asset_cfg"
     ].geom_names = foot_frictions_geom_names
-    cfg.events["foot_friction"].params["ranges"] = (0.4, 1.3)  # CAD foot is printed; no pad known (PLA on hard floor ~0.3-0.5). Narrow once sole material is known.
+    cfg.events["foot_friction"].params["ranges"] = (0.6, 1.3)  # was 0.4-1.3 in run 2 (upstream 0.7-1.3). CAD foot is printed; no pad known (PLA on hard floor ~0.3-0.5). Raised for gait discovery: before deploying, either give the feet a rubber sole or widen this back.
     # Terminate environments that have gone numerically unstable (NaN physics).
     # MuJoCo can produce NaN joint positions on extreme contact impulses.
     # Terminating immediately resets to a valid state before NaN propagates
@@ -843,18 +850,20 @@ def make_microduck_velocity_env_cfg(
             cfg.scene.terrain.terrain_generator.num_rows = 5
 
     # action_rate weight ramp: gentle smoothing while the gait bootstraps, then
-    # tighten to -1.0 by iter 1500.
+    # tighten to -1.0 by iter 3500. Run 2 (ramp ending at iter 1500) lost its
+    # exploration between iters 600 and 1000, right on the ramp, before any
+    # stepping existed. Held at -0.1 until iter 1500 so the gait can appear first.
     cfg.curriculum["action_rate_weight"] = CurriculumTermCfg(
         func=microduck_mdp.reward_weight,
         params={
             "reward_name": "action_rate_l2",
             "weight_stages": [
                 {"step": 0, "weight": -0.1},
-                {"step": 500 * NUM_STEPS_PER_ENV, "weight": -0.2},
-                {"step": 750 * NUM_STEPS_PER_ENV, "weight": -0.4},
-                {"step": 1000 * NUM_STEPS_PER_ENV, "weight": -0.6},
-                {"step": 1250 * NUM_STEPS_PER_ENV, "weight": -0.8},
-                {"step": 1500 * NUM_STEPS_PER_ENV, "weight": -1.0},
+                {"step": 1500 * NUM_STEPS_PER_ENV, "weight": -0.2},
+                {"step": 2000 * NUM_STEPS_PER_ENV, "weight": -0.4},
+                {"step": 2500 * NUM_STEPS_PER_ENV, "weight": -0.6},
+                {"step": 3000 * NUM_STEPS_PER_ENV, "weight": -0.8},
+                {"step": 3500 * NUM_STEPS_PER_ENV, "weight": -1.0},
             ],
         },
     )
@@ -985,7 +994,14 @@ MicroduckRlCfg = RslRlOnPolicyRunnerCfg(
         obs_normalization=True,
         distribution_cfg={
             "class_name": "GaussianDistribution",
-            "init_std": 1.0,
+            # 0.2, not the upstream 1.0 (run 3, 2026-12-10). Action scale is 1.0, so this
+            # noise lands directly on the servo targets. The XL330 at kp_fw 200 only
+            # reaches full PWM at 100 deg of error; the ST3215-HS at kp_fw 16 does at 19 deg.
+            # Measured with random target noise on HOME (CPU BAM + delay): 1.0 rad kept
+            # the leg servos at full PWM 74% of the time (upstream duck: 9%); 0.2 gives 12%.
+            # Run 2 started at 1.0, fell in 63% of episodes early on, then collapsed its
+            # noise to 0.09 and learned to stand instead of step.
+            "init_std": 0.2,
             "std_type": "scalar",
         },
     ),
