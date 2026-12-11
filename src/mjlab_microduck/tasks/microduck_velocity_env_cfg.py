@@ -21,6 +21,9 @@ from copy import deepcopy
 
 NUM_STEPS_PER_ENV = 24
 
+# Swing foot height the walking rewards aim for (m). See docs/run4_recipe.md.
+SWING_TARGET_HEIGHT = 0.02
+
 # Fraction of envs commanded to spin on the spot (lin=0, |ang| ∈ [0.4·max, max]).
 TURN_IN_PLACE_FRACTION = 0.15
 
@@ -237,13 +240,17 @@ def make_microduck_velocity_env_cfg(
         r".*ankle.*": 0.1,
     }
 
+    # Walking tolerances re-derived for the Feetech build (run 4, docs/run4_recipe.md).
+    # The stock values (hip_roll 0.05 held the stock duck's 5-deg toe-in) blocked the
+    # sideways weight shift a 124 mm stance needs: a minimal step sways the hips
+    # ~6 deg (14 mm CoM shift at 2.7 Hz, inverted-pendulum estimate) and lifting the
+    # foot 20 mm bends knee and ankle well past 0.4 / 0.25. Standing stds unchanged.
     std_walking = {
-        # Lower body
         r".*hip_yaw.*": 0.3,
-        r".*hip_roll.*": 0.05,  # 0.1→0.06→0.05 — hold the 5°-inward stance, stop the leg splay to vertical
-        r".*hip_pitch.*": 0.4,
-        r".*knee.*": 0.4,
-        r".*ankle.*": 0.25, # was 0.15
+        r".*hip_roll.*": 0.2,   # was 0.05
+        r".*hip_pitch.*": 0.5,  # was 0.4
+        r".*knee.*": 0.6,       # was 0.4
+        r".*ankle.*": 0.4,      # was 0.25
     }
 
     site_names = ["left_foot", "right_foot"]
@@ -330,7 +337,9 @@ def make_microduck_velocity_env_cfg(
         "robot", joint_names=(r"^(?!passive_|.*neck.*|.*head.*).*",)
     )
     cfg.rewards["pose"].params["walking_threshold"] = 0.01
-    cfg.rewards["pose"].weight = 1.0
+    # 0.5 (was 1.0): pose is a motion-blocker while walking; halved so speed tracking
+    # and stepping dominate the walking reward (run 4 audit, variant E).
+    cfg.rewards["pose"].weight = 0.5
 
     # Body-specific reward configurations
     cfg.rewards["upright"].params["asset_cfg"].body_names = ("trunk_base",)
@@ -387,24 +396,56 @@ def make_microduck_velocity_env_cfg(
     # the pressure the gait was tuned with (was -0.02).
     cfg.rewards["angular_momentum"].weight = -0.00166349
 
-    # Velocity tracking rewards
-    cfg.rewards["track_linear_velocity"].weight = 2.0
-    # std 0.25 (was sqrt(0.1) = 0.316, upstream). With 0.316, standing still under a
-    # 0.15 m/s command still earned 80% of this reward (exp(-0.15^2/0.1)); with 0.25
-    # it earns 70%, and 24% (was 41%) under 0.3 m/s.
-    cfg.rewards["track_linear_velocity"].params["std"] = 0.25
+    # Velocity tracking rewards (run 4). Speed tracking is the main walking reward:
+    # weight 4, std 0.15 m/s (Open Duck Mini uses ~0.1). Under a 0.25 m/s command,
+    # standing now keeps 6 % of it (was 37 % at std 0.25, weight 2), so not moving
+    # costs ~3.8/s instead of ~1.3/s.
+    cfg.rewards["track_linear_velocity"].weight = 4.0
+    cfg.rewards["track_linear_velocity"].params["std"] = 0.15
+    # Yaw rate only (mdp.track_yaw_velocity). mjlab's version also put the trunk's
+    # roll/pitch rate in this weight-2 exponent, which taxed every step's weight
+    # shift 1.2-1.9/s on this wide stance; roll/pitch rate stays priced by body_ang_vel.
+    cfg.rewards["track_angular_velocity"].func = microduck_mdp.track_yaw_velocity
     cfg.rewards["track_angular_velocity"].weight = 2.0
     cfg.rewards["track_angular_velocity"].params["std"] = math.sqrt(0.5)
+
+    # Stepping rewards (run 4). Both are gated on a non-zero command.
+    # single_support: 1 if one foot was down and the other >= 10 mm up within the
+    # last 0.2 s (van Marum et al. 2024), with both feet down within 0.5 s.
+    cfg.rewards["single_support"] = RewardTermCfg(
+        func=microduck_mdp.single_support,
+        weight=1.0,
+        params={
+            "sensor_name": feet_ground_cfg.name,
+            "height_sensor_name": foot_height_scan_cfg.name,
+            "command_name": "twist",
+            "min_clear": 0.01,
+        },
+    )
+    # swing_peak: per landing, (peak height / 20 mm)^2 capped at 1. Weight 20 is
+    # ~1.3/s for a 2.5 Hz gait at 18 mm and ~0.2/s for the run-3 5 mm shuffle.
+    cfg.rewards["swing_peak"] = RewardTermCfg(
+        func=microduck_mdp.swing_peak,
+        weight=20.0,
+        params={
+            "sensor_name": feet_ground_cfg.name,
+            "height_sensor_name": foot_height_scan_cfg.name,
+            "command_name": "twist",
+            "target": SWING_TARGET_HEIGHT,
+        },
+    )
 
     # Action smoothness: stage-0 value; the action_rate_weight curriculum below
     # ramps it -0.1 → -1.0 between iters 1500 and 3500.
     cfg.rewards["action_rate_l2"].weight = -0.1
 
     cfg.rewards["foot_clearance"].params["command_threshold"] = 0.01
-    cfg.rewards["foot_clearance"].params["target_height"] = 0.0261  # LENGTH, x1.304; was 0.02  # Increased from 0.01 to penalize dragging
+    # 20 mm (was 26.1, length-scaled from the stock 20 mm): the run-4 audit's
+    # reward-optimal gaits lift 18-23 mm, which is ~17 % of leg length.
+    cfg.rewards["foot_clearance"].params["target_height"] = SWING_TARGET_HEIGHT
 
     cfg.rewards["foot_swing_height"].params["command_threshold"] = 0.01
-    cfg.rewards["foot_swing_height"].params["target_height"] = 0.0261  # LENGTH, x1.304; was 0.02  # Increased from 0.01 to force foot lifting
+    cfg.rewards["foot_swing_height"].params["target_height"] = SWING_TARGET_HEIGHT
 
     # NOTE: no neck-only action-rate term — the shared action_rate_l2 sums over
     # ALL action dims (neck included), and head_pose_tracking below gives the

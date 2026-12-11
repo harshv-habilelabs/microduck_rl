@@ -34,6 +34,21 @@ def test_servo_and_foot_randomization_narrowed():
 
 
 def test_standing_still_pays_less_under_a_walk_command():
-    std = _cfg().rewards["track_linear_velocity"].params["std"]
-    assert std == 0.25
-    assert math.exp(-0.15**2 / std**2) < 0.75
+    r = _cfg().rewards["track_linear_velocity"]
+    assert r.params["std"] == 0.15 and r.weight == 4.0
+    # standing under a 0.25 m/s command keeps < 10 % of the speed reward
+    assert math.exp(-0.25**2 / r.params["std"] ** 2) < 0.1
+
+
+def test_run4_step_rewards_wired():
+    from mjlab_microduck.tasks import mdp
+    c = _cfg()
+    assert c.rewards["track_angular_velocity"].func is mdp.track_yaw_velocity
+    assert c.rewards["single_support"].func is mdp.single_support and c.rewards["single_support"].weight == 1.0
+    assert c.rewards["single_support"].params["min_clear"] == 0.01
+    assert c.rewards["swing_peak"].func is mdp.swing_peak and c.rewards["swing_peak"].weight == 20.0
+    assert c.rewards["swing_peak"].params["target"] == vel.SWING_TARGET_HEIGHT == 0.02
+    assert c.rewards["pose"].weight == 0.5
+    sw = c.rewards["pose"].params["std_walking"]
+    assert sw[r".*hip_roll.*"] == 0.2 and sw[r".*knee.*"] == 0.6
+    assert c.rewards["pose"].params["std_standing"][r".*hip_roll.*"] == 0.05

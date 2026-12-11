@@ -5693,6 +5693,126 @@ def foot_air_time_safe(env: ManagerBasedRlEnv, sensor_name: str) -> torch.Tensor
     return _finite(_velocity_obs.foot_air_time(env, sensor_name))
 
 
+def track_yaw_velocity(
+    env: ManagerBasedRlEnv,
+    std: float,
+    command_name: str,
+    asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
+) -> torch.Tensor:
+    """Yaw-rate tracking only: exp(-(cmd_wz - wz)^2 / std^2).
+
+    mjlab's track_angular_velocity also puts the trunk ROLL and PITCH rates in
+    the same exponent. On the Feetech build the feet are 124 mm apart (the stock
+    duck: 85 mm), so every step needs a weight shift that rolls the trunk at the
+    gait frequency. Inside a weight-2.0 tracking term that rocking cost a
+    stepping gait 1.2-1.9 reward/s against standing (2026-12-11 replay in the
+    training env) -- an unescapable tax on the behaviour we want. Roll/pitch
+    rate is still priced, separately and lightly, by body_ang_vel.
+    """
+    asset: Entity = env.scene[asset_cfg.name]
+    command = env.command_manager.get_command(command_name)
+    err = torch.square(command[:, 2] - asset.data.root_link_ang_vel_b[:, 2])
+    return torch.exp(-err / std**2)
+
+
+class single_support:
+    """1 when the robot has stood on exactly one foot within the last ``window`` s,
+    and the twist command is non-zero; else 0.
+
+    From van Marum et al. 2024 (Digit, no clock input), who found it the most
+    reliable way to stop standing, hopping and shuffling from tying with
+    stepping. Standing (two feet down) and a high-frequency shuffle that never
+    fully unloads a foot both earn 0; any alternating gait earns ~1.
+
+    Two guards added for this robot:
+    - the airborne foot must be at least ``min_clear`` above the ground. Without
+      it the run-3 shuffle (4-7 mm lifts) earned the full reward (2026-12-11 replay).
+    - every foot must have been on the ground within the last ``max_swing`` s, so
+      balancing or hopping on one leg does not pay. Real swings last 0.15-0.35 s.
+    """
+
+    def __init__(self, cfg: RewardTermCfg, env: ManagerBasedRlEnv):
+        self._since = torch.full((env.num_envs,), 1e3, device=env.device)
+        self._down = None  # (N, F) time since each foot last touched, lazily sized
+        self._dt = env.step_dt
+
+    def __call__(
+        self,
+        env: ManagerBasedRlEnv,
+        sensor_name: str,
+        height_sensor_name: str,
+        command_name: str,
+        window: float = 0.2,
+        min_clear: float = 0.01,
+        max_swing: float = 0.5,
+        command_threshold: float = 0.01,
+    ) -> torch.Tensor:
+        contact = env.scene[sensor_name].data.found > 0
+        height = env.scene[height_sensor_name].data.heights
+        if self._down is None:
+            self._down = torch.zeros(contact.shape, device=contact.device)
+        self._down = torch.where(contact, torch.zeros_like(self._down), self._down + self._dt)
+        single = (contact.sum(dim=1) == 1) & ((~contact) & (height >= min_clear)).any(dim=1)
+        self._since = torch.where(single, torch.zeros_like(self._since), self._since + self._dt)
+        cmd = env.command_manager.get_command(command_name)
+        active = (torch.norm(cmd[:, :2], dim=1) + cmd[:, 2].abs()) > command_threshold
+        alternating = (self._down < max_swing).all(dim=1)
+        return ((self._since < window) & alternating & active).float()
+
+    def reset(self, env_ids: torch.Tensor | slice | None = None) -> None:
+        if env_ids is None:
+            env_ids = slice(None)
+        self._since[env_ids] = 1e3
+        if self._down is not None:
+            self._down[env_ids] = 0.0
+
+
+class swing_peak:
+    """Positive reward per foot landing: min(peak swing height / target, 1)^2.
+
+    Pays lift directly. The stock foot_swing_height / foot_clearance terms fire
+    only on landing steps (or scale with foot speed), so at their weights they
+    cost a 5 mm shuffle ~0.03 reward/s -- lift was effectively unpaid in runs 1-3.
+    Convex on purpose: a 5 mm shuffle earns ~6 % of a 20 mm step per landing, so
+    many tiny landings cannot out-earn real steps. Event reward: the per-second
+    value is weight * landings_per_s * score / 50 at 50 Hz, hence weights ~20.
+    Positive rather than a penalty, so early foot chatter is never taxed into
+    standing still.
+    """
+
+    def __init__(self, cfg: RewardTermCfg, env: ManagerBasedRlEnv):
+        self._peak = None
+
+    def __call__(
+        self,
+        env: ManagerBasedRlEnv,
+        sensor_name: str,
+        height_sensor_name: str,
+        command_name: str,
+        target: float = 0.02,
+        command_threshold: float = 0.01,
+    ) -> torch.Tensor:
+        sensor = env.scene[sensor_name]
+        height = env.scene[height_sensor_name].data.heights
+        air = sensor.data.found == 0
+        if self._peak is None:
+            self._peak = torch.zeros_like(height)
+        self._peak = torch.where(air, torch.maximum(self._peak, height), self._peak)
+        first = sensor.compute_first_contact(dt=env.step_dt)
+        score = torch.clamp(self._peak / target, 0.0, 1.0).square()
+        reward = (score * first.float()).sum(dim=1)
+        self._peak = torch.where(air, self._peak, torch.zeros_like(self._peak))
+        cmd = env.command_manager.get_command(command_name)
+        active = (torch.norm(cmd[:, :2], dim=1) + cmd[:, 2].abs()) > command_threshold
+        return reward * active.float()
+
+    def reset(self, env_ids: torch.Tensor | slice | None = None) -> None:
+        if self._peak is not None:
+            if env_ids is None:
+                env_ids = slice(None)
+            self._peak[env_ids] = 0.0
+
+
 def head_pose_bias_penalty(
     env: ManagerBasedRlEnv,
     command_name: str = "head_pose",
