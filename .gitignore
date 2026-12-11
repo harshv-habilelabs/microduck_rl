@@ -28,6 +28,7 @@ artifacts/
 src/mjlab_microduck/robot/microduck.bak/*
 src/mjlab_microduck/robot/microduck_test/*
 data/
+!src/mjlab_microduck/phase_walk/data/
 *.pt
 
 claude_experiments/
