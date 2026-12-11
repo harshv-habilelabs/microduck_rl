@@ -1,0 +1,189 @@
+"""Bake the phase-walk reference table (src/mjlab_microduck/phase_walk/data/phase_walk_reference.json).
+
+The table is a function of gait phase only: leg targets (`action`), leg joint
+angles (`joint_pos`) and per-foot stance, for several forward speeds. Rows =
+stride scales of ONE scripted gait (data/gait_params_walk_E.json): stride 0 =
+stepping in place, stride 1 = the full walk (~0.22 m/s).
+
+Measured 2026-12-11: that gait replayed WITHOUT its balance feedback (pure
+function of phase) falls within ~1.2 s in the deployment sim at stride 0, 0.25,
+0.75 and 1.0, where the feedback version walks 10 s with 0 falls in 5 seeds. So
+the table is baked from the FEEDBACK gait's measured trajectory:
+
+  1. Each row is replayed from HOME in the CPU deployment sim
+     (scripts/phase_walk_rehearsal.py: Feetech BAM + command delay) with the
+     gait's roll/pitch feedback on and the phase clock of reference.py.
+  2. Per phase bin, averaged over cycles and seeds: the leg targets sent
+     (-> action), the joint angles reached (-> joint_pos, what the imitation
+     reward compares with) and foot contact (-> stance).
+  3. All three are mirror-symmetrised (left/right exact mirrors half a cycle
+     apart) and written. The row's speed key is the measured forward speed.
+
+The baked `action` replayed open-loop is NOT a stable walk (it is the feedback
+gait's average); the policy has to supply the balance. `--video` shows both.
+
+    uv run scripts/bake_phase_reference.py
+    uv run scripts/bake_phase_reference.py --video sim_videos/reference_gait.mp4
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import phase_walk_rehearsal as rh  # noqa: E402
+
+from mjlab_microduck.phase_walk import reference as ref  # noqa: E402
+from mjlab_microduck.phase_walk.scripted_gait import ScriptedGait, load_params, without_feedback  # noqa: E402
+
+K = 70  # phase bins. The clock visits phases j/35 (17.5 ticks per cycle), so runs start at
+# phase0 = 0 and 1/70 to fill every bin; even, so half a cycle is exactly K/2 bins.
+STRIDE_SCALES = (0.0, 0.25, 0.5, 0.75, 1.0)
+SEEDS = (0, 1, 2, 3, 4, 5)
+LEGS = list(ref.LEG_IDS)
+
+
+def scaled(params: dict, stride: float) -> dict:
+    p = dict(params)
+    p["S"] = params["S"] * stride
+    p["yaw"] = params["yaw"] * stride
+    return p
+
+
+def feedback_controller(gait: ScriptedGait, p: dict, phase0: float = 0.0):
+    """The scripted gait with its roll/pitch feedback, on the reference phase clock.
+    Head joints stay at HOME (the gait's neck offset is not needed; measured)."""
+
+    def f(k, sim):
+        d = sim.data
+        R = d.xmat[sim.trunk].reshape(3, 3)
+        roll = np.arctan2(R[2, 1], R[2, 2])
+        pitch = -np.arcsin(np.clip(R[2, 0], -1, 1))
+        w = d.qvel[3:6]
+        tgt, _ = gait.targets(p, k / 50, (roll, pitch, w[0], w[1]), phase=float(ref.phase_at(k, phase0)))
+        tgt[5:9] = rh.HOME[5:9]
+        return tgt
+
+    return f
+
+
+def open_loop_action(gait: ScriptedGait, params: dict, stride: float) -> np.ndarray:
+    """[K, 10] targets of the gait with feedback gains zeroed (used only to measure
+    that the pure open-loop version falls)."""
+    p = without_feedback(scaled(params, stride))
+    return np.stack([gait.targets(p, 0.0, phase=k / K, ramp=1.0)[0][LEGS] - gait.home[LEGS] for k in range(K)])
+
+
+def symmetrise(x: np.ndarray, sign: float) -> np.ndarray:
+    """Average a [K, 2n] (left n, right n) phase table with its mirror image."""
+    n = x.shape[1] // 2
+    mirrored = sign * np.roll(np.concatenate([x[:, n:], x[:, :n]], axis=1), K // 2, axis=0)
+    return 0.5 * (x + mirrored)
+
+
+def table_from(actions, speeds=None, joint_pos=None, stance=None) -> ref.PhaseReference:
+    n = len(actions)
+    return ref.PhaseReference(dict(
+        gait_period_s=ref.GAIT_PERIOD_S, speeds=list(speeds or range(n)),
+        action=[np.asarray(a).tolist() for a in actions],
+        joint_pos=[np.asarray(a).tolist() for a in (joint_pos or actions)],
+        stance=[np.asarray(a).tolist() for a in (stance or [np.ones((K, 2))] * n)]))
+
+
+def measure(sim: rh.Rehearsal, make_controller, T=10.0, seeds=SEEDS):
+    """Run a controller; return (stats per seed, action [K,10], joint_pos [K,10], stance [K,2])
+    binned by phase over the runs that did not fall."""
+    stats, asum, qsum, csum, na, nq = [], np.zeros((K, 10)), np.zeros((K, 10)), np.zeros((K, 2)), np.zeros(K), np.zeros(K)
+    for s in seeds:
+        phase0 = (s % 2) / K
+        out, rec = sim.run(make_controller(phase0), T=T, seed=s)
+        stats.append(out)
+        if out["fell"] is not None:
+            continue
+        for k in range(100, int(T * 50)):
+            b = int(round(float(ref.phase_at(k, phase0)) * K)) % K  # target sent at tick k
+            asum[b] += rec["targets"][k][LEGS] - rh.HOME[LEGS]
+            na[b] += 1
+            b = int(round(float(ref.phase_at(k + 1, phase0)) * K)) % K  # state after tick k's physics = tick k+1
+            qsum[b] += rec["joints"][k][LEGS] - rh.HOME[LEGS]
+            csum[b] += rec["contact"][k]
+            nq[b] += 1
+    if na.min() == 0 or nq.min() == 0:  # every run fell (or a bin was never visited)
+        return stats, None, None, None
+    na, nq = na[:, None], nq[:, None]
+    return stats, asum / na, qsum / nq, csum / nq
+
+
+def line(name, stats):
+    r = stats[0]
+    return (f"{name:34s} speed {np.mean([x['v'][0] for x in stats]):6.3f} m/s  falls {sum(x['fell'] is not None for x in stats)}/{len(stats)}"
+            f"  lift L/R {r['lift_mm']} mm  swing {r['swing_s']} s  steps/s {r['steps_per_s']}  duty {r['duty']}  tilt {r['tilt_deg']} deg")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--params", default="walk_E")
+    ap.add_argument("--video")
+    ap.add_argument("--dry-run", action="store_true", help="measure only, do not write the table")
+    args = ap.parse_args()
+
+    params = load_params(args.params)
+    gait = ScriptedGait.from_model(rh.HOME)
+    sim = rh.Rehearsal()
+    rows = []
+    for s in STRIDE_SCALES:
+        ol = measure(sim, lambda ph0, t=table_from([open_loop_action(gait, params, s)] * 2): rh.reference_controller(t, (1.0, 0, 0), ph0))[0]
+        print(line(f"stride x{s:.2f} no feedback (open loop)", ol), flush=True)
+        stats, act, q, st = measure(sim, lambda ph0: feedback_controller(gait, scaled(params, s), ph0))
+        print(line(f"stride x{s:.2f} with feedback", stats), flush=True)
+        vx = float(np.mean([r["v"][0] for r in stats if r["fell"] is None]))
+        falls = sum(r["fell"] is not None for r in stats)
+        assert falls <= 1 and act is not None, "reference source gait falls"  # fallen runs are left out of the average
+        rows.append(dict(stride=s, vx=vx, falls=falls, action=symmetrise(act, -1.0), joint_pos=symmetrise(q, -1.0),
+                         stance=(symmetrise(st, 1.0) >= 0.5).astype(float), stats=stats, open_loop_falls=sum(r["fell"] is not None for r in ol)))
+        bk = measure(sim, lambda ph0, t=table_from([rows[-1]["action"]] * 2): rh.reference_controller(t, (1.0, 0, 0), ph0))[0]
+        rows[-1]["baked_open_loop"] = bk
+        print(line(f"stride x{s:.2f} baked table, open loop", bk), flush=True)
+
+    speeds = [r["vx"] for r in rows]
+    speeds[0] = 0.0  # the in-place row is the reference for (near-)zero forward commands
+    assert all(b - a > 0.02 for a, b in zip(speeds, speeds[1:])), f"rows not ordered by speed: {speeds}"
+    table = dict(
+        provenance=f"scripts/bake_phase_reference.py, scripted gait data/gait_params_{args.params}.json WITH its balance "
+                   "feedback, replayed in the CPU deployment sim (Feetech BAM + command delay); phase-binned mean of targets / joints / contact",
+        gait_period_s=ref.GAIT_PERIOD_S,
+        num_bins=K,
+        leg_joint_order=["left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_ankle",
+                         "right_hip_yaw", "right_hip_roll", "right_hip_pitch", "right_knee", "right_ankle"],
+        stride_scales=list(STRIDE_SCALES),
+        speeds=speeds,
+        measured=[dict(stride=r["stride"], vx=round(r["vx"], 4), falls=r["falls"], lift_mm=r["stats"][0]["lift_mm"],
+                       swing_s=r["stats"][0]["swing_s"], steps_per_s=r["stats"][0]["steps_per_s"],
+                       open_loop_falls_of_6=r["open_loop_falls"],
+                       baked_action_open_loop_falls_of_6=sum(x["fell"] is not None for x in r["baked_open_loop"])) for r in rows],
+        action=[np.round(r["action"], 5).tolist() for r in rows],
+        joint_pos=[np.round(r["joint_pos"], 5).tolist() for r in rows],
+        stance=[r["stance"].tolist() for r in rows],
+    )
+    if not args.dry_run:
+        ref.REFERENCE_PATH.write_text(json.dumps(table))
+        ref.load_reference.cache_clear()
+        print("wrote", ref.REFERENCE_PATH)
+        if args.video:
+            frames = []
+            for label, stride in (("reference gait (scripted, with balance feedback): stepping in place", 0.0),
+                                  (f"reference gait (scripted, with balance feedback): forward, measured {speeds[-1]:.2f} m/s", 1.0)):
+                out, rec = sim.run(feedback_controller(gait, scaled(params, stride)), T=5.0, video=True, label=label)
+                print(label, out)
+                frames += rec["frames"]
+            rh.save_video(args.video, frames)
+            print("video", args.video)
+
+
+if __name__ == "__main__":
+    main()

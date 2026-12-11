@@ -46,7 +46,7 @@ def test_run4_step_rewards_wired():
     assert c.rewards["track_angular_velocity"].func is mdp.track_yaw_velocity
     assert c.rewards["single_support"].func is mdp.single_support and c.rewards["single_support"].weight == 1.0
     assert c.rewards["single_support"].params["min_clear"] == 0.01
-    assert c.rewards["swing_peak"].func is mdp.swing_peak and c.rewards["swing_peak"].weight == 20.0
+    assert c.rewards["swing_peak"].func is mdp.swing_peak and c.rewards["swing_peak"].weight == 100.0
     assert c.rewards["swing_peak"].params["target"] == vel.SWING_TARGET_HEIGHT == 0.02
     assert c.rewards["pose"].weight == 0.5
     sw = c.rewards["pose"].params["std_walking"]

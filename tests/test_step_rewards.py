@@ -1,4 +1,4 @@
-"""Unit tests for the two run-4 walking rewards (mdp.track_yaw_velocity, mdp.single_support)."""
+"""Unit tests for the run-4/5 walking rewards (mdp.track_yaw_velocity, mdp.single_support, mdp.swing_peak)."""
 
 from types import SimpleNamespace
 
@@ -6,21 +6,73 @@ import torch
 
 from mjlab_microduck.tasks import mdp
 
+DT = 0.02
 
-def _env(cmd, ang_vel_b=None, found=None, heights=None):
+
+def _env(cmd, ang_vel_b=None):
     cmd = torch.tensor(cmd, dtype=torch.float32)
     scene = {}
     if ang_vel_b is not None:
         scene["robot"] = SimpleNamespace(data=SimpleNamespace(root_link_ang_vel_b=torch.tensor(ang_vel_b, dtype=torch.float32)))
-    if found is not None:
-        scene["feet"] = SimpleNamespace(data=SimpleNamespace(found=torch.tensor(found)))
-        h = heights if heights is not None else [[0.0 if f else 0.02 for f in row] for row in found]
-        scene["h"] = SimpleNamespace(data=SimpleNamespace(heights=torch.tensor(h, dtype=torch.float32)))
     return SimpleNamespace(
         scene=scene,
         command_manager=SimpleNamespace(get_command=lambda name: cmd),
-        num_envs=cmd.shape[0], device="cpu", step_dt=0.02,
+        num_envs=cmd.shape[0], device="cpu", step_dt=DT,
     )
+
+
+class _Feet:
+    """Contact sensor stand-in with mjlab's air-time bookkeeping (last_air_time set on touchdown)."""
+
+    def __init__(self, n):
+        z = torch.zeros(n, 2)
+        self.data = SimpleNamespace(found=torch.ones(n, 2, dtype=torch.int64), current_air_time=z.clone(), last_air_time=z.clone())
+        self._first = torch.zeros(n, 2, dtype=torch.bool)
+
+    def set(self, found):
+        found = torch.tensor(found)
+        contact = found > 0
+        self._first = contact & (self.data.current_air_time > 0)
+        self.data.last_air_time = torch.where(self._first, self.data.current_air_time, self.data.last_air_time)
+        self.data.current_air_time = torch.where(contact, torch.zeros_like(self.data.current_air_time), self.data.current_air_time + DT)
+        self.data.found = found
+
+    def compute_first_contact(self, dt):
+        return self._first
+
+
+def _rollout(term_cls, frames, cmd=(0.2, 0, 0), **kw):
+    """frames: list of (found [L, R], heights_m [L, R]) for one env. Returns the per-step rewards."""
+    env = _env([list(cmd)])
+    env.scene["feet"] = _Feet(1)
+    env.scene["h"] = SimpleNamespace(data=SimpleNamespace(heights=torch.zeros(1, 2)))
+    term = term_cls(None, env)
+    out = []
+    for found, h in frames:
+        env.scene["feet"].set([found]); env.scene["h"].data.heights = torch.tensor([h], dtype=torch.float32)
+        out.append(term(env, sensor_name="feet", height_sensor_name="h", command_name="twist", **kw).item())
+    return out, term, env
+
+
+def _walk(seconds=3.0, swing=0.2, stance=0.05, lift=0.02):
+    """Alternating gait: left swings, short double support, right swings, ..."""
+    frames, n_sw, n_ds = [], round(swing / DT), round(stance / DT)
+    while len(frames) * DT < seconds:
+        for foot in (0, 1):
+            for k in range(n_sw):
+                h = lift * (1 - abs(2 * (k + 0.5) / n_sw - 1))  # triangle up to `lift`
+                found = [1, 1]; found[foot] = 0; hs = [0.0, 0.0]; hs[foot] = h
+                frames.append((found, hs))
+            frames += [([1, 1], [0.0, 0.0])] * n_ds
+    return frames
+
+
+def _tap(seconds=3.0, lift=0.02):
+    """Run 4's exploit: right foot planted, left foot flicked up for 40 ms at ~9 Hz."""
+    frames = []
+    while len(frames) * DT < seconds:
+        frames += [([0, 1], [lift, 0.0])] * 2 + [([1, 1], [0.0, 0.0])] * 3
+    return frames
 
 
 def test_yaw_tracking_ignores_roll_and_pitch_rate():
@@ -33,63 +85,51 @@ def test_yaw_tracking_ignores_roll_and_pitch_rate():
     assert off.item() < 0.65
 
 
-def test_single_support_pays_steps_not_standing_or_idle():
-    # env 0 steps (one foot down), env 1 stands (both down), env 2 is stepping but commanded zero
-    env = _env([[0.2, 0, 0], [0.2, 0, 0], [0.0, 0, 0]], found=[[1, 0], [1, 1], [0, 1]])
-    term = mdp.single_support(None, env)
-    r = term(env, sensor_name="feet", height_sensor_name="h", command_name="twist")
-    assert r.tolist() == [1.0, 0.0, 0.0]
+def test_single_support_pays_a_walk_after_both_feet_step():
+    r, _, _ = _rollout(mdp.single_support, _walk())
+    assert r[0] == 0.0                    # no real step yet
+    assert sum(r[-50:]) / 50 > 0.95       # steady walking pays ~1 every step
 
 
-def test_single_support_does_not_pay_standing_on_one_leg():
-    env = _env([[0.2, 0, 0]], found=[[1, 0]])
-    term = mdp.single_support(None, env)
-    vals = [term(env, sensor_name="feet", height_sensor_name="h", command_name="twist").item() for _ in range(40)]
-    # right foot never comes down: pays while the swing could still be a step (< 0.5 s), then stops
-    assert vals[0] == 1.0 and vals[-1] == 0.0 and sum(vals) <= 25
+def test_single_support_pays_nothing_for_standing_or_zero_command():
+    stand = [([1, 1], [0.0, 0.0])] * 100
+    assert sum(_rollout(mdp.single_support, stand)[0]) == 0.0
+    assert sum(_rollout(mdp.single_support, _walk(), cmd=(0, 0, 0))[0]) == 0.0
 
 
-def test_single_support_window_then_reset():
-    env = _env([[0.2, 0, 0]], found=[[1, 0]])
-    term = mdp.single_support(None, env)
-    assert term(env, sensor_name="feet", height_sensor_name="h", command_name="twist").item() == 1.0
-    env.scene["feet"].data.found = torch.tensor([[1, 1]]); env.scene["h"].data.heights = torch.zeros(1, 2)
-    vals = [term(env, sensor_name="feet", height_sensor_name="h", command_name="twist").item() for _ in range(12)]
-    # 0.2 s window at 20 ms steps: pays for the next 9 steps after the last single support, then stops
-    assert vals[:9] == [1.0] * 9 and vals[-1] == 0.0
-    env.scene["feet"].data.found = torch.tensor([[0, 1]])
-    term(env, sensor_name="feet", height_sensor_name="h", command_name="twist")
+def test_single_support_rejects_one_foot_tapping():
+    """Run 4 (3wsgi51f@2750) farmed the first version this way."""
+    assert sum(_rollout(mdp.single_support, _tap())[0]) == 0.0
+
+
+def test_single_support_rejects_shuffle_and_one_leg_balance():
+    assert sum(_rollout(mdp.single_support, _walk(lift=0.005))[0]) == 0.0
+    r, _, _ = _rollout(mdp.single_support, _walk(2.0) + [([1, 0], [0.0, 0.02])] * 60)
+    assert r[-1] == 0.0                   # held a foot up for 1.2 s: stops paying
+
+
+def test_single_support_reset_forgets_steps():
+    r, term, env = _rollout(mdp.single_support, _walk())
+    assert r[-1] == 1.0
     term.reset(torch.tensor([0]))
-    env.scene["feet"].data.found = torch.tensor([[1, 1]])
+    env.scene["feet"].set([[1, 0]]); env.scene["h"].data.heights = torch.tensor([[0.0, 0.02]])
     assert term(env, sensor_name="feet", height_sensor_name="h", command_name="twist").item() == 0.0
 
 
-def test_single_support_needs_real_lift():
-    shuffle = _env([[0.2, 0, 0]], found=[[1, 0]], heights=[[0.0, 0.005]])
-    step = _env([[0.2, 0, 0]], found=[[1, 0]], heights=[[0.0, 0.015]])
-    assert mdp.single_support(None, shuffle)(shuffle, sensor_name="feet", height_sensor_name="h", command_name="twist").item() == 0.0
-    assert mdp.single_support(None, step)(step, sensor_name="feet", height_sensor_name="h", command_name="twist").item() == 1.0
+def test_swing_peak_pays_lift_convexly_times_swing_duration():
+    one = lambda lift_mm, n: [([0, 1], [lift_mm / 1000 * (k + 1) / n, 0.0]) for k in range(n)] + [([1, 1], [0.0, 0.0])]
+    r20, _, _ = _rollout(mdp.swing_peak, one(20, 10))     # 0.2 s swing to 20 mm
+    assert abs(sum(r20) - 0.2) < 1e-6
+    r5, _, _ = _rollout(mdp.swing_peak, one(5, 10))       # 5 mm: (5/20)^2
+    assert abs(sum(r5) - 0.0625 * 0.2) < 1e-6
+    r40, _, _ = _rollout(mdp.swing_peak, one(40, 10))     # height capped at the target
+    assert abs(sum(r40) - 0.2) < 1e-6
+    rlong, _, _ = _rollout(mdp.swing_peak, one(20, 25))   # 0.5 s swing: duration capped at 0.3 s
+    assert abs(sum(rlong) - 0.3) < 1e-6
 
 
-class _Feet:
-    def __init__(self, found):
-        self.data = SimpleNamespace(found=torch.tensor(found)); self._prev = self.data.found.clone()
-    def compute_first_contact(self, dt):
-        first = (self.data.found > 0) & (self._prev == 0); self._prev = self.data.found.clone(); return first
-
-
-def _peak_run(heights_mm):
-    env = _env([[0.2, 0, 0]])
-    env.scene["feet"] = _Feet([[1, 1]]); env.scene["h"] = SimpleNamespace(data=SimpleNamespace(heights=torch.zeros(1, 2)))
-    term = mdp.swing_peak(None, env); total = 0.0
-    seq = [([1, 0], [0, h / 1000]) for h in heights_mm] + [([1, 1], [0, 0])]
-    for found, h in seq:
-        env.scene["feet"].data.found = torch.tensor([found]); env.scene["h"].data.heights = torch.tensor([h])
-        total += term(env, sensor_name="feet", height_sensor_name="h", command_name="twist").item()
-    return total
-
-
-def test_swing_peak_pays_lift_convexly_once_per_landing():
-    assert abs(_peak_run([5, 10, 20, 10]) - 1.0) < 1e-6      # 20 mm peak = full score, paid at landing
-    assert abs(_peak_run([2, 5, 3]) - 0.0625) < 1e-6        # 5 mm shuffle: (5/20)^2
-    assert abs(_peak_run([10, 40, 5]) - 1.0) < 1e-6         # capped at 1
+def test_swing_peak_ignores_flicks_and_does_not_grow_with_step_rate():
+    assert sum(_rollout(mdp.swing_peak, _tap())[0]) == 0.0
+    slow = sum(_rollout(mdp.swing_peak, _walk(swing=0.3, stance=0.06))[0])
+    fast = sum(_rollout(mdp.swing_peak, _walk(swing=0.12, stance=0.04))[0])
+    assert fast <= slow * 1.05            # pay per second is set by time spent swinging, not by landings

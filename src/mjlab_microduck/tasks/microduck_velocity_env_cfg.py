@@ -422,11 +422,13 @@ def make_microduck_velocity_env_cfg(
             "min_clear": 0.01,
         },
     )
-    # swing_peak: per landing, (peak height / 20 mm)^2 capped at 1. Weight 20 is
-    # ~1.3/s for a 2.5 Hz gait at 18 mm and ~0.2/s for the run-3 5 mm shuffle.
+    # swing_peak: per landing, (peak height / 20 mm)^2 capped at 1, times the swing
+    # duration (0.1-0.3 s; shorter swings pay 0). Weight 100 is ~1.8/s for a walk
+    # with 45 % swing duty per foot at 20 mm, and does not grow with step rate
+    # (the per-landing version at weight 20 was farmed by 9 Hz flicks in run 4).
     cfg.rewards["swing_peak"] = RewardTermCfg(
         func=microduck_mdp.swing_peak,
-        weight=20.0,
+        weight=100.0,
         params={
             "sensor_name": feet_ground_cfg.name,
             "height_sensor_name": foot_height_scan_cfg.name,

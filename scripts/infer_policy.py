@@ -349,7 +349,14 @@ class PolicyInference:
                  sitstand_onnx_path=None,
                  kick_left_onnx_path=None, kick_right_onnx_path=None,
                  roulade_onnx_path=None,
-                 kick_duration=3.0, roulade_duration=2.0):
+                 kick_duration=3.0, roulade_duration=2.0, phase_obs=False):
+        # Phase-walk policies (docs/phase_walk.md): append [sin, cos] of a free-running
+        # gait clock to the obs (61 -> 63); [0, 0] while the twist command is zero.
+        # The rule lives in mjlab_microduck/phase_walk/reference.py (shared with training).
+        self.phase_obs = phase_obs
+        self.phase_tick = 0  # policy ticks since start; advanced by infer()
+        if phase_obs and not new_cmd_obs:
+            raise ValueError("--phase-obs policies use the 13D command obs; run with --new-cmd-obs")
         self.bam_ctrl = bam_ctrl  # bam.mujoco.MujocoController (None = legacy position actuators)
         self.bam_delay = None  # BamCommandDelay in front of bam_ctrl (set in main)
         self.model = model
@@ -810,6 +817,11 @@ class PolicyInference:
         obs.append(self.get_joint_vel())
         obs.append(self.last_action)
         obs.append(self.command)
+        if self.phase_obs:
+            from mjlab_microduck.phase_walk import reference as phase_ref
+            # Walking policy only: the twist slot holds a velocity command there.
+            twist = self.command[0:3] if self.current_policy == "walking" else np.zeros(3)
+            obs.append(phase_ref.phase_obs(twist, phase_ref.phase_at(self.phase_tick)))
 
         return np.concatenate(obs).astype(np.float32)
 
@@ -993,6 +1005,7 @@ class PolicyInference:
         action = self.ort_session.run([self.output_name], {self.input_name: obs_batch})[0]
         action = action.squeeze(0).astype(np.float32)
         self.last_action = action.copy()
+        self.phase_tick += 1
         return action
 
     def apply_action(self, action):
@@ -1332,6 +1345,10 @@ def main():
                         help="Use the unified 13D command obs layout (twist+head_pose+body_pose). "
                              "Required for policies trained with the new pose-command-tracking setup. "
                              "Old policies (51D obs, head_offset added to ctrl) need this flag OFF.")
+    parser.add_argument("--phase-obs", action="store_true",
+                        help="Phase-walk policies (Mjlab-Velocity-Flat-MicroDuck-Phase, 63 inputs): append "
+                             "[sin, cos] of the gait clock to the obs, [0, 0] at zero twist command. "
+                             "Requires --new-cmd-obs. See docs/phase_walk.md.")
     parser.add_argument("--no-bam-delay", action="store_true",
                         help="Disable the BAM command delay (motors.DELAY_*_LAG for feetech, "
                              f"{BAM_DELAY_MIN_LAG}-{BAM_DELAY_MAX_LAG} for xl330, physics steps, as in training). Not the same as --delay, which "
@@ -1493,6 +1510,7 @@ def main():
         roulade_onnx_path=args.roulade,
         kick_duration=args.kick_duration,
         roulade_duration=args.roulade_duration,
+        phase_obs=args.phase_obs,
     )
     policy.set_vel_cmd(args.lin_vel_x, args.lin_vel_y, args.ang_vel_z)
 
@@ -1550,7 +1568,8 @@ def main():
     # Verify observation size
     test_obs = policy.get_observations()
     cmd_dim = 13 if policy.new_cmd_obs else 3
-    expected_obs_size = 3 + 3 + policy.n_joints + policy.n_joints + policy.n_joints + cmd_dim
+    phase_dim = 2 if policy.phase_obs else 0
+    expected_obs_size = 3 + 3 + policy.n_joints + policy.n_joints + policy.n_joints + cmd_dim + phase_dim
     breakdown = (
         f"3(ang_vel) + 3(proj_grav) + {policy.n_joints}(joint_pos) + "
         f"{policy.n_joints}(joint_vel) + {policy.n_joints}(last_action) + {cmd_dim}(command)"

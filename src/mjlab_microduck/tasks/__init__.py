@@ -78,6 +78,12 @@ from .microduck_roulade_env_cfg import (
     make_microduck_roulade_env_cfg,
     MicroduckRouladeRlCfg,
 )
+from .microduck_phase_walk_env_cfg import (
+    light_dr_robot_cfg,
+    make_microduck_phase_walk_env_cfg,
+    MicroduckPhaseWalkLightDrRlCfg,
+    MicroduckPhaseWalkRlCfg,
+)
 from .backlash import make_backlash_variant
 
 # Standard velocity task
@@ -86,6 +92,26 @@ register_mjlab_task(
     env_cfg=make_microduck_velocity_env_cfg(),
     play_env_cfg=make_microduck_velocity_env_cfg(play=True),
     rl_cfg=MicroduckRlCfg,
+    runner_cls=MicroduckOnPolicyRunner,
+)
+
+# Phase-walk: gait clock in the obs (63-D actor) + imitation of a baked reference
+# gait (docs/phase_walk.md).
+register_mjlab_task(
+    task_id="Mjlab-Velocity-Flat-MicroDuck-Phase",
+    env_cfg=make_microduck_phase_walk_env_cfg(),
+    play_env_cfg=make_microduck_phase_walk_env_cfg(play=True),
+    rl_cfg=MicroduckPhaseWalkRlCfg,
+    runner_cls=MicroduckOnPolicyRunner,
+)
+
+# Phase-walk A/B variant: physical-parameter randomization ranges halved, nothing
+# else (docs/phase_walk.md, "LightDR A/B").
+register_mjlab_task(
+    task_id="Mjlab-Velocity-Flat-MicroDuck-Phase-LightDR",
+    env_cfg=make_microduck_phase_walk_env_cfg(light_dr=True),
+    play_env_cfg=make_microduck_phase_walk_env_cfg(play=True, light_dr=True),
+    rl_cfg=MicroduckPhaseWalkLightDrRlCfg,
     runner_cls=MicroduckOnPolicyRunner,
 )
 
@@ -259,6 +285,9 @@ _BL_ALLCOLLISIONS = MICRODUCK_ALLCOLLISIONS_BACKLASH_ROBOT_CFG
 _BACKLASH_TASKS = (
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck", make_microduck_velocity_env_cfg, {}, MicroduckRlCfg, _BL_WALK),
     ("Mjlab-Velocity-Rough-Backlash-MicroDuck", make_microduck_velocity_env_cfg, {"rough": True}, MicroduckRlCfg, _BL_WALK),
+    ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase", make_microduck_phase_walk_env_cfg, {}, MicroduckPhaseWalkRlCfg, _BL_WALK),
+    # The backlash wrapper replaces the robot entity, so the narrowed supply-voltage ranges go in with it.
+    ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-LightDR", make_microduck_phase_walk_env_cfg, {"light_dr": True}, MicroduckPhaseWalkLightDrRlCfg, light_dr_robot_cfg(_BL_WALK)),
     ("Mjlab-VelStand-Flat-Backlash-MicroDuck", make_microduck_velstand_env_cfg, {}, MicroduckVelStandRlCfg, _BL_ALLCOLLISIONS),
     ("Mjlab-VelStand-Rough-Backlash-MicroDuck", make_microduck_velstand_env_cfg, {"rough": True}, MicroduckVelStandRlCfg, _BL_ALLCOLLISIONS),
     ("Mjlab-StandUp-Flat-Backlash-MicroDuck", make_microduck_standup_env_cfg, {}, MicroduckStandUpRlCfg, _BL_GROUNDCONTACT),

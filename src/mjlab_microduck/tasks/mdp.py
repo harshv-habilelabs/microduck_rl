@@ -5729,11 +5729,17 @@ class single_support:
       it the run-3 shuffle (4-7 mm lifts) earned the full reward (2026-12-11 replay).
     - every foot must have been on the ground within the last ``max_swing`` s, so
       balancing or hopping on one leg does not pay. Real swings last 0.15-0.35 s.
+    - every foot must have made a real step (a swing of at least ``min_air`` s
+      that rose ``min_clear``) within the last ``recent`` s. Run 4 (3wsgi51f@2750)
+      tapped ONE foot at ~9 Hz in 40 ms flicks while standing on the other, and
+      earned the full reward that way.
     """
 
     def __init__(self, cfg: RewardTermCfg, env: ManagerBasedRlEnv):
         self._since = torch.full((env.num_envs,), 1e3, device=env.device)
         self._down = None  # (N, F) time since each foot last touched, lazily sized
+        self._good = None  # (N, F) time since each foot last landed a real step
+        self._peak = None  # (N, F) peak height of the current swing
         self._dt = env.step_dt
 
     def __call__(
@@ -5745,18 +5751,29 @@ class single_support:
         window: float = 0.2,
         min_clear: float = 0.01,
         max_swing: float = 0.5,
+        min_air: float = 0.1,
+        recent: float = 1.0,
         command_threshold: float = 0.01,
     ) -> torch.Tensor:
-        contact = env.scene[sensor_name].data.found > 0
+        sensor = env.scene[sensor_name]
+        contact = sensor.data.found > 0
         height = env.scene[height_sensor_name].data.heights
         if self._down is None:
             self._down = torch.zeros(contact.shape, device=contact.device)
+            self._good = torch.full(contact.shape, 1e3, device=contact.device)
+            self._peak = torch.zeros(contact.shape, device=contact.device)
         self._down = torch.where(contact, torch.zeros_like(self._down), self._down + self._dt)
+        self._peak = torch.where(~contact, torch.maximum(self._peak, height), self._peak)
+        landed = sensor.compute_first_contact(dt=env.step_dt)
+        air = sensor.data.last_air_time
+        real = landed & (air >= min_air) & (self._peak >= min_clear)
+        self._good = torch.where(real, torch.zeros_like(self._good), self._good + self._dt)
+        self._peak = torch.where(contact, torch.zeros_like(self._peak), self._peak)
         single = (contact.sum(dim=1) == 1) & ((~contact) & (height >= min_clear)).any(dim=1)
         self._since = torch.where(single, torch.zeros_like(self._since), self._since + self._dt)
         cmd = env.command_manager.get_command(command_name)
         active = (torch.norm(cmd[:, :2], dim=1) + cmd[:, 2].abs()) > command_threshold
-        alternating = (self._down < max_swing).all(dim=1)
+        alternating = (self._down < max_swing).all(dim=1) & (self._good < recent).all(dim=1)
         return ((self._since < window) & alternating & active).float()
 
     def reset(self, env_ids: torch.Tensor | slice | None = None) -> None:
@@ -5765,19 +5782,27 @@ class single_support:
         self._since[env_ids] = 1e3
         if self._down is not None:
             self._down[env_ids] = 0.0
+            self._good[env_ids] = 1e3
+            self._peak[env_ids] = 0.0
 
 
 class swing_peak:
-    """Positive reward per foot landing: min(peak swing height / target, 1)^2.
+    """Positive reward per foot landing:
+    min(peak swing height / target, 1)^2 * min(swing duration, max_air),
+    and 0 for swings shorter than ``min_air``.
 
     Pays lift directly. The stock foot_swing_height / foot_clearance terms fire
     only on landing steps (or scale with foot speed), so at their weights they
     cost a 5 mm shuffle ~0.03 reward/s -- lift was effectively unpaid in runs 1-3.
-    Convex on purpose: a 5 mm shuffle earns ~6 % of a 20 mm step per landing, so
-    many tiny landings cannot out-earn real steps. Event reward: the per-second
-    value is weight * landings_per_s * score / 50 at 50 Hz, hence weights ~20.
-    Positive rather than a penalty, so early foot chatter is never taxed into
-    standing still.
+    Convex on purpose: a 5 mm shuffle earns ~6 % of a 20 mm step per landing.
+
+    Scaled by swing duration so the pay per SECOND does not grow with step rate:
+    summed over landings it is the time feet spend swinging high, which is at
+    most ~1 s/s. The first version paid per landing and run 4 (3wsgi51f@2750)
+    farmed it with ~9 Hz 40 ms foot flicks (6 reward/s, more than perfect
+    velocity tracking), ignoring the command. Per-second value:
+    weight * dt * sum(score * duration), so weight ~100 gives ~2/s for a walk
+    with ~45 % swing duty per foot.
     """
 
     def __init__(self, cfg: RewardTermCfg, env: ManagerBasedRlEnv):
@@ -5790,6 +5815,8 @@ class swing_peak:
         height_sensor_name: str,
         command_name: str,
         target: float = 0.02,
+        min_air: float = 0.1,
+        max_air: float = 0.3,
         command_threshold: float = 0.01,
     ) -> torch.Tensor:
         sensor = env.scene[sensor_name]
@@ -5799,8 +5826,10 @@ class swing_peak:
             self._peak = torch.zeros_like(height)
         self._peak = torch.where(air, torch.maximum(self._peak, height), self._peak)
         first = sensor.compute_first_contact(dt=env.step_dt)
-        score = torch.clamp(self._peak / target, 0.0, 1.0).square()
-        reward = (score * first.float()).sum(dim=1)
+        duration = sensor.data.last_air_time
+        paid = first & (duration >= min_air)
+        score = torch.clamp(self._peak / target, 0.0, 1.0).square() * torch.clamp(duration, max=max_air)
+        reward = (score * paid.float()).sum(dim=1)
         self._peak = torch.where(air, self._peak, torch.zeros_like(self._peak))
         cmd = env.command_manager.get_command(command_name)
         active = (torch.norm(cmd[:, :2], dim=1) + cmd[:, 2].abs()) > command_threshold
@@ -7906,3 +7935,271 @@ def roulade_lateral_velocity_penalty(
     """Body-frame lateral (y) linear velocity² — keeps the roll straight."""
     asset: Entity = env.scene[asset_cfg.name]
     return torch.nan_to_num(asset.data.root_link_lin_vel_b[:, 1].pow(2), nan=0.0)
+
+
+# ==============================================================================
+# Phase-walk task (microduck_phase_walk_env_cfg.py, docs/phase_walk.md):
+# gait clock observation + imitation of a baked reference gait.
+# The phase rule itself lives in mjlab_microduck/phase_walk/reference.py (numpy,
+# shared with scripts/infer_policy.py); the functions here are its torch twin and
+# tests/test_phase_walk.py checks the two agree.
+# ==============================================================================
+
+from mjlab_microduck.phase_walk import reference as _pw  # noqa: E402
+
+_PW_LEG_PATTERNS = (r"^(left|right)_(hip_yaw|hip_roll|hip_pitch|knee|ankle)$",)
+
+
+def _pw_state(env: ManagerBasedRlEnv) -> dict:
+    """Per-env phase offset + the reference table as tensors (lazily built, cached on env)."""
+    st = env.__dict__.get("_phase_walk_state")
+    if st is None:
+        ref = _pw.load_reference()
+        t = lambda a: torch.tensor(a, device=env.device, dtype=torch.float32)  # noqa: E731
+        st = {
+            "phase0": torch.rand(env.num_envs, device=env.device),
+            "speeds": t(ref.speeds),
+            "joint_pos": t(ref.joint_pos),
+            "action": t(ref.action),
+            "stance": t(ref.stance),
+            "period": ref.period,
+        }
+        env.__dict__["_phase_walk_state"] = st
+    return st
+
+
+def phase_walk_reset_phase(env: ManagerBasedRlEnv, env_ids: torch.Tensor, random: bool = True) -> None:
+    """Reset event: draw a new initial phase in [0, 1) for the reset envs."""
+    st = _pw_state(env)
+    if env_ids is None:
+        env_ids = slice(None)
+    n = st["phase0"][env_ids].shape[0]
+    st["phase0"][env_ids] = torch.rand(n, device=env.device) if random else 0.0
+
+
+def phase_walk_phase(env: ManagerBasedRlEnv) -> torch.Tensor:
+    """Gait phase in [0, 1): frac(phase0 + episode_time / period). Free-running."""
+    st = _pw_state(env)
+    return torch.remainder(st["phase0"] + env.episode_length_buf.float() * (env.step_dt / st["period"]), 1.0)
+
+
+def phase_walk_is_walking(env: ManagerBasedRlEnv, command_name: str = "twist") -> torch.Tensor:
+    """False for the zero ("stand") twist command."""
+    cmd = env.command_manager.get_command(command_name)
+    return cmd[:, :3].abs().amax(dim=1) > _pw.ZERO_COMMAND_EPS
+
+
+def phase_walk_obs(env: ManagerBasedRlEnv, command_name: str = "twist") -> torch.Tensor:
+    """[sin(2 pi phase), cos(2 pi phase)], or [0, 0] under the zero command. (N, 2)."""
+    ang = 2.0 * math.pi * phase_walk_phase(env)
+    out = torch.stack([torch.sin(ang), torch.cos(ang)], dim=-1)
+    return out * phase_walk_is_walking(env, command_name).float().unsqueeze(-1)
+
+
+def phase_walk_reference(
+    env: ManagerBasedRlEnv, command_name: str = "twist"
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """(leg joint_pos offsets (N,10), stance (N,2) bool, leg action offsets (N,10)) of
+    the reference at each env's current phase and commanded forward speed. Zero
+    command -> HOME and both feet down. Torch twin of PhaseReference.lookup."""
+    st = _pw_state(env)
+    cmd = env.command_manager.get_command(command_name)
+    walking = phase_walk_is_walking(env, command_name)
+    speeds = st["speeds"]
+    vx = cmd[:, 0].clamp(float(speeds[0]), float(speeds[-1]))
+    hi = torch.searchsorted(speeds, vx, right=True).clamp(1, len(speeds) - 1)
+    lo = hi - 1
+    ws = ((vx - speeds[lo]) / (speeds[hi] - speeds[lo])).unsqueeze(-1)
+    K = st["joint_pos"].shape[1]
+    x = phase_walk_phase(env) * K
+    k0 = torch.floor(x).long() % K
+    k1 = (k0 + 1) % K
+    wk = (x - torch.floor(x)).unsqueeze(-1)
+
+    def look(arr):
+        a = arr[lo, k0] * (1 - wk) + arr[lo, k1] * wk
+        b = arr[hi, k0] * (1 - wk) + arr[hi, k1] * wk
+        return a * (1 - ws) + b * ws
+
+    w = walking.float().unsqueeze(-1)
+    stance = (look(st["stance"]) >= 0.5) | ~walking.unsqueeze(-1)
+    return look(st["joint_pos"]) * w, stance, look(st["action"]) * w
+
+
+def _pw_leg_ids(env: ManagerBasedRlEnv, asset: Entity) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """(leg joint ids in canonical order L5+R5, backlash ids, backlash mask), cached."""
+    hit = env.__dict__.get("_phase_walk_leg_ids")
+    if hit is None:
+        names = list(asset.joint_names)
+        order = [f"{s}_{j}" for s in ("left", "right") for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]
+        ids = [names.index(n) for n in order]
+        bl = [names.index(f"passive_{n}_backlash") if f"passive_{n}_backlash" in names else None for n in order]
+        dev = asset.data.joint_pos.device
+        hit = (
+            torch.tensor(ids, dtype=torch.long, device=dev),
+            torch.tensor([0 if b is None else b for b in bl], dtype=torch.long, device=dev),
+            torch.tensor([0.0 if b is None else 1.0 for b in bl], dtype=torch.float32, device=dev),
+        )
+        env.__dict__["_phase_walk_leg_ids"] = hit
+    return hit
+
+
+def phase_walk_leg_pos(env: ManagerBasedRlEnv, asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG) -> torch.Tensor:
+    """Leg joint angles as offsets from HOME, (N, 10) = [left5, right5], in the ENCODER
+    view: servo + backlash hinge on backlash models (what the joint_pos obs reports),
+    the plain joint elsewhere. Unbiased (the reward must not chase the encoder bias)."""
+    asset: Entity = env.scene[asset_cfg.name]
+    ids, bl_ids, mask = _pw_leg_ids(env, asset)
+    q = asset.data.joint_pos
+    return q[:, ids] + q[:, bl_ids] * mask - asset.data.default_joint_pos[:, ids]
+
+
+def phase_walk_imitation(
+    env: ManagerBasedRlEnv,
+    std: float = 0.12,
+    std_coarse: float | None = None,
+    command_name: str = "twist",
+    asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
+) -> torch.Tensor:
+    """Leg-joint imitation in [0, 1]: exp(-e / std^2), e = mean_j (q_j - q_ref_j)^2
+    over the 10 leg joints. With `std_coarse` the result is the mean of that and
+    exp(-e / std_coarse^2).
+
+    q_ref is the reference gait at the env's phase and commanded speed; under the
+    zero command it is HOME, so this term is also the standing-pose term.
+
+    Why two widths: the reference walks crouched (knees ~0.65 rad from HOME), so a
+    robot standing at HOME is ~0.4 rad rms away, where the fine kernel (std 0.12)
+    is 1e-5 with no gradient -- measured 0.000 for hold-HOME. The coarse kernel
+    gives the pull from there; the fine one tells the forward gait from stepping in
+    place (0.89 vs 0.57 at a 0.2 m/s command).
+    """
+    q_ref, _, _ = phase_walk_reference(env, command_name)
+    err = torch.mean(torch.square(phase_walk_leg_pos(env, asset_cfg) - q_ref), dim=1)
+    fine = torch.exp(-err / std**2)
+    if std_coarse is None:
+        return fine
+    return 0.5 * (fine + torch.exp(-err / std_coarse**2))
+
+
+def phase_walk_contact_score(contact: torch.Tensor, stance: torch.Tensor, swing_gain: torch.Tensor | float) -> torch.Tensor:
+    """Pure function behind phase_walk_contact. contact, stance: (N, 2) bool.
+
+    Per foot: +swing_gain if it is in the air while the reference swings it, -1 if
+    it is in the air while the reference has it on the ground, 0 whenever it is on
+    the ground. Summed over the two feet. swing_gain = 1 / (reference swing duty
+    per foot x 2) makes a perfect match average 1 per step.
+    """
+    air = ~contact
+    good = (air & ~stance).float().sum(dim=1)
+    bad = (air & stance).float().sum(dim=1)
+    return swing_gain * good - bad
+
+
+def phase_walk_contact(
+    env: ManagerBasedRlEnv,
+    sensor_name: str,
+    command_name: str = "twist",
+) -> torch.Tensor:
+    """Contact-schedule match: a foot may be off the ground only while the reference
+    swings it.
+
+    Uses the per-step `found` state of the contact sensor (no first-contact
+    events). Standing on both feet scores 0 whatever the command, so the term is
+    not a stand bonus; a foot that leaves the ground out of schedule is charged
+    as much as an in-schedule swing step earns, so tapping one foot at a rate
+    unrelated to the clock nets <= 0; lifting both feet at once earns
+    swing_gain - 1 at best. Under the zero command the reference keeps both feet
+    down, so every airborne foot-step costs 1. Average for the reference gait: ~1.
+    """
+    contact = env.scene[sensor_name].data.found > 0
+    _, stance, _ = phase_walk_reference(env, command_name)
+    st = _pw_state(env)
+    if "swing_gain" not in st:
+        duty = (1.0 - st["stance"]).mean(dim=1).sum(dim=1)  # (S,) swinging feet per step
+        st["swing_gain"] = 1.0 / duty.clamp(min=1e-3)
+        st["swing_gain_mean"] = float(st["swing_gain"].mean())
+    return phase_walk_contact_score(contact, stance, st["swing_gain_mean"])
+
+
+class track_lin_vel_xy_ema:
+    """exp(-|cmd_xy - ema(v_xy)|^2 / std^2) on an exponential moving average of the
+    body-frame trunk velocity (time constant `tau_s`, about one gait cycle); vz is
+    ignored.
+
+    mjlab's track_linear_velocity scores the INSTANTANEOUS vx, vy and vz. This
+    robot's feet are 124 mm apart with no ankle roll, so every real step sways the
+    trunk sideways at 0.1-0.2 m/s rms and bobs it; at std 0.15 that removes a large
+    part of the term from a gait that tracks the command perfectly on average, and
+    favours a shuffle. Averaging over a cycle prices the mean velocity (what the
+    command means) and lets the within-cycle oscillation cancel.
+
+    The average starts at the current velocity after a reset.
+    """
+
+    def __init__(self, cfg: RewardTermCfg, env: ManagerBasedRlEnv):
+        self._ema = torch.zeros(env.num_envs, 2, device=env.device)
+        self._fresh = torch.ones(env.num_envs, dtype=torch.bool, device=env.device)
+        self._dt = env.step_dt
+
+    def __call__(
+        self,
+        env: ManagerBasedRlEnv,
+        std: float,
+        command_name: str,
+        tau_s: float = 0.35,
+        asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
+    ) -> torch.Tensor:
+        asset: Entity = env.scene[asset_cfg.name]
+        v = asset.data.root_link_lin_vel_b[:, :2]
+        alpha = 1.0 - math.exp(-self._dt / tau_s)
+        self._ema = torch.where(self._fresh.unsqueeze(-1), v, self._ema + alpha * (v - self._ema))
+        self._fresh[:] = False
+        cmd = env.command_manager.get_command(command_name)
+        err = torch.sum(torch.square(cmd[:, :2] - self._ema), dim=1)
+        return torch.exp(-err / std**2)
+
+    def reset(self, env_ids: torch.Tensor | slice | None = None) -> None:
+        if env_ids is None:
+            env_ids = slice(None)
+        self._fresh[env_ids] = True
+        self._ema[env_ids] = 0.0
+
+
+class track_yaw_vel_ema:
+    """exp(-(cmd_wz - ema(wz))^2 / std^2): track_yaw_velocity on a moving average of
+    the body-frame yaw rate (time constant `tau_s`, about one gait cycle).
+
+    Stepping swings the trunk about the vertical at the gait frequency with zero
+    mean. Measured on the reference gait in the phase-walk env (2026-12-11): the
+    instantaneous term at std 0.71 rad/s paid it 0.31-0.61 of 1 while a robot
+    holding HOME got 1.00 -- a tax on stepping. Same reset rule as
+    track_lin_vel_xy_ema.
+    """
+
+    def __init__(self, cfg: RewardTermCfg, env: ManagerBasedRlEnv):
+        self._ema = torch.zeros(env.num_envs, device=env.device)
+        self._fresh = torch.ones(env.num_envs, dtype=torch.bool, device=env.device)
+        self._dt = env.step_dt
+
+    def __call__(
+        self,
+        env: ManagerBasedRlEnv,
+        std: float,
+        command_name: str,
+        tau_s: float = 0.35,
+        asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
+    ) -> torch.Tensor:
+        asset: Entity = env.scene[asset_cfg.name]
+        w = asset.data.root_link_ang_vel_b[:, 2]
+        alpha = 1.0 - math.exp(-self._dt / tau_s)
+        self._ema = torch.where(self._fresh, w, self._ema + alpha * (w - self._ema))
+        self._fresh[:] = False
+        cmd = env.command_manager.get_command(command_name)
+        return torch.exp(-torch.square(cmd[:, 2] - self._ema) / std**2)
+
+    def reset(self, env_ids: torch.Tensor | slice | None = None) -> None:
+        if env_ids is None:
+            env_ids = slice(None)
+        self._fresh[env_ids] = True
+        self._ema[env_ids] = 0.0
