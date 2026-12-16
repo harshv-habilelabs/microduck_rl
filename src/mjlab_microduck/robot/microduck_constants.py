@@ -140,7 +140,7 @@ HOME_FRAME = EntityCfg.InitialStateCfg(
         r".*knee.*": 0.0,
         r".*left_ankle.*": -HOME_HIP_PITCH,
         r".*right_ankle.*": HOME_HIP_PITCH,
-        # Head (placeholder head, see cad/build_mjcf.py)
+        # Head (designer head CAD, see cad/build_mjcf.py / cad/designer_head.py)
         r".*neck_pitch.*": 0.3491,
         r".*head_pitch.*": 0.3491,
         r".*head_yaw.*": 0.0,
@@ -154,6 +154,22 @@ FULL_COLLISION = CollisionCfg(
     condim={r"^(left|right)_foot_collision$": 3, ".*_collision": 1},
     priority={r"^(left|right)_foot_collision$": 1},
     friction={r"^(left|right)_foot_collision$": (1.0,)},
+)
+
+# Get-up task: the robot lies on, pushes off and pivots on any part, so every
+# hull needs real friction. FULL_COLLISION gives non-foot hulls condim 1
+# (frictionless): a face-down get-up that props on the head would slide.
+# Printed shell (PLA/PETG) on a hard floor is ~0.3-0.5; NON_FOOT_FRICTION is
+# the nominal value, randomized per env in the get-up task. priority 1 on every
+# robot geom so the ROBOT's friction is used against the floor (MuJoCo takes
+# the higher-priority geom's value; at equal priority it takes the max, and the
+# floor is 1.0). Every hull is named *_collision by cad/build_mjcf.py.
+NON_FOOT_FRICTION = 0.5
+GETUP_COLLISION = CollisionCfg(
+    geom_names_expr=[".*_collision"],
+    condim=3,
+    priority=1,
+    friction={r"^(left|right)_foot_collision$": (1.0,), ".*_collision": (NON_FOOT_FRICTION,)},
 )
 
 # -- Old actuator (XML position, MuJoCo built-in PD + friction) --
@@ -356,6 +372,26 @@ MICRODUCK_ALLCOLLISIONS_BACKLASH_ROBOT_CFG = EntityCfg(
     ),
 )
 
+# Get-up robots: every part collides, with friction (GETUP_COLLISION).
+MICRODUCK_GETUP_ROBOT_CFG = EntityCfg(
+    spec_fn=get_allcollisions_spec,
+    init_state=HOME_FRAME,
+    collisions=(GETUP_COLLISION,),
+    articulation=EntityArticulationInfoCfg(
+        actuators=actuator_groups,
+        soft_joint_pos_limit_factor=0.9,
+    ),
+)
+MICRODUCK_GETUP_BACKLASH_ROBOT_CFG = EntityCfg(
+    spec_fn=get_allcollisions_backlash_spec,
+    init_state=BACKLASH_HOME_FRAME,
+    collisions=(GETUP_COLLISION,),
+    articulation=EntityArticulationInfoCfg(
+        actuators=backlash_actuator_groups,
+        soft_joint_pos_limit_factor=0.9,
+    ),
+)
+
 # Roller-skate backlash robot: wheels stay free (passive_*wheel untouched by
 # add_backlash.py). collisions=() mirrors MICRODUCK_WALK_ROLLERS_ROBOT_CFG —
 # roller wheel collision geoms have no explicit names; XML defaults apply.
@@ -391,6 +427,121 @@ MICRODUCK_WALK_ROLLERS_ROBOT_CFG = EntityCfg(
         soft_joint_pos_limit_factor=0.9,
     ),
 )
+
+# ===========================================================================
+# NO-BATTERY robot (tethered: one power wire, no 240 g pack; the battery holder
+# stays on). Models: robot_*_nobatt.xml, written by
+# `cad/build_mjcf.py <asm> --no-battery` from their battery twins (identical
+# except: no pack mass/visual/collision; trunk mass, CoM and inertia recomputed;
+# floor detector `batteryholder_collision` instead of `battery_collision`).
+# 1266.9 g vs 1506.9 g; trunk CoM moves +16.3 mm forward (x), +21.9 mm up (z).
+# ===========================================================================
+MICRODUCK_WALK_NOBATT_XML: Path = _ROBOT_DIR / "robot_walk_nobatt.xml"
+MICRODUCK_WALK_BACKLASH_NOBATT_XML: Path = _ROBOT_DIR / "robot_walk_backlash_nobatt.xml"
+MICRODUCK_GROUNDCONTACT_NOBATT_XML: Path = _ROBOT_DIR / "robot_groundcontact_nobatt.xml"
+MICRODUCK_GROUNDCONTACT_BACKLASH_NOBATT_XML: Path = _ROBOT_DIR / "robot_groundcontact_backlash_nobatt.xml"
+MICRODUCK_ALLCOLLISIONS_NOBATT_XML: Path = _ROBOT_DIR / "robot_allcollisions_nobatt.xml"
+MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_XML: Path = _ROBOT_DIR / "robot_allcollisions_backlash_nobatt.xml"
+for _p in (MICRODUCK_WALK_NOBATT_XML, MICRODUCK_WALK_BACKLASH_NOBATT_XML,
+           MICRODUCK_GROUNDCONTACT_NOBATT_XML, MICRODUCK_GROUNDCONTACT_BACKLASH_NOBATT_XML,
+           MICRODUCK_ALLCOLLISIONS_NOBATT_XML, MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_XML):
+    assert _p.exists(), f"XML not found: {_p}"
+
+
+def get_walk_nobatt_spec() -> mujoco.MjSpec:
+    return mujoco.MjSpec.from_file(str(MICRODUCK_WALK_NOBATT_XML))
+
+
+def get_walk_backlash_nobatt_spec() -> mujoco.MjSpec:
+    return mujoco.MjSpec.from_file(str(MICRODUCK_WALK_BACKLASH_NOBATT_XML))
+
+
+def get_standup_nobatt_spec() -> mujoco.MjSpec:
+    return mujoco.MjSpec.from_file(str(MICRODUCK_GROUNDCONTACT_NOBATT_XML))
+
+
+def get_backlash_nobatt_spec() -> mujoco.MjSpec:
+    return mujoco.MjSpec.from_file(str(MICRODUCK_GROUNDCONTACT_BACKLASH_NOBATT_XML))
+
+
+def get_allcollisions_nobatt_spec() -> mujoco.MjSpec:
+    return name_servo_collision_geoms(mujoco.MjSpec.from_file(str(MICRODUCK_ALLCOLLISIONS_NOBATT_XML)))
+
+
+def get_allcollisions_backlash_nobatt_spec() -> mujoco.MjSpec:
+    return name_servo_collision_geoms(mujoco.MjSpec.from_file(str(MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_XML)))
+
+
+# HOME for the no-battery robot. HOME_FRAME does NOT stand on it: without the
+# rear pack the whole-robot CoM is 8.1 mm ahead of the middle of the feet, and
+# holding HOME 3 s (CPU MuJoCo, Feetech BAM + command delay, training
+# collisions, 8 starts with +-0.03 rad joint / 0-2 deg tilt noise) fell forward
+# 5/8 times. Re-solved by the same rule as HOME_HIP_PITCH (trunk upright, feet
+# flat, knee 0, CoM over the middle of the feet, neck/head at HOME): 14.52 deg.
+# Same test: 8/8 standing, max tilt 5.0 deg, settles 0.2-3.6 deg forward (the
+# battery model at HOME: 8/8, max 4.1, 0.2-3.0). Only the hip pitches/ankles differ.
+# Re-solved 2026-12-16 for the designer head (cad/designer_head.py; 1257 g without
+# the pack, CoM 3.6 mm higher, head 11 g heavier): 13.57 deg (was 0.2533 for the
+# stand-in head). Same 8-start hold: 8/8 standing, max tilt 4.9 deg, settles
+# 0.3-3.5 deg forward (backlash twin: 8/8, max 10.4, 2.5-9.6; it was 9.6 with the
+# stand-in head at 0.2533).
+NOBATT_HOME_HIP_PITCH = 0.2369   # rad, left (right is negated)
+NOBATT_HOME_TRUNK_Z = 0.1490     # m, lowest sole point at z=0
+NOBATT_HOME_FRAME = EntityCfg.InitialStateCfg(
+    joint_pos={
+        **HOME_FRAME.joint_pos,
+        r".*left_hip_pitch.*": NOBATT_HOME_HIP_PITCH,
+        r".*right_hip_pitch.*": -NOBATT_HOME_HIP_PITCH,
+        r".*left_ankle.*": -NOBATT_HOME_HIP_PITCH,
+        r".*right_ankle.*": NOBATT_HOME_HIP_PITCH,
+    },
+    joint_vel={".*": 0.0},
+)
+NOBATT_BACKLASH_HOME_FRAME = EntityCfg.InitialStateCfg(
+    joint_pos={r".*_backlash$": 0.0, **NOBATT_HOME_FRAME.joint_pos},
+    joint_vel={".*": 0.0},
+)
+
+# Leg/neck supply on the tether. TODO: the tether supply voltage (and its sag
+# under load) is UNCONFIRMED; these are the battery tasks' values until the
+# supply is chosen and measured. The head SCS0009 group keeps its 6 V regulator.
+NOBATT_VIN_RANGE = motors.ST3215_VIN_RANGE
+NOBATT_VIN_DROP_GAIN_RANGE = motors.ST3215_VIN_DROP_GAIN_RANGE
+if USE_XL330:
+    nobatt_actuator_groups = actuator_groups
+    nobatt_backlash_actuator_groups = backlash_actuator_groups
+else:
+    _NOBATT_LEG_KWARGS = {**_FEETECH_LEG_KWARGS, "vin_range": NOBATT_VIN_RANGE,
+                          "vin_drop_gain_range": NOBATT_VIN_DROP_GAIN_RANGE}
+    nobatt_actuator_groups = (
+        FrictionDRBamActuatorCfg(**_NOBATT_LEG_KWARGS),
+        FrictionDRBamActuatorCfg(**_FEETECH_HEAD_KWARGS),
+    )
+    nobatt_backlash_actuator_groups = (
+        BacklashEncoderBamActuatorCfg(**_NOBATT_LEG_KWARGS),
+        BacklashEncoderBamActuatorCfg(**_FEETECH_HEAD_KWARGS),
+    )
+
+
+def _nobatt_cfg(spec_fn, backlash: bool, collision: CollisionCfg) -> EntityCfg:
+    return EntityCfg(
+        spec_fn=spec_fn,
+        init_state=NOBATT_BACKLASH_HOME_FRAME if backlash else NOBATT_HOME_FRAME,
+        collisions=(collision,),
+        articulation=EntityArticulationInfoCfg(
+            actuators=nobatt_backlash_actuator_groups if backlash else nobatt_actuator_groups,
+            soft_joint_pos_limit_factor=0.9,
+        ),
+    )
+
+
+# Twins of MICRODUCK_{WALK,STANDUP,ALLCOLLISIONS}_ROBOT_CFG and their backlash cfgs.
+MICRODUCK_WALK_NOBATT_ROBOT_CFG = _nobatt_cfg(get_walk_nobatt_spec, False, FULL_COLLISION)
+MICRODUCK_WALK_BACKLASH_NOBATT_ROBOT_CFG = _nobatt_cfg(get_walk_backlash_nobatt_spec, True, FULL_COLLISION)
+MICRODUCK_STANDUP_NOBATT_ROBOT_CFG = _nobatt_cfg(get_standup_nobatt_spec, False, FULL_COLLISION)
+MICRODUCK_BACKLASH_NOBATT_ROBOT_CFG = _nobatt_cfg(get_backlash_nobatt_spec, True, FULL_COLLISION)
+MICRODUCK_ALLCOLLISIONS_NOBATT_ROBOT_CFG = _nobatt_cfg(get_allcollisions_nobatt_spec, False, FULL_COLLISION)
+MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_ROBOT_CFG = _nobatt_cfg(get_allcollisions_backlash_nobatt_spec, True, FULL_COLLISION)
 
 if __name__ == "__main__":
     import mujoco.viewer as viewer

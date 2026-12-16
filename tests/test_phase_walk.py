@@ -108,7 +108,6 @@ _PHASE_AB = (
 # What the A/B is about; the baseline numbers are pinned so a change to either side shows up here.
 _BASELINE_EVENT_RANGES = {
     ("foot_friction", "ranges"): (0.6, 1.3),
-    ("encoder_bias", "bias_range"): (-0.015, 0.015),
     ("randomize_com", "ranges"): (-0.005, 0.005),
     ("randomize_head_com", "ranges"): (-0.005, 0.005),
     ("randomize_motor_gains", "kp_range"): (0.85, 1.15),
@@ -227,6 +226,7 @@ def test_light_dr_leaves_the_shared_robot_cfgs_and_the_phase_cfg_alone():
     assert light.events["foot_friction"].params["ranges"] == pytest.approx((0.775, 1.125))
     assert again.observations["actor"].terms["projected_gravity"].params["max_angle_deg"] == 6.0
     assert vel.make_microduck_velocity_env_cfg().events["encoder_bias"].params["bias_range"] == (-0.015, 0.015)
+    assert again.events["encoder_bias"].params["bias_range"] == light.events["encoder_bias"].params["bias_range"] == (-0.04, 0.04)
 
 
 # ------------------------------------------------------------------ phase rule
@@ -430,7 +430,8 @@ def test_env_builds_63d_and_steps(task):
         light = task.endswith("-LightDR")
         em = env.event_manager
         assert em.get_term_cfg("foot_friction").params["ranges"] == pytest.approx((0.775, 1.125) if light else (0.6, 1.3))
-        assert em.get_term_cfg("encoder_bias").params["bias_range"] == pytest.approx((-0.0075, 0.0075) if light else (-0.015, 0.015))
+        # +-0.04 in both twins: servo zero calibration, not narrowed by LightDR.
+        assert em.get_term_cfg("encoder_bias").params["bias_range"] == pytest.approx((-0.04, 0.04))
         legs = env.scene["robot"].actuators[0]
         lo, hi = (10.575, 11.925) if light else (9.9, 12.6)
         assert legs.cfg.vin_range == pytest.approx((lo, hi)) and bool(((legs.vin_tensor >= lo) & (legs.vin_tensor <= hi)).all())

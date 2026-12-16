@@ -103,26 +103,24 @@
     <!-- Link trunk_base -->
     <body name="trunk_base" pos="0 0 0.12" quat="1 0 0 0" childclass="microduck">
       <freejoint name="trunk_base_freejoint" />
-      <inertial pos="-0.0204948 0.0002505727 -0.0009774587" mass="0.601462" fullinertia="0.001044849 0.001222601 0.0005660973 -3.329552e-06 -0.0003297124 -4.118051e-06" />
+      <inertial pos="-0.02188059 -4.032274e-06 -0.002568667" mass="0.567962" fullinertia="0.001004854 0.001166172 0.0005220907 2.683263e-07 -0.0003072267 1.314399e-08" />
       <!-- CAD parts (cad/build_mjcf.py) -->
       <geom type="mesh" class="visual" mesh="cad_body_left" material="cad_printed" />
-      <geom type="mesh" mesh="cad_body_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+      <geom type="mesh" mesh="cad_body_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="body_left_collision" />
       <geom type="mesh" class="visual" mesh="cad_body_right" material="cad_printed" />
-      <geom type="mesh" mesh="cad_body_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+      <geom type="mesh" mesh="cad_body_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="body_right_collision" />
       <geom type="mesh" class="visual" mesh="cad_body_base_plate" material="cad_printed" />
-      <geom type="mesh" mesh="cad_body_base_plate_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+      <geom type="mesh" mesh="cad_body_base_plate_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="body_base_plate_collision" />
       <geom type="mesh" class="visual" mesh="cad_batteryholder" material="cad_printed" />
-      <geom type="mesh" mesh="cad_batteryholder_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+      <geom type="mesh" mesh="cad_batteryholder_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="batteryholder_collision" />
       <geom type="mesh" class="visual" mesh="cad_imu_holder" material="cad_printed" />
-      <geom type="mesh" mesh="cad_imu_holder_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+      <geom type="mesh" mesh="cad_imu_holder_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="imu_holder_collision" />
       <geom type="mesh" class="visual" mesh="cad_body_inside_m_left" material="cad_servo" />
       <geom type="mesh" mesh="cad_body_inside_m_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="trunk_base_0_servo_collision" />
       <geom type="mesh" class="visual" mesh="cad_body_inside_m_right" material="cad_servo" />
       <geom type="mesh" mesh="cad_body_inside_m_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="trunk_base_1_servo_collision" />
       <geom type="mesh" class="visual" mesh="cad_battery" material="cad_battery" />
       <geom name="battery_collision" type="box" class="collision" pos="-0.0450971 -3.814697e-09 -0.03400256" size="0.01050001 0.0215 0.068" rgba="0.3 0.3 0.55 0.4" />
-      <geom type="mesh" class="visual" mesh="cad_elec_servo_driver" material="cad_elec" />
-      <geom type="mesh" class="visual" mesh="cad_elec_fe_urt_1" material="cad_elec" />
       <geom type="mesh" class="visual" mesh="cad_elec_ubec_l" material="cad_elec" />
       <geom type="mesh" class="visual" mesh="cad_elec_ubec_r" material="cad_elec" />
       <geom type="mesh" class="visual" mesh="cad_elec_buck_300w" material="cad_elec" />
@@ -138,9 +136,9 @@
         <inertial pos="0.0001400083 -0.00317817 0.02793308" mass="0.0741902" fullinertia="2.035341e-05 1.756912e-05 9.831004e-06 2.51837e-08 -1.392718e-07 3.443546e-07" />
         <!-- CAD parts (cad/build_mjcf.py) -->
         <geom type="mesh" class="visual" mesh="cad_hip_motorplate_left" material="cad_printed" />
-        <geom type="mesh" mesh="cad_hip_motorplate_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+        <geom type="mesh" mesh="cad_hip_motorplate_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="hip_motorplate_left_collision" />
         <geom type="mesh" class="visual" mesh="cad_yaw_to_roll_left" material="cad_printed" />
-        <geom type="mesh" mesh="cad_yaw_to_roll_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+        <geom type="mesh" mesh="cad_yaw_to_roll_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="yaw_to_roll_left_collision" />
         <geom type="mesh" class="visual" mesh="cad_yaw_to_roll_motor_left" material="cad_servo" />
         <geom type="mesh" mesh="cad_yaw_to_roll_motor_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="yaw2roll_0_servo_collision" />
         <!-- Link hip_l -->
@@ -151,7 +149,7 @@
           <inertial pos="0.0152183 -2.300213e-06 0.008539852" mass="0.00704129" fullinertia="1.69806e-06 2.314571e-06 1.250764e-06 -5.201632e-10 7.258322e-07 1.80539e-10" />
           <!-- CAD parts (cad/build_mjcf.py) -->
           <geom type="mesh" class="visual" mesh="cad_hip_left" material="cad_printed" />
-          <geom type="mesh" mesh="cad_hip_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+          <geom type="mesh" mesh="cad_hip_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="hip_left_collision" />
           <!-- Link upper_leg_left -->
           <body name="upper_leg_left" pos="0.0280131893 -7.17163086e-07 -0.00898627591" quat="0.5 -0.5 0.5 -0.5">
             <!-- Joint from hip_l to upper_leg_left -->
@@ -160,9 +158,9 @@
             <inertial pos="0.0168955 -0.0222784 0.01977318" mass="0.153023" fullinertia="4.230115e-05 7.901192e-05 9.205901e-05 1.950548e-05 -5.711994e-08 -2.218099e-07" />
             <!-- CAD parts (cad/build_mjcf.py) -->
             <geom type="mesh" class="visual" mesh="cad_shell_left" material="cad_printed" />
-            <geom type="mesh" mesh="cad_shell_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+            <geom type="mesh" mesh="cad_shell_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="shell_left_collision" />
             <geom type="mesh" class="visual" mesh="cad_shell_motor_cover_left" material="cad_printed" />
-            <geom type="mesh" mesh="cad_shell_motor_cover_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+            <geom type="mesh" mesh="cad_shell_motor_cover_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="shell_motor_cover_left_collision" />
             <geom type="mesh" class="visual" mesh="cad_cover_to_hip_m_left" material="cad_servo" />
             <geom type="mesh" mesh="cad_cover_to_hip_m_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="upper_leg_left_0_servo_collision" />
             <geom type="mesh" class="visual" mesh="cad_knee_to_cover_m_left" material="cad_servo" />
@@ -175,7 +173,7 @@
               <inertial pos="-0.0001724272 0.03707299 -0.01507575" mass="0.0722572" fullinertia="2.204334e-05 1.022968e-05 1.82872e-05 -1.085808e-07 9.253269e-09 2.469495e-06" />
               <!-- CAD parts (cad/build_mjcf.py) -->
               <geom type="mesh" class="visual" mesh="cad_knee_left" material="cad_printed" />
-              <geom type="mesh" mesh="cad_knee_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+              <geom type="mesh" mesh="cad_knee_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="knee_left_collision" />
               <geom type="mesh" class="visual" mesh="cad_knee_to_foot_m_left" material="cad_servo" />
               <geom type="mesh" mesh="cad_knee_to_foot_m_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="leg_0_servo_collision" />
               <!-- Link ankle_left -->
@@ -197,85 +195,78 @@
       <!-- Link neck -->
       <body name="neck" pos="0.0313004096 0.0145 0.0360304132" quat="0 0 0.707107 -0.707107">
         <!-- Joint from trunk_base to neck -->
-        <joint axis="0 0 1" name="neck_pitch" type="hinge" range="-2.40852 0.986145" class="chosen_actuator" />
+        <joint axis="0 0 1" name="neck_pitch" type="hinge" range="-2.23399 1.08214" class="chosen_actuator" />
         <joint axis="0 0 1" name="passive_neck_pitch_backlash" type="hinge" class="backlash" />
-        <inertial pos="-0.0001380117 -0.01616391 0.01438011" mass="0.0741438" fullinertia="2.367513e-05 9.806758e-06 2.082268e-05 -9.798552e-08 2.648314e-08 -1.501679e-06" />
+        <inertial pos="-0.0001148523 -0.02183507 0.01504031" mass="0.0867124" fullinertia="4.102143e-05 1.028059e-05 3.763373e-05 -3.008495e-08 1.690443e-08 2.715167e-07" />
         <!-- CAD parts (cad/build_mjcf.py) -->
         <geom type="mesh" class="visual" mesh="cad_body_to_neck_m" material="cad_servo" />
         <geom type="mesh" mesh="cad_body_to_neck_m_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="neck_0_servo_collision" />
-        <geom type="mesh" class="visual" mesh="cad_neck_cap" material="cad_head" />
-        <geom type="mesh" mesh="cad_neck_cap_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
-        <geom type="mesh" class="visual" mesh="cad_neck_arm" material="cad_head" />
-        <geom type="mesh" mesh="cad_neck_arm_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
-        <geom type="mesh" class="visual" mesh="cad_head_pitch_horn" material="cad_servo" />
+        <geom type="mesh" class="visual" mesh="cad_pitch_m_holder" material="cad_head" />
+        <geom type="mesh" mesh="cad_pitch_m_holder_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="pitch_m_holder_collision" />
+        <geom type="mesh" class="visual" mesh="cad_motor_pitch" material="cad_servo" />
+        <geom type="mesh" mesh="cad_motor_pitch_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="neck_1_servo_collision" />
         <!-- Link neck_pitch -->
-        <body name="neck_pitch" pos="4.09574509e-07 -0.0599695868 0" quat="0 1 -0 -0">
+        <body name="neck_pitch" pos="6.7378454e-06 -0.0593855953 -0.00314202604" quat="0 1 -0 -0">
           <!-- Joint from neck to neck_pitch -->
-          <joint axis="0 0 1" name="head_pitch" type="hinge" range="-0.959897 1.33521" class="chosen_actuator_small" />
+          <joint axis="0 0 1" name="head_pitch" type="hinge" range="-1.06462 1.66682" class="chosen_actuator_small" />
           <joint axis="0 0 1" name="passive_head_pitch_backlash" type="hinge" class="backlash" />
-          <inertial pos="0.005089028 0.0007530592 -0.01675094" mass="0.0193485" fullinertia="1.600842e-06 2.390266e-06 1.697947e-06 8.773065e-08 3.397644e-08 -5.206731e-08" />
+          <inertial pos="1.572269e-05 0.008197138 -0.01684835" mass="0.00796692" fullinertia="2.54292e-06 2.173947e-06 9.507478e-07 -4.779561e-10 -1.572505e-10 5.27049e-08" />
           <!-- CAD parts (cad/build_mjcf.py) -->
-          <geom type="mesh" class="visual" mesh="cad_pod_sleeve" material="cad_head" />
-          <geom type="mesh" mesh="cad_pod_sleeve_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
-          <geom type="mesh" class="visual" mesh="cad_head_pitch_servo" material="cad_servo" />
-          <geom type="mesh" mesh="cad_head_pitch_servo_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="neck_pitch_0_servo_collision" />
-          <geom type="mesh" class="visual" mesh="cad_head_yaw_horn" material="cad_servo" />
+          <geom type="mesh" class="visual" mesh="cad_pitch_m_gear" material="cad_servo" />
+          <geom type="mesh" class="visual" mesh="cad_pitch_m_fixture" material="cad_head" />
+          <geom type="mesh" mesh="cad_pitch_m_fixture_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="pitch_m_fixture_collision" />
+          <geom type="mesh" class="visual" mesh="cad_pitch_m_bearing" material="cad_head" />
+          <geom type="mesh" mesh="cad_pitch_m_bearing_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="pitch_m_bearing_collision" />
+          <geom type="mesh" class="visual" mesh="cad_gear_yaw" material="cad_servo" />
           <!-- Link yaw_roll_motion -->
-          <body name="yaw_roll_motion" pos="0 0.00845 -0.0145" quat="0 -0 -0.707107 -0.707107">
+          <body name="yaw_roll_motion" pos="1.16698675e-05 0.0197892216 -0.0176457438" quat="0 -0 -0.707107 -0.707107">
             <!-- Joint from neck_pitch to yaw_roll_motion -->
             <joint axis="0 0 1" name="head_yaw" type="hinge" range="-2.53073 2.53073" class="chosen_actuator_small" />
             <joint axis="0 0 1" name="passive_head_yaw_backlash" type="hinge" class="backlash" />
-            <inertial pos="0.003385266 0 0.01831441" mass="0.0175591" fullinertia="1.477182e-06 2.532397e-06 1.69115e-06 0 -1.489672e-07 0" />
+            <inertial pos="0.0002237085 -0.005045035 0.01677955" mass="0.0173312" fullinertia="1.818391e-06 1.136361e-06 1.531228e-06 -3.913161e-08 -3.75404e-09 6.67269e-08" />
             <!-- CAD parts (cad/build_mjcf.py) -->
-            <geom type="mesh" class="visual" mesh="cad_roll_bracket" material="cad_head" />
-            <geom type="mesh" mesh="cad_roll_bracket_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
-            <geom type="mesh" class="visual" mesh="cad_head_yaw_servo" material="cad_servo" />
-            <geom type="mesh" mesh="cad_head_yaw_servo_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="yaw_roll_motion_0_servo_collision" />
-            <geom type="mesh" class="visual" mesh="cad_head_roll_horn" material="cad_servo" />
+            <geom type="mesh" class="visual" mesh="cad_motor_yaw" material="cad_servo" />
+            <geom type="mesh" mesh="cad_motor_yaw_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="yaw_roll_motion_0_servo_collision" />
+            <geom type="mesh" class="visual" mesh="cad_yaw_m_fixture" material="cad_head" />
+            <geom type="mesh" mesh="cad_yaw_m_fixture_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="yaw_m_fixture_collision" />
+            <geom type="mesh" class="visual" mesh="cad_roll_bearing" material="cad_head" />
+            <geom type="mesh" mesh="cad_roll_bearing_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="roll_bearing_collision" />
             <!-- Link jaw_soft -->
-            <body name="jaw_soft" pos="-0.01036 0 0.014" quat="0.707107 0 -0.707107 -0">
+            <body name="jaw_soft" pos="-0.00895525591 -1.85702969e-09 0.0177643808" quat="0.707107 0 -0.707107 -0">
               <!-- Joint from yaw_roll_motion to jaw_soft -->
-              <joint axis="0 0 1" name="head_roll" type="hinge" range="-0.357792 0.357792" class="chosen_actuator_small" />
+              <joint axis="0 0 1" name="head_roll" type="hinge" range="-0.514872 0.514872" class="chosen_actuator_small" />
               <joint axis="0 0 1" name="passive_head_roll_backlash" type="hinge" class="backlash" />
-              <inertial pos="0.01017652 -0.002162368 -0.01993149" mass="0.151876" fullinertia="0.0002291097 0.0001822718 0.0001088522 -7.183416e-07 1.856484e-06 -2.161941e-06" />
+              <inertial pos="0.01370927 0.001741172 -0.02568866" mass="0.174931" fullinertia="0.000265149 0.0001969902 0.0001652326 3.648455e-06 7.170579e-06 2.122975e-08" />
               <!-- CAD parts (cad/build_mjcf.py) -->
-              <geom type="mesh" class="visual" mesh="cad_head_roll_servo" material="cad_servo" />
-              <geom type="mesh" mesh="cad_head_roll_servo_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="jaw_soft_0_servo_collision" />
-              <geom type="mesh" class="visual" mesh="cad_roll_bulkhead" material="cad_head" />
-              <geom type="mesh" mesh="cad_roll_bulkhead_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
-              <geom type="mesh" class="visual" mesh="cad_jaw_servo" material="cad_servo" />
-              <geom type="mesh" mesh="cad_jaw_servo_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="jaw_soft_1_servo_collision" />
-              <geom type="mesh" class="visual" mesh="cad_jaw_servo_cradle" material="cad_head" />
-              <geom type="mesh" mesh="cad_jaw_servo_cradle_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
-              <geom type="mesh" class="visual" mesh="cad_radxa_zero_3w" material="cad_elec" />
-              <geom type="mesh" class="visual" mesh="cad_speaker" material="cad_elec" />
-              <geom type="mesh" class="visual" mesh="cad_i2s_amp" material="cad_elec" />
-              <geom type="mesh" class="visual" mesh="cad_i2s_mic" material="cad_elec" />
+              <geom type="mesh" class="visual" mesh="cad_motor_roll" material="cad_servo" />
+              <geom type="mesh" mesh="cad_motor_roll_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="jaw_soft_0_servo_collision" />
+              <geom type="mesh" class="visual" mesh="cad_bae_plate" material="cad_head" />
+              <geom type="mesh" mesh="cad_bae_plate_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="bae_plate_collision" />
+              <geom type="mesh" class="visual" mesh="cad_head_cover" material="cad_head" />
+              <geom type="mesh" mesh="cad_head_cover_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="head_cover_collision" />
+              <geom type="mesh" class="visual" mesh="cad_face" material="cad_head" />
+              <geom type="mesh" mesh="cad_face_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="face_collision" />
+              <geom type="mesh" class="visual" mesh="cad_jaw" material="cad_head" />
+              <geom type="mesh" mesh="cad_jaw_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="jaw_collision" />
+              <geom type="mesh" class="visual" mesh="cad_motor_jaw" material="cad_servo" />
+              <geom type="mesh" mesh="cad_motor_jaw_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="jaw_soft_1_servo_collision" />
+              <geom type="mesh" class="visual" mesh="cad_f_motor_jaw" material="cad_head" />
+              <geom type="mesh" mesh="cad_f_motor_jaw_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="f_motor_jaw_collision" />
+              <geom type="mesh" class="visual" mesh="cad_controller" material="cad_elec" />
+              <geom type="mesh" class="visual" mesh="cad_driver_1" material="cad_elec" />
+              <geom type="mesh" class="visual" mesh="cad_driver_2" material="cad_elec" />
+              <geom type="mesh" class="visual" mesh="cad_camera" material="cad_elec" />
+              <geom type="mesh" class="visual" mesh="cad_mic" material="cad_elec" />
               <geom type="mesh" class="visual" mesh="cad_head_wiring" material="cad_elec" />
-              <geom type="mesh" class="visual" mesh="cad_camera_8m_219" material="cad_elec" />
-              <geom type="mesh" class="visual" mesh="cad_shell_bottom_head_shell" material="cad_head" />
-              <geom type="mesh" mesh="cad_shell_bottom_head_shell_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
-              <geom type="mesh" class="visual" mesh="cad_shell_face_part" material="cad_head" />
-              <geom type="mesh" mesh="cad_shell_face_part_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
-              <geom type="mesh" class="visual" mesh="cad_shell_jaw" material="cad_head" />
-              <geom type="mesh" mesh="cad_shell_jaw_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
-              <geom type="mesh" class="visual" mesh="cad_shell_jaw_soft" material="cad_head" />
-              <geom type="mesh" mesh="cad_shell_jaw_soft_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
-              <geom type="mesh" class="visual" mesh="cad_shell_noenoeil" material="cad_head" />
-              <geom type="mesh" mesh="cad_shell_noenoeil_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
-              <geom type="mesh" class="visual" mesh="cad_shell_soft_mouth_top" material="cad_head" />
-              <geom type="mesh" mesh="cad_shell_soft_mouth_top_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
-              <geom type="mesh" class="visual" mesh="cad_shell_top_head_shell" material="cad_head" />
-              <geom type="mesh" mesh="cad_shell_top_head_shell_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
               <!-- Frame head_camera -->
-              <site group="3" name="head_camera" pos="0.017605 -9.5e-05 -0.06299" quat="0.707107 -0 0.707107 0" />
-              <camera name="head_camera" pos="0.017605 -9.5e-05 -0.06299" quat="0.707107 0 0 -0.707107" />
+              <site group="3" name="head_camera" pos="0.01638039 3.719576e-06 -0.07168625" quat="0.707107 -0 0.707107 0" />
+              <camera name="head_camera" pos="0.01638039 3.719576e-06 -0.07168625" quat="0.707107 0 0 -0.707107" />
               <!-- Frame tof -->
-              <site group="3" name="tof" pos="0.015705 0.02128 -0.06299" quat="0.707107 -0 0.707107 0" />
+              <site group="3" name="tof" pos="0.01448039 0.02137872 -0.06918625" quat="0.707107 -0 0.707107 0" />
               <!-- Frame head_imu -->
-              <site group="3" name="head_imu" pos="0.017415 9.5e-05 -0.0419" quat="1 0 -0 0" />
+              <site group="3" name="head_imu" pos="0.01330839 1.071958e-05 -0.04613625" quat="1 0 -0 0" />
               <!-- Frame mouth_tip -->
-              <site group="3" name="mouth_tip" pos="-0.004815 0 -0.06717" quat="0.704015 -0 0.710185 0" />
+              <site group="3" name="mouth_tip" pos="-0.009319611 3.719576e-06 -0.07368625" quat="0.704015 -0 0.710185 0" />
             </body>
           </body>
         </body>
@@ -288,9 +279,9 @@
         <inertial pos="-0.0001399424 -0.003153609 0.02793308" mass="0.0741902" fullinertia="2.035341e-05 1.756912e-05 9.831004e-06 -2.518177e-08 1.392709e-07 3.443552e-07" />
         <!-- CAD parts (cad/build_mjcf.py) -->
         <geom type="mesh" class="visual" mesh="cad_hip_motorplate_right" material="cad_printed" />
-        <geom type="mesh" mesh="cad_hip_motorplate_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+        <geom type="mesh" mesh="cad_hip_motorplate_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="hip_motorplate_right_collision" />
         <geom type="mesh" class="visual" mesh="cad_yaw_to_roll_right" material="cad_printed" />
-        <geom type="mesh" mesh="cad_yaw_to_roll_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+        <geom type="mesh" mesh="cad_yaw_to_roll_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="yaw_to_roll_right_collision" />
         <geom type="mesh" class="visual" mesh="cad_yaw_to_roll_motor_right" material="cad_servo" />
         <geom type="mesh" mesh="cad_yaw_to_roll_motor_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="bearing_roll_0_servo_collision" />
         <!-- Link hip_l_2 -->
@@ -301,7 +292,7 @@
           <inertial pos="0.0152183 2.296399e-06 0.008564412" mass="0.00704129" fullinertia="1.69806e-06 2.314571e-06 1.250764e-06 5.201632e-10 7.258322e-07 -1.80539e-10" />
           <!-- CAD parts (cad/build_mjcf.py) -->
           <geom type="mesh" class="visual" mesh="cad_hip_right" material="cad_printed" />
-          <geom type="mesh" mesh="cad_hip_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+          <geom type="mesh" mesh="cad_hip_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="hip_right_collision" />
           <!-- Link upper_leg_right -->
           <body name="upper_leg_right" pos="0.0280131893 7.13348389e-07 -0.00896171594" quat="0.5 -0.5 0.5 -0.5">
             <!-- Joint from hip_l_2 to upper_leg_right -->
@@ -310,9 +301,9 @@
             <inertial pos="-0.01690103 -0.02228671 0.01975732" mass="0.153022" fullinertia="4.228048e-05 7.900608e-05 9.20963e-05 -1.95261e-05 2.79735e-08 -2.166776e-07" />
             <!-- CAD parts (cad/build_mjcf.py) -->
             <geom type="mesh" class="visual" mesh="cad_shell_right" material="cad_printed" />
-            <geom type="mesh" mesh="cad_shell_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+            <geom type="mesh" mesh="cad_shell_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="shell_right_collision" />
             <geom type="mesh" class="visual" mesh="cad_shell_motor_cover_right" material="cad_printed" />
-            <geom type="mesh" mesh="cad_shell_motor_cover_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+            <geom type="mesh" mesh="cad_shell_motor_cover_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="shell_motor_cover_right_collision" />
             <geom type="mesh" class="visual" mesh="cad_cover_to_hip_m_right" material="cad_servo" />
             <geom type="mesh" mesh="cad_cover_to_hip_m_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="upper_leg_right_0_servo_collision" />
             <geom type="mesh" class="visual" mesh="cad_knee_to_cover_m_right" material="cad_servo" />
@@ -325,7 +316,7 @@
               <inertial pos="-0.03707299 0.0001724273 -0.01507569" mass="0.0722572" fullinertia="1.022968e-05 2.204334e-05 1.82872e-05 -1.085811e-07 -2.469495e-06 -9.253166e-09" />
               <!-- CAD parts (cad/build_mjcf.py) -->
               <geom type="mesh" class="visual" mesh="cad_knee_right" material="cad_printed" />
-              <geom type="mesh" mesh="cad_knee_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" />
+              <geom type="mesh" mesh="cad_knee_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="knee_right_collision" />
               <geom type="mesh" class="visual" mesh="cad_knee_to_foot_m_right" material="cad_servo" />
               <geom type="mesh" mesh="cad_knee_to_foot_m_right_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="leg_2_0_servo_collision" />
               <!-- Link ankle_right -->
@@ -362,8 +353,6 @@
     <mesh name="cad_body_inside_m_right" file="cad/cad_body_inside_m_right.stl" />
     <mesh name="cad_body_inside_m_right_hull" file="cad/cad_body_inside_m_right.stl" maxhullvert="64" />
     <mesh name="cad_battery" file="cad/cad_battery.stl" />
-    <mesh name="cad_elec_servo_driver" file="cad/cad_elec_servo_driver.stl" />
-    <mesh name="cad_elec_fe_urt_1" file="cad/cad_elec_fe_urt_1.stl" />
     <mesh name="cad_elec_ubec_l" file="cad/cad_elec_ubec_l.stl" />
     <mesh name="cad_elec_ubec_r" file="cad/cad_elec_ubec_r.stl" />
     <mesh name="cad_elec_buck_300w" file="cad/cad_elec_buck_300w.stl" />
@@ -415,49 +404,42 @@
     <mesh name="cad_foot_right_hull" file="cad/cad_foot_right.stl" maxhullvert="64" />
     <mesh name="cad_body_to_neck_m" file="cad/cad_body_to_neck_m.stl" />
     <mesh name="cad_body_to_neck_m_hull" file="cad/cad_body_to_neck_m.stl" maxhullvert="64" />
-    <mesh name="cad_neck_cap" file="cad/cad_neck_cap.stl" />
-    <mesh name="cad_neck_cap_hull" file="cad/cad_neck_cap.stl" maxhullvert="64" />
-    <mesh name="cad_neck_arm" file="cad/cad_neck_arm.stl" />
-    <mesh name="cad_neck_arm_hull" file="cad/cad_neck_arm.stl" maxhullvert="64" />
-    <mesh name="cad_head_pitch_horn" file="cad/cad_head_pitch_horn.stl" />
-    <mesh name="cad_pod_sleeve" file="cad/cad_pod_sleeve.stl" />
-    <mesh name="cad_pod_sleeve_hull" file="cad/cad_pod_sleeve.stl" maxhullvert="64" />
-    <mesh name="cad_head_pitch_servo" file="cad/cad_head_pitch_servo.stl" />
-    <mesh name="cad_head_pitch_servo_hull" file="cad/cad_head_pitch_servo.stl" maxhullvert="64" />
-    <mesh name="cad_head_yaw_horn" file="cad/cad_head_yaw_horn.stl" />
-    <mesh name="cad_roll_bracket" file="cad/cad_roll_bracket.stl" />
-    <mesh name="cad_roll_bracket_hull" file="cad/cad_roll_bracket.stl" maxhullvert="64" />
-    <mesh name="cad_head_yaw_servo" file="cad/cad_head_yaw_servo.stl" />
-    <mesh name="cad_head_yaw_servo_hull" file="cad/cad_head_yaw_servo.stl" maxhullvert="64" />
-    <mesh name="cad_head_roll_horn" file="cad/cad_head_roll_horn.stl" />
-    <mesh name="cad_head_roll_servo" file="cad/cad_head_roll_servo.stl" />
-    <mesh name="cad_head_roll_servo_hull" file="cad/cad_head_roll_servo.stl" maxhullvert="64" />
-    <mesh name="cad_roll_bulkhead" file="cad/cad_roll_bulkhead.stl" />
-    <mesh name="cad_roll_bulkhead_hull" file="cad/cad_roll_bulkhead.stl" maxhullvert="64" />
-    <mesh name="cad_jaw_servo" file="cad/cad_jaw_servo.stl" />
-    <mesh name="cad_jaw_servo_hull" file="cad/cad_jaw_servo.stl" maxhullvert="64" />
-    <mesh name="cad_jaw_servo_cradle" file="cad/cad_jaw_servo_cradle.stl" />
-    <mesh name="cad_jaw_servo_cradle_hull" file="cad/cad_jaw_servo_cradle.stl" maxhullvert="64" />
-    <mesh name="cad_radxa_zero_3w" file="cad/cad_radxa_zero_3w.stl" />
-    <mesh name="cad_speaker" file="cad/cad_speaker.stl" />
-    <mesh name="cad_i2s_amp" file="cad/cad_i2s_amp.stl" />
-    <mesh name="cad_i2s_mic" file="cad/cad_i2s_mic.stl" />
+    <mesh name="cad_pitch_m_holder" file="cad/cad_pitch_m_holder.stl" />
+    <mesh name="cad_pitch_m_holder_hull" file="cad/cad_pitch_m_holder.stl" maxhullvert="64" />
+    <mesh name="cad_motor_pitch" file="cad/cad_motor_pitch.stl" />
+    <mesh name="cad_motor_pitch_hull" file="cad/cad_motor_pitch.stl" maxhullvert="64" />
+    <mesh name="cad_pitch_m_gear" file="cad/cad_pitch_m_gear.stl" />
+    <mesh name="cad_pitch_m_fixture" file="cad/cad_pitch_m_fixture.stl" />
+    <mesh name="cad_pitch_m_fixture_hull" file="cad/cad_pitch_m_fixture.stl" maxhullvert="64" />
+    <mesh name="cad_pitch_m_bearing" file="cad/cad_pitch_m_bearing.stl" />
+    <mesh name="cad_pitch_m_bearing_hull" file="cad/cad_pitch_m_bearing.stl" maxhullvert="64" />
+    <mesh name="cad_gear_yaw" file="cad/cad_gear_yaw.stl" />
+    <mesh name="cad_motor_yaw" file="cad/cad_motor_yaw.stl" />
+    <mesh name="cad_motor_yaw_hull" file="cad/cad_motor_yaw.stl" maxhullvert="64" />
+    <mesh name="cad_yaw_m_fixture" file="cad/cad_yaw_m_fixture.stl" />
+    <mesh name="cad_yaw_m_fixture_hull" file="cad/cad_yaw_m_fixture.stl" maxhullvert="64" />
+    <mesh name="cad_roll_bearing" file="cad/cad_roll_bearing.stl" />
+    <mesh name="cad_roll_bearing_hull" file="cad/cad_roll_bearing.stl" maxhullvert="64" />
+    <mesh name="cad_motor_roll" file="cad/cad_motor_roll.stl" />
+    <mesh name="cad_motor_roll_hull" file="cad/cad_motor_roll.stl" maxhullvert="64" />
+    <mesh name="cad_bae_plate" file="cad/cad_bae_plate.stl" />
+    <mesh name="cad_bae_plate_hull" file="cad/cad_bae_plate.stl" maxhullvert="64" />
+    <mesh name="cad_head_cover" file="cad/cad_head_cover.stl" />
+    <mesh name="cad_head_cover_hull" file="cad/cad_head_cover.stl" maxhullvert="64" />
+    <mesh name="cad_face" file="cad/cad_face.stl" />
+    <mesh name="cad_face_hull" file="cad/cad_face.stl" maxhullvert="64" />
+    <mesh name="cad_jaw" file="cad/cad_jaw.stl" />
+    <mesh name="cad_jaw_hull" file="cad/cad_jaw.stl" maxhullvert="64" />
+    <mesh name="cad_motor_jaw" file="cad/cad_motor_jaw.stl" />
+    <mesh name="cad_motor_jaw_hull" file="cad/cad_motor_jaw.stl" maxhullvert="64" />
+    <mesh name="cad_f_motor_jaw" file="cad/cad_f_motor_jaw.stl" />
+    <mesh name="cad_f_motor_jaw_hull" file="cad/cad_f_motor_jaw.stl" maxhullvert="64" />
+    <mesh name="cad_controller" file="cad/cad_controller.stl" />
+    <mesh name="cad_driver_1" file="cad/cad_driver_1.stl" />
+    <mesh name="cad_driver_2" file="cad/cad_driver_2.stl" />
+    <mesh name="cad_camera" file="cad/cad_camera.stl" />
+    <mesh name="cad_mic" file="cad/cad_mic.stl" />
     <mesh name="cad_head_wiring" file="cad/cad_head_wiring.stl" />
-    <mesh name="cad_camera_8m_219" file="cad/cad_camera_8m_219.stl" />
-    <mesh name="cad_shell_bottom_head_shell" file="cad/cad_shell_bottom_head_shell.stl" />
-    <mesh name="cad_shell_bottom_head_shell_hull" file="cad/cad_shell_bottom_head_shell.stl" maxhullvert="64" />
-    <mesh name="cad_shell_face_part" file="cad/cad_shell_face_part.stl" />
-    <mesh name="cad_shell_face_part_hull" file="cad/cad_shell_face_part.stl" maxhullvert="64" />
-    <mesh name="cad_shell_jaw" file="cad/cad_shell_jaw.stl" />
-    <mesh name="cad_shell_jaw_hull" file="cad/cad_shell_jaw.stl" maxhullvert="64" />
-    <mesh name="cad_shell_jaw_soft" file="cad/cad_shell_jaw_soft.stl" />
-    <mesh name="cad_shell_jaw_soft_hull" file="cad/cad_shell_jaw_soft.stl" maxhullvert="64" />
-    <mesh name="cad_shell_noenoeil" file="cad/cad_shell_noenoeil.stl" />
-    <mesh name="cad_shell_noenoeil_hull" file="cad/cad_shell_noenoeil.stl" maxhullvert="64" />
-    <mesh name="cad_shell_soft_mouth_top" file="cad/cad_shell_soft_mouth_top.stl" />
-    <mesh name="cad_shell_soft_mouth_top_hull" file="cad/cad_shell_soft_mouth_top.stl" maxhullvert="64" />
-    <mesh name="cad_shell_top_head_shell" file="cad/cad_shell_top_head_shell.stl" />
-    <mesh name="cad_shell_top_head_shell_hull" file="cad/cad_shell_top_head_shell.stl" maxhullvert="64" />
     <material name="cad_printed" rgba="0.05 0.05 0.05 1" />
     <material name="cad_servo" rgba="0.22 0.22 0.24 1" />
     <material name="cad_foot" rgba="0.05 0.05 0.05 1" />

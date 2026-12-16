@@ -1,0 +1,96 @@
+{
+ "neck_pitch": {
+  "home": 0.3491,
+  "at_home": [],
+  "plus": {
+   "deg_from_home": 45.0,
+   "q": 1.1344981633974482,
+   "parts": [
+    [
+     "Body to Neck M",
+     "IMU Holder",
+     3.2
+    ]
+   ]
+  },
+  "minus": {
+   "deg_from_home": 151.0,
+   "q": -2.2863471705114375,
+   "parts": [
+    [
+     "Jaw",
+     "Shell_Right",
+     5.5
+    ],
+    [
+     "Jaw",
+     "Shell_Left",
+     3.5
+    ]
+   ]
+  }
+ },
+ "head_pitch": {
+  "home": 0.3491,
+  "at_home": [],
+  "plus": {
+   "deg_from_home": 78.5,
+   "q": 1.7191834628155487,
+   "parts": [
+    [
+     "Pitch M Fixture",
+     "Pitch M Holder",
+     2.0
+    ]
+   ]
+  },
+  "minus": {
+   "deg_from_home": 84.0,
+   "q": -1.116976571675237,
+   "parts": [
+    [
+     "Head Cover",
+     "Body_Right",
+     2.2
+    ],
+    [
+     "Head Cover",
+     "Body_Left",
+     0.7
+    ]
+   ]
+  }
+ },
+ "head_yaw": {
+  "home": 0.0,
+  "at_home": [],
+  "plus": null,
+  "minus": null
+ },
+ "head_roll": {
+  "home": 0.0,
+  "at_home": [],
+  "plus": {
+   "deg_from_home": 33.0,
+   "q": 0.5759586531581288,
+   "parts": [
+    [
+     "Bae Plate",
+     "Pitch M Fixture",
+     15.7
+    ]
+   ]
+  },
+  "minus": {
+   "deg_from_home": 32.5,
+   "q": -0.5672320068981571,
+   "parts": [
+    [
+     "Bae Plate",
+     "Pitch M Fixture",
+     2.5
+    ]
+   ]
+  }
+ }
+}

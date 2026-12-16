@@ -174,8 +174,8 @@ pins two numbers of the leg motor model:
 | What | Sim assumption | Why it matters |
 |---|---|---|
 | Motor behaviour (both servos) | scaled/estimated models | the largest sim-to-real gap; `docs/bam_bench.md` |
-| Robot weight | 1.507 kg (Dec 9 CAD + estimated electronics, `BODY_ELEC`/`LUMP_G` in cad/build_mjcf.py); trunk mass x0.95-1.35 | balance and torque |
+| Robot weight | 1.497 kg (Dec 9 body CAD + Dec 16 designer head CAD + estimated electronics, `BODY_ELEC`/`LUMP_G` in cad/build_mjcf.py; the two servo bus boards are now in the head); trunk mass x0.95-1.35 | balance and torque |
 | Command delay | 10-30 ms (bus response measured < 20 ms) | timing of every step |
 | Gear backlash | +-1 deg (`-Backlash-` tasks) | foot placement |
 | Sole material | friction 0.4-1.3 | slipping |
-| Head | design (cad/head), 181 g above head_pitch, electronics estimated; x0.8-1.3 | balance; head_pitch servo load (5.3 g.m vs 4.9 budget) |
+| Head | designer CAD (Dec 16, cad/designer_head.py), 200 g above head_pitch, electronics masses estimated; x0.8-1.3 | balance; head_pitch servo load (worst-case gravity moment 10.1 g.m vs 4.9 budget) |

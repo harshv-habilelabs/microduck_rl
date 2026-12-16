@@ -2,8 +2,13 @@
 """Build every walking MJCF from the CAD (legs, trunk, neck, head), in one pass.
 
 Single source of truth: the user's CAD assembly STLs for the legs, trunk and
-neck servo, and the head design in cad/head/ (cad/head/design_head.py, built
-around that CAD: stl/*.stl + stl/head_design.json). From them, together:
+neck servo, and the head. Two head sources (--head):
+  designer (default)  the mechanical designer's head CAD (Dec 16 export), an STL
+                      dir in the same assembly frame as the body (--head-dir);
+                      bodies, joint axes, sites: cad/designer_head.py
+  standin             the head designed in code, cad/head/ (design_head.py:
+                      stl/*.stl + stl/head_design.json), kept selectable
+From them, together:
 
   joints     axis lines read off the servo placeholders (extract_kinematics.py)
   shapes     every printed part and servo, as visual meshes in its body frame
@@ -26,9 +31,10 @@ legs, and must be re-solved for this robot (HOME, keyframes) anyway.
 
 Still NOT from the CAD, because the CAD does not contain them (written into
 the report this prints, and into docs):
-  - the head is a design (cad/head/), not yet printed or weighed; its
-    electronics (Radxa Zero 3W, camera, speaker, amp, mic, wiring) are lumped
-    masses (LUMP_G, ESTIMATES)
+  - head electronics masses (LUMP_G, ESTIMATES): designer head = Radxa Zero 3W
+    ("Controller"), 2 bus servo adapters ("Driver 1/2"), camera, mic: shapes from
+    the CAD, masses estimated, spread over each part's convex hull; head wiring
+    is a lumped box (no shape). Stand-in head: all lumped boxes (+ speaker, amp).
   - the IMU board itself: the CAD has its holder ("IMU Holder", a trunk part);
     the chip's place on it is assumed (IMU_BOARD_MM, IMU_CHIP_HALF_MM, see `imu_site`)
   - the body electronics (servo bus boards, UBECs, 300 W buck, IMU board,
@@ -38,11 +44,35 @@ the report this prints, and into docs):
 
 Run (STL dirs are DATA, pass them as arguments):
 
-    python -I cad/build_mjcf.py <assembly-stl-dir> <battery-stl-dir>
+    python -I cad/build_mjcf.py <assembly-stl-dir> <battery-stl-dir> --head-dir <designer-head-stl-dir>
+    python -I cad/build_mjcf.py <assembly-stl-dir> <battery-stl-dir> --head standin
 
 It rewrites robot_{walk,groundcontact,allcollisions}{,_backlash}.xml in place
 and writes meshes to assets/cad/. It is idempotent: run it again after a CAD
 change. The roller variants are a different foot and are left alone.
+
+No-battery variant (tethered robot, no 240 g pack):
+
+    python -I cad/build_mjcf.py <assembly-stl-dir> --no-battery --head-dir <designer-head-stl-dir>
+
+writes a parallel set robot_{walk,groundcontact,allcollisions}{,_backlash}_nobatt.xml,
+each rewritten from its battery twin (run the battery build first; the twin is
+the template). The pack is dropped entirely: its mass and inertia (trunk_base
+mass, CoM and inertia are recomputed without it), its visual geom, its
+battery_collision box and the cad_battery mesh/material. Everything else is the
+battery twin's. The battery holder stays on the robot (an assumption). The
+meshes are shared, so this mode neither wipes nor rewrites assets/cad/.
+
+battery_collision was the walk tasks' low-body floor detector ("pack touched
+the floor -> end episode"). Its replacement is `batteryholder_collision`:
+  - walk models (feet-only collision): a box geom = the bounding box of the
+    BatteryHolder CAD mesh in the trunk frame, with battery_collision's class
+    and contype/conaffinity ("collision", 3/3);
+  - groundcontact / allcollisions: the holder's own hull already carries that
+    name (class "collision", as battery_collision had), so no box is added (a
+    second geom of the same name would not compile).
+The holder sits much higher than the pack did (lowest point trunk z -18 mm;
+the pack hung to -102 mm), so it touches the floor only in a real fall.
 """
 from __future__ import annotations
 
@@ -88,8 +118,11 @@ SCS0009_G = 13.2        # datasheet
 #   amp      WeAct I2S Speaker Module (PCM5100A + 2x NS4150B), 18.24 sq: 2 ESTIMATE
 #   mic      INMP441 breakout, ~14 x 14: 1.2 ESTIMATE
 #   wiring   head cable slack: 8 ESTIMATE;  horn: SCS0009 round horn 1.0 ESTIMATE
+#   driver   (designer head) Waveshare Bus Servo Adapter (A): 42 x 33 mm, the
+#            "Driver 1/2" outline; 16 g Waveshare product page (a retailer lists
+#            21.2 g). 16 vendor, unverified
 LUMP_G = {"horn": 1.0, "compute": 13.5, "camera": 5.0, "speaker": 8.0, "amp": 2.0,
-          "mic": 1.2, "wiring": 8.0}
+          "mic": 1.2, "wiring": 8.0, "driver": 16.0}
 # Body electronics, lumped on the trunk: name -> (grams, lower corner (trunk
 # frame, mm), size (mm), source). Every mass is an ESTIMATE until weighed; the
 # vendor-listed ones are marked so. PLACEMENT IS AN ASSUMPTION: the Dec 9 torso
@@ -119,6 +152,9 @@ BODY_ELEC = {
     # Torso wiring: 11 ST3215 bus leads, power leads, connectors. ESTIMATE
     "elec_torso_wiring": (30.0, (-27.0, -30.0, 6.0), (60.0, 60.0, 40.0), "ESTIMATE"),
 }
+# The designer head carries the two servo bus boards ("Driver 1/2"), so with
+# --head designer these trunk lumps are dropped (they are the same boards).
+HEAD_MOVED_ELEC = ("elec_servo_driver", "elec_fe_urt_1")
 # Part name -> grams measured on a scale. Overrides the shell/infill model.
 MEASURED_G: dict[str, float] = {}
 
@@ -134,12 +170,34 @@ def to_trunk(p_mm):
     return (np.asarray(p_mm, float) - ORIGIN_A) @ R_A2T.T + ORIGIN_T
 
 
+# Head source: None = the stand-in (cad/head/stl); else a designer_head.DesignerHead.
+_HEAD = None
+_HEAD_INFO = None
+
+
+def use_head(mode: str, head_dir: Path | None = None):
+    """Select the head source for load_parts / head_design / build."""
+    global _HEAD, _HEAD_INFO
+    _HEAD_INFO = None
+    if mode == "standin":
+        _HEAD = None
+        return
+    if mode != "designer" or head_dir is None:
+        raise SystemExit("--head designer needs --head-dir <designer head STL dir>")
+    import designer_head
+    _HEAD = designer_head.DesignerHead(Path(head_dir), to_trunk, read_tris)
+
+
+def trunk_elec():
+    return [n for n in BODY_ELEC if _HEAD is None or n not in HEAD_MOVED_ELEC]
+
+
 # ---------------------------------------------------------------------------
 # Bodies. (MJCF name, joint, printed parts, servo parts). %s -> Left/Right.
 IMU_HOLDER = "IMU Holder"
 TRUNK = dict(printed=["Body_Left", "Body_Right", "Body_Base_Plate", "BatteryHolder", IMU_HOLDER],
              servos=["Body Inside M left", "Body Inside M Right"],
-             battery="Battery", elec=list(BODY_ELEC))
+             battery="Battery", elec=list(BODY_ELEC))    # build uses trunk_elec() (head-dependent)
 # The neck servo's CASE is the neck link: the trunk shells (Body_Left/Right)
 # carry discs bolted to both of its horns, so the horns stay with the trunk and
 # the case turns with neck_pitch. Its top carries the head (cad/head).
@@ -170,7 +228,8 @@ HEAD_EXCLUDES_SETS = [set(x) for x in HEAD_EXCLUDES]
 # colliding beyond FREE_LIMIT_DEG, is capped at FREE_LIMIT_DEG from HOME (FREE_LIMIT_HEAD_DEG for the 300-deg SCS0009 head
 # servos). The neck and head joints are swept the same way (head_limits_sweep.json).
 JOINT_LIMIT_SOURCE = HERE / "joint_limits_sweep.json"
-HEAD_LIMIT_SOURCE = HERE / "head_limits_sweep.json"
+HEAD_LIMIT_SOURCE = HERE / "head_limits_sweep.json"                    # stand-in head
+HEAD_LIMIT_SOURCE_DESIGNER = HERE / "head_limits_sweep_designer.json"  # designer head
 
 # IMU: the CAD (Dec 9 export) has its holder, "IMU Holder", a printed trunk part:
 # an 18.0 x 25.5 x 2.0 mm plate (trunk z 33.2..35.2) with four 1.7 mm corner holes
@@ -193,6 +252,9 @@ NECK_BODY = "neck"
 VARIANTS = ["robot_walk.xml", "robot_walk_backlash.xml",
             "robot_groundcontact.xml", "robot_groundcontact_backlash.xml",
             "robot_allcollisions.xml", "robot_allcollisions_backlash.xml"]
+NOBATT_SUFFIX = "_nobatt"          # robot_walk.xml -> robot_walk_nobatt.xml (--no-battery)
+BATTERY_HOLDER = "BatteryHolder"
+HOLDER_COLLISION = "batteryholder_collision"
 
 MATERIALS = {   # printed parts black (the user's filament); servos a shade lighter
     "cad_printed": "0.05 0.05 0.05 1",
@@ -336,8 +398,8 @@ def to_com_inertia(m0, m1, m2):
 
 # ---------------------------------------------------------------------------
 
-def load_parts(asm: Path, batt: Path):
-    on_disk = {key(f.stem): f for d in (asm, batt) for f in d.glob("*.stl")}
+def load_parts(asm: Path, batt: Path | None):
+    on_disk = {key(f.stem): f for d in (asm, batt) if d is not None for f in d.glob("*.stl")}
     head = {key(f.stem): f for f in HEAD_DIR.glob("*.stl")}
 
     def get(name):
@@ -346,7 +408,11 @@ def load_parts(asm: Path, batt: Path):
         p = on_disk.get(key(name))
         if p is not None:
             return to_trunk(read_tris(p).reshape(-1, 3)).reshape(-1, 3, 3)
-        p = head.get(key(name))           # head parts: already trunk frame
+        if _HEAD is not None:             # designer head: assembly frame
+            if name in head_design()["parts"]:
+                return _HEAD.tris(name)
+            raise SystemExit(f"missing STL for part {name!r}")
+        p = head.get(key(name))           # stand-in head parts: already trunk frame
         if p is None:
             raise SystemExit(f"missing STL for part {name!r}")
         return read_tris(p)
@@ -373,7 +439,19 @@ def body_elec_box(name, get):
 
 
 def head_design():
+    global _HEAD_INFO
+    if _HEAD is not None:
+        if _HEAD_INFO is None:
+            _HEAD_INFO = _HEAD.describe()
+        return _HEAD_INFO
     return json.loads((HEAD_DIR / "head_design.json").read_text())
+
+
+def mass_tris(name):
+    """Closed trunk-frame triangles to take a part's mass properties from, when
+    its drawn mesh is open (designer head: motors -> vendor solid at the fitted
+    pose; boards/pivot stub -> convex hull). None: use the drawn mesh."""
+    return None if _HEAD is None else _HEAD.mass_tris(name) if name in head_design()["parts"] else None
 
 
 def kinematics(on_disk):
@@ -454,7 +532,7 @@ def fmt(v, p=7):
 
 # ---------------------------------------------------------------------------
 
-def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
+def build(asm: Path, batt: Path | None, robot_dir: Path, vis_grid: float, no_battery: bool = False):
     get, on_disk = load_parts(asm, batt)
     kin = kinematics(on_disk)
     Rb, old_neck_y = body_rotations(robot_dir / "robot_walk.xml")
@@ -462,9 +540,10 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
 
     # parent of every rebuilt body, and the joint whose axis its origin is on
     bodies = {"trunk_base": dict(parent=None, joint=None, anchor=np.zeros(3), parts=[])}
+    battery = [] if no_battery else [(TRUNK["battery"], "battery")]
     tparts = [(n, "printed") for n in TRUNK["printed"]] + \
-             [(n, "servo") for n in TRUNK["servos"]] + [(TRUNK["battery"], "battery")] + \
-             [(n, "body_elec") for n in TRUNK["elec"]]
+             [(n, "servo") for n in TRUNK["servos"]] + battery + \
+             [(n, "body_elec") for n in trunk_elec()]
     bodies["trunk_base"]["parts"] = tparts
     for side, S in (("left", "Left"), ("right", "Right")):
         parent = "trunk_base"
@@ -488,12 +567,14 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
         "PLA_DENSITY_g_per_mm3": PLA_DENSITY, "WALL_MM": WALL_MM, "INFILL": INFILL,
         "ST3215_G": ST3215_G, "BATTERY_G": BATTERY_G, "MEASURED_G": MEASURED_G,
         "SCS0009_G": SCS0009_G, "LUMP_G (head, estimates)": LUMP_G, "head_params": H["params"],
-        "BODY_ELEC (trunk, estimates; placement assumed)": {k: v[0] for k, v in BODY_ELEC.items()}}}
+        "BODY_ELEC (trunk, estimates; placement assumed)": {k: BODY_ELEC[k][0] for k in trunk_elec()},
+        "head_source": "standin" if _HEAD is None else "designer",
+        "head_servos": H.get("servos")}}
     for b, info in bodies.items():
         if info["joint"] is None:
             continue
         z = Rb[b][:, 2]
-        d = kin[info["joint"]][1] if info["joint"] in kin else np.array(HEAD_AXIS[info["joint"]])
+        d = kin[info["joint"]][1] if info["joint"] in kin else np.array(H.get("axes", HEAD_AXIS)[info["joint"]])
         ang = np.degrees(np.arccos(min(1.0, abs(z @ d))))
         report["axis_check_deg"][b] = round(float(ang), 6)
         if ang > 0.01:
@@ -501,9 +582,10 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
 
     # -- per-body meshes and mass properties --------------------------------
     mesh_dir = robot_dir / "assets" / MESH_SUBDIR
-    mesh_dir.mkdir(parents=True, exist_ok=True)
-    for old in mesh_dir.glob("*.stl"):
-        old.unlink()
+    if not no_battery:            # no-battery mode shares the battery build's meshes
+        mesh_dir.mkdir(parents=True, exist_ok=True)
+        for old in mesh_dir.glob("*.stl"):
+            old.unlink()
     geoms = {}
     for b, info in bodies.items():
         if not info["parts"]:
@@ -516,14 +598,16 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
             Tt = get(name)                                   # trunk frame, mm
             Tb = (Tt.reshape(-1, 3) - o) @ R                 # body frame, mm
             Tb = Tb.reshape(-1, 3, 3)
+            Tm = mass_tris(name)                             # closed proxy of an open mesh
+            Tm = Tb if Tm is None else ((Tm.reshape(-1, 3) - o) @ R).reshape(-1, 3, 3)
             if kind in ("printed", "foot"):
-                m0, m1, m2 = printed_props(consistent_winding(Tb), name)
+                m0, m1, m2 = printed_props(consistent_winding(Tm), name)
             elif kind == "servo":
                 m0, m1, m2 = solid_props_at_mass(Tb, ST3215_G)
             elif kind == "scs0009":
-                m0, m1, m2 = solid_props_at_mass(Tb, SCS0009_G)
+                m0, m1, m2 = solid_props_at_mass(Tm, SCS0009_G)
             elif kind in LUMP_G:
-                m0, m1, m2 = solid_props_at_mass(Tb, LUMP_G[kind])
+                m0, m1, m2 = solid_props_at_mass(Tm, LUMP_G[kind])
             elif kind == "body_elec":
                 m0, m1, m2 = solid_props_at_mass(Tb, BODY_ELEC[name][0])
             else:
@@ -531,7 +615,11 @@ def build(asm: Path, batt: Path, robot_dir: Path, vis_grid: float):
             partmass[name] = round(float(m0), 2)
             M0 += m0; M1 = M1 + m1; M2 = M2 + m2
             slug = "cad_" + re.sub(r"[^a-z0-9]+", "_", key(name)).strip("_")
-            write_stl(mesh_dir / f"{slug}.stl", cluster(Tb / 1000.0, vis_grid / 1000.0))
+            if no_battery:
+                if not (mesh_dir / f"{slug}.stl").exists():
+                    raise SystemExit(f"--no-battery: mesh {slug}.stl missing; run the battery build first")
+            else:
+                write_stl(mesh_dir / f"{slug}.stl", cluster(Tb / 1000.0, vis_grid / 1000.0))
             # full-resolution hull source for collision (vertices only matter)
             glist.append(dict(slug=slug, kind=kind, name=name, tb=Tb))
         m, com, J = to_com_inertia(M0, M1, M2)
@@ -614,7 +702,8 @@ def strip_body(el):
             el.remove(ch)
 
 
-def rewrite(path: Path, bodies, geoms, sites, ranges):
+def rewrite(path: Path, bodies, geoms, sites, ranges, out: Path | None = None, no_battery: bool = False):
+    """Rewrite `path` (the template) into `out` (default: in place)."""
     tree = parse(path)
     root = tree.getroot()
     mode = "walk" if path.name.startswith("robot_walk") else "full"
@@ -686,7 +775,23 @@ def rewrite(path: Path, bodies, geoms, sites, ranges):
                     # servo housings: the fall tasks' impact sensor watches these
                     n = servo_count.get(bname, 0); servo_count[bname] = n + 1
                     attrs["name"] = f"{bname}_{n}_servo_collision"
+                else:
+                    # Every hull gets a *_collision name: the robot cfgs'
+                    # CollisionCfg keeps only geoms matching ".*_collision" and
+                    # switches the rest off, so an unnamed hull (trunk shells,
+                    # hips, leg shells, knees, head shells, horns) never touched
+                    # the floor. The walk model is untouched (feet only).
+                    attrs["name"] = f"{g['slug'].removeprefix('cad_')}_collision"
             el.insert(k, ET.Element("geom", attrs)); k += 1
+            if no_battery and mode == "walk" and g["name"] == BATTERY_HOLDER:
+                # battery_collision's stand-in: the holder's bounding box (see the
+                # module docstring). In the full models the hull above has the name.
+                V = g["tb"].reshape(-1, 3) / 1000.0
+                lo, hi = V.min(0), V.max(0)
+                el.insert(k, ET.Element("geom", {
+                    "name": HOLDER_COLLISION, "type": "box", "class": "collision",
+                    "pos": fmt((lo + hi) / 2, 7), "size": fmt((hi - lo) / 2, 7),
+                    "rgba": "0.3 0.3 0.55 0.4", "contype": "3", "conaffinity": "3"})); k += 1
         if bname in FOOT_BODY.values():
             side = "left" if bname == "ankle_left" else "right"
             for s in el.findall("site"):
@@ -753,7 +858,10 @@ def rewrite(path: Path, bodies, geoms, sites, ranges):
             "<!-- Robot bodies generated by cad/build_mjcf.py from the user's CAD (legs, trunk,\n"
             "     neck servo) and the head design in cad/head/. Do not hand-edit those bodies;\n"
             "     rerun the script. -->\n")
-    path.write_text(head + body + "\n")
+    if no_battery:
+        head += ("<!-- NO-BATTERY variant (--no-battery): no battery pack; the holder stays.\n"
+                 "     Floor detector: batteryholder_collision. -->\n")
+    (out or path).write_text(head + body + "\n")
 
 
 def leg_joint_ranges(path: Path = JOINT_LIMIT_SOURCE) -> dict[str, tuple[float, float]]:
@@ -779,9 +887,14 @@ def leg_joint_ranges(path: Path = JOINT_LIMIT_SOURCE) -> dict[str, tuple[float, 
 SYMMETRIC_HEAD = ("head_yaw", "head_roll")
 
 
-def head_joint_ranges(path: Path = HEAD_LIMIT_SOURCE) -> dict[str, tuple[float, float]]:
-    """{joint: (lo, hi)} rad for neck_pitch and the head joints, from the sweep."""
+def head_joint_ranges(path: Path | None = None) -> dict[str, tuple[float, float]]:
+    """{joint: (lo, hi)} rad for neck_pitch and the head joints, from the sweep
+    of the selected head (stand-in or designer)."""
+    if path is None:
+        path = HEAD_LIMIT_SOURCE if _HEAD is None else HEAD_LIMIT_SOURCE_DESIGNER
     if not path.exists():
+        if _HEAD is not None:
+            raise SystemExit(f"{path.name} missing: run cad/sweep_joint_limits.py on the designer head")
         return {}
     sw = json.loads(path.read_text())
     mg = np.radians(LIMIT_MARGIN_DEG)
@@ -800,15 +913,31 @@ def head_joint_ranges(path: Path = HEAD_LIMIT_SOURCE) -> dict[str, tuple[float, 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("asm_dir", type=Path)
-    ap.add_argument("battery_dir", type=Path)
+    ap.add_argument("battery_dir", type=Path, nargs="?", default=None,
+                    help="dir with Battery.stl (not needed with --no-battery)")
     ap.add_argument("--robot-dir", type=Path, default=ROBOT_DIR)
     ap.add_argument("--vis-grid-mm", type=float, default=0.4,
                     help="vertex clustering for visual meshes (mass/collision use full meshes)")
-    ap.add_argument("--report", type=Path, default=HERE / "out" / "build_mjcf_report.json")
+    ap.add_argument("--report", type=Path, default=None,
+                    help="default cad/out/build_mjcf_report{,_nobatt}.json")
+    ap.add_argument("--no-battery", action="store_true",
+                    help="write the *_nobatt.xml set from the battery XMLs (see the docstring)")
+    ap.add_argument("--head", choices=("designer", "standin"), default="designer",
+                    help="head source (see the docstring); designer needs --head-dir")
+    ap.add_argument("--head-dir", type=Path, default=None,
+                    help="the designer's head STL dir (assembly frame, mm)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    use_head(args.head, args.head_dir)
+    if args.battery_dir is None and not args.no_battery:
+        ap.error("battery_dir is required unless --no-battery")
+    if args.report is None:
+        sfx = NOBATT_SUFFIX if args.no_battery else ""
+        args.report = HERE / "out" / f"build_mjcf_report{sfx}.json"
 
-    bodies, geoms, sites, report = build(args.asm_dir, args.battery_dir, args.robot_dir, args.vis_grid_mm)
+    bodies, geoms, sites, report = build(args.asm_dir, args.battery_dir, args.robot_dir, args.vis_grid_mm,
+                                         no_battery=args.no_battery)
+    report["no_battery"] = args.no_battery
     print(json.dumps(report, indent=1))
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=1))
@@ -818,9 +947,11 @@ def main() -> int:
     print("joint ranges (deg):", {k: tuple(round(float(np.degrees(x)), 1) for x in v)
                                       for k, v in ranges.items()})
     for v in VARIANTS:
-        rewrite(args.robot_dir / v, bodies, geoms, sites, ranges)
-        m = mujoco.MjModel.from_xml_path(str(args.robot_dir / v))
-        print(f"{v:40s} compiles: nbody {m.nbody} ngeom {m.ngeom} nmesh {m.nmesh} "
+        src = args.robot_dir / v
+        dst = src.with_name(src.stem + NOBATT_SUFFIX + src.suffix) if args.no_battery else src
+        rewrite(src, bodies, geoms, sites, ranges, out=dst, no_battery=args.no_battery)
+        m = mujoco.MjModel.from_xml_path(str(dst))
+        print(f"{dst.name:40s} compiles: nbody {m.nbody} ngeom {m.ngeom} nmesh {m.nmesh} "
               f"mass {m.body_subtreemass[1]:.4f} kg")
     return 0
 

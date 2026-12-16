@@ -84,6 +84,17 @@ from .microduck_phase_walk_env_cfg import (
     MicroduckPhaseWalkLightDrRlCfg,
     MicroduckPhaseWalkRlCfg,
 )
+from .microduck_getup_env_cfg import (
+    make_microduck_getup_env_cfg,
+    MicroduckGetUpLightDrRlCfg,
+    MicroduckGetUpRlCfg,
+)
+from .microduck_phase_walk_nobatt_env_cfg import (
+    make_microduck_phase_walk_nobatt_env_cfg,
+    nobatt_robot_cfg,
+    MicroduckPhaseWalkNoBattLightDrRlCfg,
+    MicroduckPhaseWalkNoBattRlCfg,
+)
 from .backlash import make_backlash_variant
 
 # Standard velocity task
@@ -112,6 +123,23 @@ register_mjlab_task(
     env_cfg=make_microduck_phase_walk_env_cfg(light_dr=True),
     play_env_cfg=make_microduck_phase_walk_env_cfg(play=True, light_dr=True),
     rl_cfg=MicroduckPhaseWalkLightDrRlCfg,
+    runner_cls=MicroduckOnPolicyRunner,
+)
+
+# Get-up: from face-down / face-up / side to the phase-walk HOME stance, one
+# policy (docs/getup.md). 61-D actor like velocity.
+register_mjlab_task(
+    task_id="Mjlab-GetUp-Flat-MicroDuck",
+    env_cfg=make_microduck_getup_env_cfg(),
+    play_env_cfg=make_microduck_getup_env_cfg(play=True),
+    rl_cfg=MicroduckGetUpRlCfg,
+    runner_cls=MicroduckOnPolicyRunner,
+)
+register_mjlab_task(
+    task_id="Mjlab-GetUp-Flat-MicroDuck-LightDR",
+    env_cfg=make_microduck_getup_env_cfg(light_dr=True),
+    play_env_cfg=make_microduck_getup_env_cfg(play=True, light_dr=True),
+    rl_cfg=MicroduckGetUpLightDrRlCfg,
     runner_cls=MicroduckOnPolicyRunner,
 )
 
@@ -268,6 +296,7 @@ register_mjlab_task(
 # VelStand → robot_allcollisions_backlash.xml, StandUp → robot_groundcontact_backlash.xml. Obs/action dims are
 # unchanged vs the base tasks.
 from mjlab_microduck.robot.microduck_constants import (
+    MICRODUCK_GETUP_BACKLASH_ROBOT_CFG,
     MICRODUCK_ALLCOLLISIONS_BACKLASH_ROBOT_CFG,
     MICRODUCK_BACKLASH_ROBOT_CFG,
     MICRODUCK_ROLLERS_BACKLASH_ROBOT_CFG,
@@ -288,6 +317,12 @@ _BACKLASH_TASKS = (
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase", make_microduck_phase_walk_env_cfg, {}, MicroduckPhaseWalkRlCfg, _BL_WALK),
     # The backlash wrapper replaces the robot entity, so the narrowed supply-voltage ranges go in with it.
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-LightDR", make_microduck_phase_walk_env_cfg, {"light_dr": True}, MicroduckPhaseWalkLightDrRlCfg, light_dr_robot_cfg(_BL_WALK)),
+    # No-battery (tethered) robot: robot_walk_backlash_nobatt.xml, NOBATT_HOME_FRAME, floor
+    # detector batteryholder_collision (microduck_phase_walk_nobatt_env_cfg.py).
+    ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt", make_microduck_phase_walk_nobatt_env_cfg, {}, MicroduckPhaseWalkNoBattRlCfg, nobatt_robot_cfg()),
+    ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR", make_microduck_phase_walk_nobatt_env_cfg, {"light_dr": True}, MicroduckPhaseWalkNoBattLightDrRlCfg, nobatt_robot_cfg(light_dr=True)),
+    ("Mjlab-GetUp-Flat-Backlash-MicroDuck", make_microduck_getup_env_cfg, {}, MicroduckGetUpRlCfg, MICRODUCK_GETUP_BACKLASH_ROBOT_CFG),
+    ("Mjlab-GetUp-Flat-Backlash-MicroDuck-LightDR", make_microduck_getup_env_cfg, {"light_dr": True}, MicroduckGetUpLightDrRlCfg, light_dr_robot_cfg(MICRODUCK_GETUP_BACKLASH_ROBOT_CFG)),
     ("Mjlab-VelStand-Flat-Backlash-MicroDuck", make_microduck_velstand_env_cfg, {}, MicroduckVelStandRlCfg, _BL_ALLCOLLISIONS),
     ("Mjlab-VelStand-Rough-Backlash-MicroDuck", make_microduck_velstand_env_cfg, {"rough": True}, MicroduckVelStandRlCfg, _BL_ALLCOLLISIONS),
     ("Mjlab-StandUp-Flat-Backlash-MicroDuck", make_microduck_standup_env_cfg, {}, MicroduckStandUpRlCfg, _BL_GROUNDCONTACT),

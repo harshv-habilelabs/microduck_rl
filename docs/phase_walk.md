@@ -127,7 +127,7 @@ the width (so a range that is not centred on 1.0 keeps its off-centre midpoint).
 | what | term (where set) | when drawn | Phase | LightDR |
 |---|---|---|---|---|
 | foot / floor friction | event `foot_friction` (velocity cfg) | startup | 0.6 - 1.3 | 0.775 - 1.125 |
-| encoder offset per joint, actor only | event `encoder_bias` (`ENCODER_BIAS_RANGE`) | startup | +-0.015 rad | +-0.0075 rad |
+| encoder offset per joint (servo zero error), actor only | event `encoder_bias` (phase cfg `ENCODER_BIAS_RANGE`) | startup | +-0.04 rad | +-0.04 rad (not halved: calibration, 2026-12-16; was +-0.015 / +-0.0075) |
 | trunk CoM offset, per axis | event `randomize_com` (`BRINGUP_COM_RANGE`) | reset | +-5 mm | +-2.5 mm |
 | head CoM offset (neck, neck_pitch, yaw_roll_motion, jaw_soft), per axis | event `randomize_head_com` | reset | +-5 mm | +-2.5 mm |
 | servo P gain scale | event `randomize_motor_gains` (`KP_RANDOMIZATION_RANGE`) | reset | 0.85 - 1.15 | 0.925 - 1.075 |

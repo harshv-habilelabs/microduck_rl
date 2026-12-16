@@ -7,7 +7,13 @@ not the convex hulls MuJoCo collides). A joint stops when more than AREA mm2 of
 surface is deeper than DEEP (0.5) mm inside another part. Bolted horn interfaces (within
 R_HORN of the joint axis on the two bodies the joint connects) are excluded.
 
-    python -I cad/sweep_joint_limits.py <asm_dir> <battery_dir> cad         src/mjlab_microduck/robot/microduck/robot_walk.xml <joint,joint,...> cad/joint_limits_sweep.json
+    python -I cad/sweep_joint_limits.py <asm_dir> <battery_dir> cad         src/mjlab_microduck/robot/microduck/robot_walk.xml <joint,joint,...> cad/joint_limits_sweep.json [<designer_head_dir>]
+
+With the optional last argument the head is the designer's head (build_mjcf
+--head designer); without it, the stand-in in cad/head/stl. Pass the XML built
+from the same head. Designer-head SCS0009s are swept as the watertight vendor
+solid at their fitted pose (their drawn meshes are open), and closed meshes
+whose shells only touch (Bae Plate, Head Cover) get depth maps too.
 
 Slow (tens of minutes per joint pair). Output feeds JOINT_LIMIT_SOURCE (legs) and
 HEAD_LIMIT_SOURCE (neck_pitch, head_pitch, head_yaw, head_roll) in build_mjcf.py.
@@ -25,6 +31,8 @@ PIT=0.5; DEEP=0.5; AREA=2.0; R_HORN=12.0; DENS=4.0   # mm, mm, mm2, mm, pts/mm2
 # 28.5 deg of hip roll: 0 mm2 at DEEP 1.0, 55 mm2 at 0.5). 0.5 is one voxel: a
 # point within ~0.25 mm of a surface never counts, so near-contacts (the hip-yaw
 # bracket runs 0.16 mm under the base plate) do not either.
+HEAD_DIR=sys.argv[7] if len(sys.argv)>7 else None
+bm.use_head('designer' if HEAD_DIR else 'standin', HEAD_DIR)
 m=mujoco.MjModel.from_xml_path(XML); d=mujoco.MjData(m)
 get,_=bm.load_parts(ASM,BAT)
 owner={}
@@ -38,13 +46,17 @@ for side,Sd in (('left','Left'),('right','Right')):
 rng=np.random.default_rng(0); parts=[]
 for name,body in owner.items():
     T=get(name)                                   # trunk frame mm, CAD pose
+    if bm.head_design()['parts'].get(name,{}).get('kind')=='scs0009' and bm.mass_tris(name) is not None:
+        T=bm.mass_tris(name)                      # designer head: vendor solid at the fitted pose
     if name in ('Shell_Motor_Cover_Left','Shell_Motor_Cover_Right'): T=bm.consistent_winding(T)
     tm=trimesh.Trimesh(vertices=T.reshape(-1,3),faces=np.arange(len(T)*3).reshape(-1,3)); tm.merge_vertices()
     a=tm.area_faces; n=int(a.sum()*DENS)+1; idx=rng.choice(len(a),n,p=a/a.sum())
     r1=np.sqrt(rng.random(n)); r2=rng.random(n); Tr=tm.triangles[idx]
     P=(1-r1)[:,None]*Tr[:,0]+(r1*(1-r2))[:,None]*Tr[:,1]+(r1*r2)[:,None]*Tr[:,2]
     grid=None
-    if tm.is_watertight and tm.is_winding_consistent:
+    _,ec=np.unique(tm.edges_sorted,axis=0,return_counts=True)
+    closed=bool((ec>=2).all())                    # no open edge: shells may only touch (non-manifold)
+    if (tm.is_watertight and tm.is_winding_consistent) or (HEAD_DIR and closed):
         # Pad with empty voxels before the distance transform: the voxel grid is cropped
         # to the part's bbox, and scipy's EDT does not treat outside the array as empty,
         # so unpadded, a 2 mm plate read up to 7.5 mm deep at its faces (Hip_MotorPlate,

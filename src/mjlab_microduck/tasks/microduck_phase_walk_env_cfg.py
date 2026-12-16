@@ -54,6 +54,12 @@ CMD_WZ = (-0.05, 0.05)
 # Fraction of command samples that are the exact zero ("stand") command. Fixed, no ramp.
 STANDING_FRACTION = 0.15
 BRINGUP_COM_RANGE = 0.005  # +-5 mm, trunk and head (fixed; the velocity task ramps 3 -> 15 / 10 mm)
+# Per-joint servo zero error the actor sees (startup draw, constant per env).
+# +-0.04 rad (2.3 deg): a hand-held reference pose calibrates to about +-2 deg
+# (2026-12-16; lightdr_749 held 0 falls at +-3 deg of random zero error in sim, 2/6
+# stand falls at +-5). The velocity task keeps +-0.015. NOT halved by LightDR: it
+# models the calibration the real robot gets, not a learning-difficulty knob.
+ENCODER_BIAS_RANGE = (-0.04, 0.04)
 
 # --------------------------------------------------------------------------- #
 # Rewards: Open Duck Playground's open_duck_mini_v2/joystick.py set, per-second
@@ -109,7 +115,6 @@ LIGHT_DR_SCALE = 0.5
 # (event, param): a (lo, hi) range, narrowed about its own midpoint.
 LIGHT_DR_EVENT_RANGES = (
     ("foot_friction", "ranges"),                # foot/floor friction coefficient
-    ("encoder_bias", "bias_range"),             # per-joint encoder offset, rad
     ("randomize_com", "ranges"),                # trunk CoM offset, m
     ("randomize_head_com", "ranges"),           # head-assembly CoM offset, m
     ("randomize_motor_gains", "kp_range"),      # servo P gain scale
@@ -269,6 +274,9 @@ def make_microduck_phase_walk_env_cfg(
         if ev in cfg.events:
             r = full if ENABLE_FULL_COM_DR else BRINGUP_COM_RANGE
             cfg.events[ev].params["ranges"] = (-r, r)
+
+    term = cfg.events["encoder_bias"]  # replaced, not mutated: params may be shared with other cfgs
+    cfg.events["encoder_bias"] = replace(term, params={**term.params, "bias_range": ENCODER_BIAS_RANGE})
 
     # === Curricula: none. Every schedule of the velocity task (action-rate ramp,
     # standing fraction, head-pose range, head_pose_bias weight, CoM DR ranges) is
