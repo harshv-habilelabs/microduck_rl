@@ -87,6 +87,8 @@ from .microduck_phase_walk_env_cfg import (
 from .microduck_getup_env_cfg import (
     make_microduck_getup_env_cfg,
     MicroduckGetUpLightDrRlCfg,
+    MicroduckGetUpNoBattLightDrRlCfg,
+    MicroduckGetUpNoBattRlCfg,
     MicroduckGetUpRlCfg,
 )
 from .microduck_phase_walk_nobatt_env_cfg import (
@@ -140,6 +142,21 @@ register_mjlab_task(
     env_cfg=make_microduck_getup_env_cfg(light_dr=True),
     play_env_cfg=make_microduck_getup_env_cfg(play=True, light_dr=True),
     rl_cfg=MicroduckGetUpLightDrRlCfg,
+    runner_cls=MicroduckOnPolicyRunner,
+)
+# No-battery (tethered) get-up: robot_allcollisions_nobatt.xml, NOBATT HOME, face-down-first starts.
+register_mjlab_task(
+    task_id="Mjlab-GetUp-Flat-MicroDuck-NoBatt",
+    env_cfg=make_microduck_getup_env_cfg(nobatt=True),
+    play_env_cfg=make_microduck_getup_env_cfg(play=True, nobatt=True),
+    rl_cfg=MicroduckGetUpNoBattRlCfg,
+    runner_cls=MicroduckOnPolicyRunner,
+)
+register_mjlab_task(
+    task_id="Mjlab-GetUp-Flat-MicroDuck-NoBatt-LightDR",
+    env_cfg=make_microduck_getup_env_cfg(light_dr=True, nobatt=True),
+    play_env_cfg=make_microduck_getup_env_cfg(play=True, light_dr=True, nobatt=True),
+    rl_cfg=MicroduckGetUpNoBattLightDrRlCfg,
     runner_cls=MicroduckOnPolicyRunner,
 )
 
@@ -296,6 +313,7 @@ register_mjlab_task(
 # VelStand → robot_allcollisions_backlash.xml, StandUp → robot_groundcontact_backlash.xml. Obs/action dims are
 # unchanged vs the base tasks.
 from mjlab_microduck.robot.microduck_constants import (
+    MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG,
     MICRODUCK_GETUP_BACKLASH_ROBOT_CFG,
     MICRODUCK_ALLCOLLISIONS_BACKLASH_ROBOT_CFG,
     MICRODUCK_BACKLASH_ROBOT_CFG,
@@ -323,6 +341,8 @@ _BACKLASH_TASKS = (
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR", make_microduck_phase_walk_nobatt_env_cfg, {"light_dr": True}, MicroduckPhaseWalkNoBattLightDrRlCfg, nobatt_robot_cfg(light_dr=True)),
     ("Mjlab-GetUp-Flat-Backlash-MicroDuck", make_microduck_getup_env_cfg, {}, MicroduckGetUpRlCfg, MICRODUCK_GETUP_BACKLASH_ROBOT_CFG),
     ("Mjlab-GetUp-Flat-Backlash-MicroDuck-LightDR", make_microduck_getup_env_cfg, {"light_dr": True}, MicroduckGetUpLightDrRlCfg, light_dr_robot_cfg(MICRODUCK_GETUP_BACKLASH_ROBOT_CFG)),
+    ("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt", make_microduck_getup_env_cfg, {"nobatt": True}, MicroduckGetUpNoBattRlCfg, MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG),
+    ("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_getup_env_cfg, {"nobatt": True, "light_dr": True}, MicroduckGetUpNoBattLightDrRlCfg, light_dr_robot_cfg(MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG)),
     ("Mjlab-VelStand-Flat-Backlash-MicroDuck", make_microduck_velstand_env_cfg, {}, MicroduckVelStandRlCfg, _BL_ALLCOLLISIONS),
     ("Mjlab-VelStand-Rough-Backlash-MicroDuck", make_microduck_velstand_env_cfg, {"rough": True}, MicroduckVelStandRlCfg, _BL_ALLCOLLISIONS),
     ("Mjlab-StandUp-Flat-Backlash-MicroDuck", make_microduck_standup_env_cfg, {}, MicroduckStandUpRlCfg, _BL_GROUNDCONTACT),

@@ -10,6 +10,57 @@ held still. The runtime hands over to the walking policy once the robot has been
 upright and still for ~0.5 s (|z - 0.1489| < 15 mm, tilt < 10 deg, trunk
 angular velocity < 0.5 rad/s: `mdp.getup_upright_still`).
 
+## No-battery tasks (the robot runs tethered; these are the ones to train)
+
+`Mjlab-GetUp-Flat-MicroDuck-NoBatt` and `Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt`
+(+ `-LightDR` of both), experiments `getup_nobatt` / `getup_nobatt_lightdr`,
+`make_microduck_getup_env_cfg(nobatt=True)`. Same task; swapped: robot
+(`MICRODUCK_GETUP{,_BACKLASH}_NOBATT_ROBOT_CFG`: `robot_allcollisions{,_backlash}_nobatt.xml`,
+1120 g, GETUP_COLLISION, no-battery supply constants), HOME = `NOBATT_HOME_FRAME`
+(backward knee: hip 0.7658, knee 1.0716, ankle 0.3058; trunk z 0.1494), and everything
+derived from it (goal height in both stand scores and the hand-over metric,
+height_progress ceiling, standing spawn). HOME joint targets come from the robot's
+default_joint_pos. The battery tasks are unchanged (kept, not trained).
+
+Measured 2026-12-18 (GETUP_COLLISION, sampled exactly like `getup_reset_state`,
+4000 samples per kind; plain and backlash agree within 4 mm):
+
+| start | need, HOME joints | need, + 0.05 rad joint noise + 15 deg tilt noise | band | settled, HOME joints held |
+|---|---|---|---|---|
+| face-down | 0.076 | 0.134 (median 0.079) | 0.142-0.150 | z 0.050, tilt 83 deg (jaw + feet) |
+| face-up | 0.062 (battery: 0.117) | 0.128 (median 0.073) | 0.136-0.144 | z 0.056, tilt 75 deg (back + feet) |
+| side | 0.086 | 0.134 | 0.142-0.150 | z 0.080, stays on its side |
+| lying, random joints | | 0.206 | 0.214-0.224 | |
+| random orientation + joints | | 0.213 | 0.221-0.235 | |
+| standing | 0.1494 | HOME z + 11.5 mm | HOME z + 12..15 mm | z 0.149, tilt 1-5 deg |
+
+The noise columns are new: the battery bands (and their 0.141 random-joint figure,
+sampled about HOME rather than over the range centre as the sampler does) ignore the
+tilt noise and the real joint sampler, so by the same geometry measurement some
+battery starts begin up to ~55 mm inside the floor (battery task left as is). In the env, 256 resets per kind on the
+no-battery backlash LightDR task: no robot-floor penetration.
+
+Random-joint starts sample the central 50 % of each servo range here (battery: 60 %).
+At 60 % the robot starts intersecting itself (ankles / lower legs through the jaw):
+1.8-2.2 % of random-joint resets by > 5 mm, 0.7-0.8 % by > 15 mm, up to 44 mm, so
+parts spring apart at reset. At 50 %: 0.15-0.24 % > 5 mm, 0.05-0.15 % > 15 mm
+(2048 resets in the env, plain and backlash LightDR). The battery task keeps 60 %.
+The spawn needs above were measured at 60 %, so they are upper bounds.
+
+Lying at HOME joints scores 4e-5 - 3e-4 (wide) and 0 (sharp); standing at HOME 0.94-1.00
+(wide) and 0.40-0.94 (sharp; backlash settles 7-8 deg forward). Start mix
+face-down 45 %, face-up 20 %, side 15 %, random 5 %, standing 15 % (face-down first;
+face-up and side kept so the roll can still be found). Lying height for the
+height_progress scale: 0.050 (face-down).
+
+HOME hold, no-battery GETUP_COLLISION model, BAM, 3 s x 8 noisy starts: 8/8 upright,
+max tilt 4.9 deg. Scripted face-down get-up (the 2026-12-16 sequence, rise to the
+knee-0 stand, then knee 0 -> 1.0716 along CoM-over-feet poses to HOME): 6/6 stood
+at HOME (friction 0.3/0.5/0.8, 11.1 and 9.9 V, 3 delay seeds), peak trunk |a_z|
+11-14 m/s^2, head 11-16 N, servo housings 0 N, legs <= 47 % of ceiling; head_pitch
+still at its ceiling (1.5-2.1 s above 85 %). That script takes ~18.5 s (the knee-0 stand
+at ~12 s), longer than the 12 s episode. The roll from the back was not rerun on this model.
+
 ## Why one policy, and what it has to find
 
 Feasibility (CPU deployment sim, Feetech BAM model, 10-30 ms command delay,

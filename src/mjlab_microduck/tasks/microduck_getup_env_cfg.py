@@ -4,6 +4,13 @@ Task ids: Mjlab-GetUp-Flat-MicroDuck (+ -Backlash- twin) and -LightDR variants o
 both (physical randomization halved exactly as in phase-walk's LightDR).
 Experiment name `getup`. Write-up: docs/getup.md.
 
+NO-BATTERY twins (the robot runs tethered): Mjlab-GetUp-Flat[-Backlash]-MicroDuck-NoBatt
+[-LightDR], experiments getup_nobatt / getup_nobatt_lightdr, `nobatt=True` below. Same
+task; swapped: the robot (no-battery all-collisions model, NOBATT HOME), everything
+derived from HOME (goal height, height_progress ceiling and scale, standing spawn),
+the measured spawn bands and lying height, and a face-down-first start mix.
+HOME joint targets need no swap: every term reads the robot's default_joint_pos.
+
 ONE policy for every start (user decision 2026-12-16). In sim a sit-up from the
 back is impossible (trunk + head + hips 1027 g against 480 g of legs), so a
 face-up robot has to roll onto its belly first and then do the face-down get-up
@@ -52,7 +59,9 @@ from mjlab.sensor import ContactMatch, ContactSensorCfg
 
 from mjlab_microduck.robot.microduck_constants import (
     HOME_TRUNK_Z,
+    MICRODUCK_GETUP_NOBATT_ROBOT_CFG,
     MICRODUCK_GETUP_ROBOT_CFG,
+    NOBATT_HOME_TRUNK_Z,
     NON_FOOT_FRICTION,
     SERVO_GEOM_SUFFIX,
 )
@@ -92,6 +101,43 @@ JOINT_RANDOM_PROB = 0.5          # share of lying starts with random servo joint
 JOINT_RANGE_FRAC = 0.6           # ... uniform over the central 60 % of each range
 JOINT_RANDOM_SPAWN_Z = (0.148, 0.158)  # their spawn band (measured max need 0.141)
 HOME_JOINT_NOISE = 0.05          # rad, the other starts
+
+# --------------------------------------------------------------------------- #
+# NO-BATTERY robot (tethered). Spawn needs MEASURED 2026-12-18 on
+# robot_allcollisions{,_backlash}_nobatt.xml with GETUP_COLLISION, sampled exactly
+# as getup_reset_state does (4000 samples per kind, worst case of plain/backlash):
+#   HOME joints, no tilt:            face-down 0.076, face-up 0.062, side 0.086
+#   + 0.05 rad joint noise and +-15 deg tilt noise (face-up rolled <=60 deg):
+#                                    face-down 0.134, face-up 0.128, side 0.134
+#                                    (medians 0.079 / 0.073 / 0.087)
+#   random joints (central 60 % of each range), lying kinds: 0.206; random
+#   orientation + random joints: 0.213
+#   standing, HOME +- 0.05 rad noise: up to HOME z + 11.5 mm (median +1.7 mm)
+# Bands start ~8 mm above the worst case, so no hull starts inside the floor
+# (the cost: a longer drop for most lying starts, inside the 0.5 s unbilled settle).
+# Settled with HOME joints held (BAM model, 2.5 s): face-down z 0.050 (tilt 83 deg),
+# face-up 0.056 (75 deg: back + feet), sides stay on their side 0.080.
+# Start mix: face-down first (user, 2026-12-18): it is the path the scripted
+# get-up proves and the one face-up/side starts must end in after a roll, so it
+# gets the most data; face-up and side stay at 35 % together so the roll can still
+# be discovered; standing keeps the hold in the data.
+# --------------------------------------------------------------------------- #
+NOBATT_START_PROBS = {"face_down": 0.45, "face_up": 0.20, "side": 0.15, "random": 0.05, "standing": 0.15}
+NOBATT_SPAWN_Z = {
+    "face_down": (0.142, 0.150),
+    "face_up": (0.136, 0.144),
+    "side": (0.142, 0.150),
+    "random": (0.221, 0.235),
+    "standing": (NOBATT_HOME_TRUNK_Z + 0.012, NOBATT_HOME_TRUNK_Z + 0.015),
+}
+NOBATT_JOINT_RANDOM_SPAWN_Z = (0.214, 0.224)
+# Random-joint starts: central 50 % of each range (battery task: 60 %). At 60 % the
+# sampled poses intersect the robot itself (ankles / lower legs through the jaw, mostly):
+# 1.7-1.8 % of them by > 5 mm, 0.7-1.1 % by > 15 mm, up to 39 mm, so the parts spring
+# apart at reset; at 50 %: 0.1-0.2 % > 5 mm, max 24 mm (2000 samples, plain / backlash,
+# robot in the air; 2026-12-18). The spawn bands above were measured at 60 % (upper bound).
+NOBATT_JOINT_RANGE_FRAC = 0.5
+NOBATT_LYING_Z = 0.050            # settled face-down (face-up 0.056): height_progress scale
 
 # Per-env sliding friction of every non-foot hull (printed shell on the floor).
 NON_FOOT_FRICTION_RANGE = (0.3, 0.8)
@@ -162,12 +208,27 @@ def _stage_weights(final: float) -> list[dict]:
     ]
 
 
-def make_microduck_getup_env_cfg(play: bool = False, light_dr: bool = False) -> ManagerBasedRlEnvCfg:
+def getup_robot_params(nobatt: bool = False) -> dict:
+    """Everything that depends on which robot (battery / no-battery) is trained."""
+    if nobatt:
+        return dict(robot=MICRODUCK_GETUP_NOBATT_ROBOT_CFG, home_z=NOBATT_HOME_TRUNK_Z, lying_z=NOBATT_LYING_Z,
+                    probs=NOBATT_START_PROBS, spawn_z=NOBATT_SPAWN_Z, joint_random_spawn_z=NOBATT_JOINT_RANDOM_SPAWN_Z,
+                    joint_range_frac=NOBATT_JOINT_RANGE_FRAC)
+    return dict(robot=MICRODUCK_GETUP_ROBOT_CFG, home_z=HOME_TRUNK_Z, lying_z=FACE_UP_Z,
+                probs=START_PROBS, spawn_z=SPAWN_Z, joint_random_spawn_z=JOINT_RANDOM_SPAWN_Z,
+                joint_range_frac=JOINT_RANGE_FRAC)
+
+
+def make_microduck_getup_env_cfg(play: bool = False, light_dr: bool = False, nobatt: bool = False) -> ManagerBasedRlEnvCfg:
+    """`nobatt`: the no-battery robot. The backlash twins get their robot from
+    make_backlash_variant at registration (MICRODUCK_GETUP_BACKLASH[_NOBATT]_ROBOT_CFG)."""
+    rp = getup_robot_params(nobatt)
+    home_z = rp["home_z"]
     cfg = make_microduck_velocity_env_cfg(play=play, rough=False)
     cfg.episode_length_s = EPISODE_LENGTH_S
 
     # === Robot and contacts ===
-    cfg.scene.entities = {"robot": MICRODUCK_GETUP_ROBOT_CFG}
+    cfg.scene.entities = {"robot": rp["robot"]}
     cfg.sim.nconmax = 200   # every hull can touch the floor (velstand's budget)
     head_bodies = rf"^({'|'.join(HEAD_BODY_NAMES)})$"
     sensors = [s for s in cfg.scene.sensors if s.name != "battery_ground_contact"]
@@ -196,13 +257,13 @@ def make_microduck_getup_env_cfg(play: bool = False, light_dr: bool = False) -> 
         func=microduck_mdp.getup_reset_state,
         mode="reset",
         params={
-            "probs": dict(START_PROBS),
-            "spawn_z": dict(SPAWN_Z),
+            "probs": dict(rp["probs"]),
+            "spawn_z": dict(rp["spawn_z"]),
             "tilt_noise_rad": math.radians(TILT_NOISE_DEG),
             "face_up_roll_max_rad": math.radians(FACE_UP_ROLL_MAX_DEG),
             "joint_random_prob": JOINT_RANDOM_PROB,
-            "joint_range_frac": JOINT_RANGE_FRAC,
-            "joint_random_spawn_z": JOINT_RANDOM_SPAWN_Z,
+            "joint_range_frac": rp["joint_range_frac"],
+            "joint_random_spawn_z": rp["joint_random_spawn_z"],
             "home_joint_noise": HOME_JOINT_NOISE,
         },
     )
@@ -240,13 +301,13 @@ def make_microduck_getup_env_cfg(play: bool = False, light_dr: bool = False) -> 
     r["stand_wide"] = RewardTermCfg(
         func=microduck_mdp.getup_stand_score,
         weight=REWARD_WEIGHTS["stand_wide"],
-        params={"target_height": STAND_TARGET_Z, "height_std": 0.05, "tilt_std": 0.6,
+        params={"target_height": home_z, "height_std": 0.05, "tilt_std": 0.6,
                 "pose_std": 0.6, "joint_indices": LEG_JOINTS},
     )
     r["stand_sharp"] = RewardTermCfg(
         func=microduck_mdp.getup_stand_score,
         weight=REWARD_WEIGHTS["stand_sharp"],
-        params={"target_height": STAND_TARGET_Z, "height_std": 0.012, "tilt_std": 0.15,
+        params={"target_height": home_z, "height_std": 0.012, "tilt_std": 0.15,
                 "pose_std": 0.2, "joint_indices": ALL_JOINTS, "ang_vel_std": 0.6, "lin_vel_std": 0.15},
     )
     r["upright_progress"] = RewardTermCfg(
@@ -255,8 +316,8 @@ def make_microduck_getup_env_cfg(play: bool = False, light_dr: bool = False) -> 
     )
     r["height_progress"] = RewardTermCfg(
         func=microduck_mdp.height_progress,
-        weight=REWARD_WEIGHTS["height_progress"],
-        params={"asset_cfg": trunk, "ceiling": STAND_TARGET_Z, "settle_s": IGNORE_FIRST_S},
+        weight=SHAPING_TOTAL / (STEP_DT * (home_z - rp["lying_z"])),   # a full rise pays SHAPING_TOTAL
+        params={"asset_cfg": trunk, "ceiling": home_z, "settle_s": IGNORE_FIRST_S},
     )
     r["action_rate_l2"] = RewardTermCfg(func=mjlab_mdp.action_rate_l2, weight=REWARD_WEIGHTS["action_rate_l2"])
     r["dof_pos_limits"] = deepcopy(cfg.rewards["dof_pos_limits"])
@@ -300,7 +361,7 @@ def make_microduck_getup_env_cfg(play: bool = False, light_dr: bool = False) -> 
     # === Metrics (W&B Episode metrics; the cost terms raw, whatever their weight) ===
     m = {
         "stood_at_end": MetricsTermCfg(func=microduck_mdp.getup_upright_still, reduce="last",
-                                       params={"target_height": STAND_TARGET_Z}),
+                                       params={"target_height": home_z}),
         "raw_trunk_az_spike": MetricsTermCfg(func=microduck_mdp.trunk_accel_spike_cost,
                                              params={"threshold": AZ_THRESH, "ignore_first_s": IGNORE_FIRST_S}),
         "raw_head_impact": MetricsTermCfg(func=microduck_mdp.contact_force_spike_cost,
@@ -315,7 +376,7 @@ def make_microduck_getup_env_cfg(play: bool = False, light_dr: bool = False) -> 
     for kind in ("face_down", "face_up", "side", "standing"):
         m[f"start_{kind}"] = MetricsTermCfg(func=microduck_mdp.getup_start_kind_is, reduce="last", params={"kind": kind})
         m[f"stood_{kind}"] = MetricsTermCfg(func=microduck_mdp.getup_stood_given_kind, reduce="last",
-                                            params={"kind": kind, "target_height": STAND_TARGET_Z})
+                                            params={"kind": kind, "target_height": home_z})
     cfg.metrics = {**(cfg.metrics or {}), **m}
 
     if light_dr:
@@ -338,3 +399,7 @@ MicroduckGetUpRlCfg = replace(
     max_iterations=3000,
 )
 MicroduckGetUpLightDrRlCfg = replace(MicroduckGetUpRlCfg, experiment_name="getup_lightdr", run_name="getup_lightdr")
+MicroduckGetUpNoBattRlCfg = replace(MicroduckGetUpRlCfg, experiment_name="getup_nobatt", run_name="getup_nobatt")
+MicroduckGetUpNoBattLightDrRlCfg = replace(
+    MicroduckGetUpRlCfg, experiment_name="getup_nobatt_lightdr", run_name="getup_nobatt_lightdr"
+)

@@ -552,6 +552,10 @@ MICRODUCK_STANDUP_NOBATT_ROBOT_CFG = _nobatt_cfg(get_standup_nobatt_spec, False,
 MICRODUCK_BACKLASH_NOBATT_ROBOT_CFG = _nobatt_cfg(get_backlash_nobatt_spec, True, FULL_COLLISION)
 MICRODUCK_ALLCOLLISIONS_NOBATT_ROBOT_CFG = _nobatt_cfg(get_allcollisions_nobatt_spec, False, FULL_COLLISION)
 MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_ROBOT_CFG = _nobatt_cfg(get_allcollisions_backlash_nobatt_spec, True, FULL_COLLISION)
+# Get-up twins of MICRODUCK_GETUP{,_BACKLASH}_ROBOT_CFG: every hull collides with
+# friction (GETUP_COLLISION), NOBATT HOME, no-battery supply constants.
+MICRODUCK_GETUP_NOBATT_ROBOT_CFG = _nobatt_cfg(get_allcollisions_nobatt_spec, False, GETUP_COLLISION)
+MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG = _nobatt_cfg(get_allcollisions_backlash_nobatt_spec, True, GETUP_COLLISION)
 
 if __name__ == "__main__":
     import mujoco.viewer as viewer
