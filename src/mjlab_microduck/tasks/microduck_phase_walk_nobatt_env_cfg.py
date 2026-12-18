@@ -11,7 +11,9 @@ robot swapped, nothing else:
     voltage is unconfirmed, the values are the battery tasks' for now);
   - the battery_ground termination's sensor watches `batteryholder_collision`
     (the pack's box is gone; the holder is the lowest trunk part left);
-  - spawn height follows NOBATT_HOME_TRUNK_Z (same 5 mm / LightDR 2.5 mm drop).
+  - spawn height follows NOBATT_HOME_TRUNK_Z (same 5 mm / LightDR 2.5 mm drop);
+  - imitation / contact_match use the no-battery reference table
+    (phase_walk_reference_nobatt.json, offsets from NOBATT_HOME_FRAME).
 
 The robot entity is supplied at registration (make_backlash_variant replaces it),
 like the battery phase-walk twins; `nobatt_robot_cfg` gives the one to pass.
@@ -58,6 +60,10 @@ def make_microduck_phase_walk_nobatt_env_cfg(
         sensors.append(s)
     assert found, f"{BATTERY_GROUND_SENSOR} sensor missing: the velocity task changed"
     cfg.scene.sensors = tuple(sensors)
+
+    # The no-battery robot's own reference table (baked about NOBATT_HOME_FRAME).
+    for name in ("imitation", "contact_match"):
+        cfg.rewards[name].params = {**cfg.rewards[name].params, "reference": "nobatt"}
 
     term = cfg.events["reset_base"]
     z_lo, z_hi = term.params["pose_range"]["z"]

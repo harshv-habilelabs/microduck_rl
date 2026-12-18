@@ -31,26 +31,45 @@ obs[61:63] = [sin(2 pi phase), cos(2 pi phase)]    if walking, else [0, 0]
 
 ## Where the reference comes from
 
-`phase_walk/data/phase_walk_reference.json`, made by `scripts/bake_phase_reference.py`
-from one scripted gait (`phase_walk/scripted_gait.py`, parameters
-`data/gait_params_walk_E.json`: leg IK + lateral sway + roll/pitch feedback, found by
-a search in the training env on 2026-12-11).
+One table per robot, each baked on its own model about its own HOME (offsets from
+that HOME; the table records it as `home`, and `mdp.phase_walk_imitation` refuses a
+table whose `home` is not the robot's default joint positions):
+`phase_walk/data/phase_walk_reference.json` (battery tasks) and
+`phase_walk_reference_nobatt.json` (`-NoBatt` tasks: `reference="nobatt"` on the
+imitation and contact_match terms). Made by `scripts/bake_phase_reference.py
+[--robot nobatt]` from one scripted gait (`phase_walk/scripted_gait.py`, parameters
+`data/gait_params_walk_E_bk.json`: leg IK + lateral sway + roll/pitch feedback).
+
+**Backward knees (2026-12-18).** The IK is the backward-knee branch (knee point behind
+the hip-ankle line, as HOME), solved about HOME, and never bends the knee past its
+upper limit - 0.05 rad. That limit leaves only 0.48 rad (about 10 mm of leg
+shortening) above HOME, so walk_E (the knee-forward gait searched on 2026-12-11:
+9.5 mm crouch + 30 mm lift, knee to 2.32 rad) does not fit, and cut to fit
+(h 10 mm, crouch 0) it fell at stride 0.5-1.0. walk_E_bk keeps walk_E's timing and
+stride (f, ds, lp, S, yaw) and re-searches the other 22 parameters (CEM in the
+bake's deployment sim, both robots; provenance in the file).
 
 - 5 rows = stride scale 0, 0.25, 0.5, 0.75, 1.0 of that gait, keyed by the forward
-  speed each one measured: 0 (in place), 0.068, 0.121, 0.171, 0.218 m/s. The commanded
-  vx picks the row (linear interpolation, clamped).
+  speed each one measured: battery 0 (in place; measured 0.05), 0.100, 0.145, 0.188,
+  0.219 m/s; no-battery 0 (0.03), 0.078, 0.127, 0.171, 0.215 m/s. The commanded vx
+  picks the row (linear interpolation, clamped).
 - 70 phase bins per row: leg targets (`action`), leg joint angles reached
   (`joint_pos`, offsets from HOME, what imitation compares with), and stance per
   foot. Left and right are exact mirrors half a cycle apart.
 - Measured in the CPU deployment sim (Feetech BAM + command delay), 10 s from HOME,
-  6 seeds, with the gait's feedback on: 0 falls at stride 0.25-1.0 (1 of 6 in place),
-  lift 16-19 mm, swing 0.16 s, 5.6 steps/s. Video: `sim_videos/reference_gait.mp4`.
-- **The gait is not a stable walk without its feedback.** As a pure function of
-  phase it falls within ~1.2 s at stride 0, 0.25, 0.75 and 1.0 (6 of 6, 6 of 6, 5 of
-  6, 6 of 6 runs). So the table is the phase-binned average of the feedback gait's
-  measured targets, joints and contacts. Replayed open-loop, that table walks at
-  stride 0.25 and 0.5 (0 of 6 falls) and falls at 0, 0.75 and 1.0. The policy has to
-  supply the balance; the reference only says what the legs and feet do when.
+  6 seeds, with the gait's feedback on: 0 falls (1 of 6 in place, battery), lift
+  11-16 mm, swing 0.16-0.18 s, 5.6 steps/s. Left knee 0.58-1.51 rad (straight 0.548:
+  late stance is nearly straight; upper limit 1.553), offsets from HOME -0.49..+0.44
+  (the old knee-forward table: -1.06..-0.40, i.e. crouched). No self-collision in any
+  bin (allcollisions model).
+- **The gait is not a stable walk without its feedback**: as a pure function of
+  phase it falls at every stride (6 of 6), and so does the baked table replayed
+  open-loop (5-6 of 6; the knee-forward table walked open-loop at stride 0.25 and 0.5).
+  The policy has to supply the balance; the reference only says what the legs and
+  feet do when.
+- Not crouched any more: HOME is ~0.18 rad rms from the walking reference (was
+  ~0.39), so holding HOME under a walk command earns imitation 0.42-0.49 of 1 (was
+  0.15). The two kernel widths below were chosen for the crouched gait.
 
 ## Rewards (weight = reward per second at raw value 1)
 
@@ -90,7 +109,8 @@ Differences from Open Duck, and why:
   instantaneous term paid the reference 0.31-0.61 of 1 against 1.00 for standing.
 - Imitation has a second, wide kernel (std 0.35 rad). The reference walks
   crouched (knees ~0.65 rad from HOME); with the 0.12 rad kernel alone a robot at
-  HOME scored 0.000 with no slope towards the gait.
+  HOME scored 0.000 with no slope towards the gait. (The knee-forward reference's numbers; see the
+  backward-knee note above: HOME now scores 0.42-0.49 with both kernels.)
 - Not used: Open Duck's torque cost and stand_still, and its reference
   base-velocity terms (near-constant here). Removed from the velocity task:
   air_time, foot_clearance, foot_swing_height, single_support, swing_peak,
@@ -178,14 +198,14 @@ uv run train Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-LightDR --env.scene.nu
 ## Tools
 
 ```bash
-uv run scripts/bake_phase_reference.py [--video sim_videos/reference_gait.mp4]   # re-bake the table
+uv run scripts/bake_phase_reference.py [--robot nobatt] [--video sim_videos/reference_gait.mp4]   # re-bake a table
 uv run scripts/phase_walk_reward_table.py [--onnx name=path.onnx]                # what each term pays a behaviour
 uv run scripts/export.py Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase --checkpoint-file model_N.pt --onnx-file out.onnx
 uv run scripts/phase_walk_rehearsal.py --onnx out.onnx --video sim_videos/out.mp4   # headless numbers + video
 uv run scripts/infer_policy.py --walking out.onnx --new-cmd-obs --phase-obs         # interactive viewer
 ```
 
-## Reward table (2026-12-11, training env, CPU, 8 envs, 5 s, backlash twin)
+## Reward table (2026-12-11, training env, CPU, 8 envs, 5 s, backlash twin; knee-forward reference, stale since 2026-12-18)
 
 Reward per second (total), measured forward speed m/s, falls (8 envs x 6 s), foot
 height p98:

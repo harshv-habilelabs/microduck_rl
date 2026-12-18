@@ -7955,21 +7955,40 @@ _PW_LEG_PATTERNS = (r"^(left|right)_(hip_yaw|hip_roll|hip_pitch|knee|ankle)$",)
 
 
 def _pw_state(env: ManagerBasedRlEnv) -> dict:
-    """Per-env phase offset + the reference table as tensors (lazily built, cached on env)."""
+    """Per-env phase offset (lazily built, cached on env). The clock does not depend
+    on the robot: every reference table has the same period."""
     st = env.__dict__.get("_phase_walk_state")
     if st is None:
-        ref = _pw.load_reference()
-        t = lambda a: torch.tensor(a, device=env.device, dtype=torch.float32)  # noqa: E731
         st = {
             "phase0": torch.rand(env.num_envs, device=env.device),
+            "period": _pw.GAIT_PERIOD_S,
+            "tables": {},
+        }
+        env.__dict__["_phase_walk_state"] = st
+    return st
+
+
+def _pw_table(env: ManagerBasedRlEnv, reference: str = "battery") -> dict:
+    """The reference table of robot `reference` (phase_walk.reference.REFERENCE_PATHS
+    key: "battery" or "nobatt") as tensors, cached on env. Each table stores leg
+    offsets from ITS robot's HOME; phase_walk_imitation checks that HOME against the
+    robot's default joint positions."""
+    tables = _pw_state(env)["tables"]
+    tb = tables.get(reference)
+    if tb is None:
+        ref = _pw.load_reference(reference)
+        assert abs(ref.period - _pw_state(env)["period"]) < 1e-9
+        t = lambda a: torch.tensor(a, device=env.device, dtype=torch.float32)  # noqa: E731
+        tb = {
             "speeds": t(ref.speeds),
             "joint_pos": t(ref.joint_pos),
             "action": t(ref.action),
             "stance": t(ref.stance),
-            "period": ref.period,
+            "home_legs": None if ref.home is None else t(ref.home[list(_pw.LEG_IDS)]),
+            "home_checked": False,
         }
-        env.__dict__["_phase_walk_state"] = st
-    return st
+        tables[reference] = tb
+    return tb
 
 
 def phase_walk_reset_phase(env: ManagerBasedRlEnv, env_ids: torch.Tensor, random: bool = True) -> None:
@@ -8001,12 +8020,13 @@ def phase_walk_obs(env: ManagerBasedRlEnv, command_name: str = "twist") -> torch
 
 
 def phase_walk_reference(
-    env: ManagerBasedRlEnv, command_name: str = "twist"
+    env: ManagerBasedRlEnv, command_name: str = "twist", reference: str = "battery"
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """(leg joint_pos offsets (N,10), stance (N,2) bool, leg action offsets (N,10)) of
     the reference at each env's current phase and commanded forward speed. Zero
-    command -> HOME and both feet down. Torch twin of PhaseReference.lookup."""
-    st = _pw_state(env)
+    command -> HOME and both feet down. Torch twin of PhaseReference.lookup.
+    `reference` = which robot's table ("battery" / "nobatt")."""
+    st = _pw_table(env, reference)
     cmd = env.command_manager.get_command(command_name)
     walking = phase_walk_is_walking(env, command_name)
     speeds = st["speeds"]
@@ -8064,6 +8084,7 @@ def phase_walk_imitation(
     std_coarse: float | None = None,
     command_name: str = "twist",
     asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
+    reference: str = "battery",
 ) -> torch.Tensor:
     """Leg-joint imitation in [0, 1]: exp(-e / std^2), e = mean_j (q_j - q_ref_j)^2
     over the 10 leg joints. With `std_coarse` the result is the mean of that and
@@ -8077,8 +8098,20 @@ def phase_walk_imitation(
     is 1e-5 with no gradient -- measured 0.000 for hold-HOME. The coarse kernel
     gives the pull from there; the fine one tells the forward gait from stepping in
     place (0.89 vs 0.57 at a 0.2 m/s command).
+    (Those numbers are the knee-forward reference's. The backward-knee reference of
+    2026-12-18 is not crouched: HOME is ~0.18 rad rms from it and scores 0.42-0.49.)
     """
-    q_ref, _, _ = phase_walk_reference(env, command_name)
+    tb = _pw_table(env, reference)
+    if not tb["home_checked"]:
+        # The table's offsets are about the HOME it was baked at: it must be this robot's.
+        asset: Entity = env.scene[asset_cfg.name]
+        ids, _, _ = _pw_leg_ids(env, asset)
+        home = asset.data.default_joint_pos[:, ids]
+        assert tb["home_legs"] is not None and torch.allclose(
+            home, tb["home_legs"].to(home.device).expand_as(home), atol=1e-4
+        ), f"phase-walk reference '{reference}' was baked about another HOME than the robot's default_joint_pos"
+        tb["home_checked"] = True
+    q_ref, _, _ = phase_walk_reference(env, command_name, reference)
     err = torch.mean(torch.square(phase_walk_leg_pos(env, asset_cfg) - q_ref), dim=1)
     fine = torch.exp(-err / std**2)
     if std_coarse is None:
@@ -8104,6 +8137,7 @@ def phase_walk_contact(
     env: ManagerBasedRlEnv,
     sensor_name: str,
     command_name: str = "twist",
+    reference: str = "battery",
 ) -> torch.Tensor:
     """Contact-schedule match: a foot may be off the ground only while the reference
     swings it.
@@ -8117,8 +8151,8 @@ def phase_walk_contact(
     down, so every airborne foot-step costs 1. Average for the reference gait: ~1.
     """
     contact = env.scene[sensor_name].data.found > 0
-    _, stance, _ = phase_walk_reference(env, command_name)
-    st = _pw_state(env)
+    _, stance, _ = phase_walk_reference(env, command_name, reference)
+    st = _pw_table(env, reference)
     if "swing_gain" not in st:
         duty = (1.0 - st["stance"]).mean(dim=1).sum(dim=1)  # (S,) swinging feet per step
         st["swing_gain"] = 1.0 / duty.clamp(min=1e-3)

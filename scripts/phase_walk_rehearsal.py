@@ -12,6 +12,12 @@ and prints speed, falls, per-foot lift, swing time and step rate.
     uv run scripts/phase_walk_rehearsal.py --onnx policy.onnx --video sim_videos/policy.mp4
     uv run scripts/phase_walk_rehearsal.py --reference --video sim_videos/reference_gait.mp4
     uv run scripts/phase_walk_rehearsal.py --onnx old61.onnx --no-phase-obs      # a 61-input policy
+    uv run scripts/phase_walk_rehearsal.py --robot nobatt --reference             # the no-battery robot
+
+HOME (and the trunk height at HOME) is the robot cfg's (microduck_constants HOME_FRAME /
+NOBATT_HOME_FRAME), not infer_policy.DEFAULT_POSE: that one is still the old knee-0
+HOME (2026-12-18), so a policy's action offsets and joint observations are re-based
+on the cfg HOME here (sim.policy.default_pose).
 """
 
 from __future__ import annotations
@@ -33,10 +39,27 @@ from mjlab_microduck import motors  # noqa: E402
 from mjlab_microduck.phase_walk import reference as ref  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCENE = os.path.join(ROOT, "src/mjlab_microduck/robot/microduck/scene_walk.xml")
-HOME = ip.DEFAULT_POSE.astype(float)
-HOME_Z = 0.1489
+SCENES = {
+    "battery": os.path.join(ROOT, "src/mjlab_microduck/robot/microduck/scene_walk.xml"),
+    "nobatt": os.path.join(ROOT, "src/mjlab_microduck/robot/microduck/scene_walk_nobatt.xml"),
+}
 FALL_COS = float(np.cos(np.radians(60)))
+
+
+def robot_home(robot: str, names) -> tuple[np.ndarray, float]:
+    """(HOME as 14 joint angles in `names` order, trunk z at HOME) of the robot cfg."""
+    import re
+
+    import mjlab_microduck.tasks  # noqa: F401  (import order: constants <-> task registry)
+    from mjlab_microduck.robot import microduck_constants as mc
+
+    frame, z = {"battery": (mc.HOME_FRAME, mc.HOME_TRUNK_Z), "nobatt": (mc.NOBATT_HOME_FRAME, mc.NOBATT_HOME_TRUNK_Z)}[robot]
+    home = []
+    for n in names:
+        hits = [v for k, v in frame.joint_pos.items() if re.fullmatch(k, n)]
+        assert len(hits) == 1, (n, hits)
+        home.append(hits[0])
+    return np.array(home, float), float(z)
 
 
 class Rehearsal:
@@ -45,15 +68,18 @@ class Rehearsal:
     controller(k, sim) -> 14 absolute joint targets for control tick k.
     """
 
-    def __init__(self, onnx: str | None = None, phase_obs: bool = True):
+    def __init__(self, onnx: str | None = None, phase_obs: bool = True, robot: str = "battery"):
+        self.robot = robot
         with contextlib.redirect_stdout(io.StringIO()):
-            self.model, self.data, self.bam, self.names = ip.load_mujoco_with_feetech(SCENE, 0.005)
+            self.model, self.data, self.bam, self.names = ip.load_mujoco_with_feetech(SCENES[robot], 0.005)
+            self.home, self.home_z = robot_home(robot, self.names)
             self.policy = None
             if onnx:
                 self.policy = ip.PolicyInference(
                     self.model, self.data, bam_ctrl=self.bam, walking_onnx_path=onnx,
                     use_projected_gravity=True, new_cmd_obs=True, phase_obs=phase_obs,
                 )
+                self.policy.default_pose = self.home.astype(np.float32)  # training HOME, see module doc
         m = self.model
         self.qadr = np.array([m.jnt_qposadr[m.joint(n).id] for n in self.names])
         self.free = m.jnt_qposadr[m.joint("trunk_base_freejoint").id]
@@ -75,7 +101,8 @@ class Rehearsal:
         m, d, bam = self.model, self.data, self.bam
         rng = np.random.default_rng(seed)
         mujoco.mj_resetData(m, d)
-        d.qpos[self.free:self.free + 3] = [0, 0, HOME_Z]
+        HOME = self.home
+        d.qpos[self.free:self.free + 3] = [0, 0, self.home_z]
         d.qpos[self.free + 3:self.free + 7] = [1, 0, 0, 0]
         d.qpos[self.qadr] = HOME + (rng.uniform(-0.05, 0.05, 14) if seed else 0)
         bam.reset(d.qpos)
@@ -191,7 +218,7 @@ def reference_controller(table: ref.PhaseReference, cmd, phase0=0.0, ramp_s=0.0,
     def f(k, sim):
         a = table.full_action(cmd, ref.phase_at(k, phase0)).astype(float)
         g = min(1.0, (k / 50) / ramp_s) if ramp_s > 0 else 1.0
-        out = HOME + g * a
+        out = sim.home + g * a
         out[5] += neck
         return out
 
@@ -222,11 +249,12 @@ def main():
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--seconds", type=float, default=10.0)
     ap.add_argument("--video", help="write an mp4 here (one 5 s clip per command)")
+    ap.add_argument("--robot", choices=sorted(SCENES), default="battery", help="robot (and its reference table)")
     args = ap.parse_args()
     assert bool(args.onnx) != bool(args.reference), "give --onnx PATH or --reference"
 
-    sim = Rehearsal(args.onnx, phase_obs=not args.no_phase_obs)
-    table = ref.load_reference() if args.reference else None
+    sim = Rehearsal(args.onnx, phase_obs=not args.no_phase_obs, robot=args.robot)
+    table = ref.load_reference(args.robot) if args.reference else None
     res, frames = {}, []
     for vx in [float(x) for x in args.commands.split(",")]:
         cmd = (vx, 0.0, 0.0)

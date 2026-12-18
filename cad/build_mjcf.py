@@ -15,7 +15,12 @@ From them, together:
   collision  the same parts (MuJoCo collides their convex hulls)
   mass       printed parts: wall shell + sparse infill, from each part's own
              volume and surface area (see `printed_props`); servos at the
-             datasheet mass; battery at its measured mass
+             datasheet mass; battery at its measured mass; then CALIBRATED to
+             the weighed robot (MASS_CALIBRATION, 2026-12-18): non-servo head
+             parts x0.70 so the head subtree is 237 g, every other non-servo,
+             non-battery part x0.70 so the no-battery robot is 1120 g (weighed
+             tethered, battery out: 1087-1150 g); mass and inertia scaled
+             together. Factors in the build report ("mass_calibration")
   inertia    full tensor in the body frame, about the body CoM
   sites      foot sites on the real soles
 
@@ -157,6 +162,70 @@ BODY_ELEC = {
 HEAD_MOVED_ELEC = ("elec_servo_driver", "elec_fe_urt_1")
 # Part name -> grams measured on a scale. Overrides the shell/infill model.
 MEASURED_G: dict[str, float] = {}
+
+# MASS CALIBRATION (2026-12-18). The part-by-part model above (printed shell +
+# infill, estimated electronics, datasheet servos) came out at 1257.4 g without the
+# pack (designer head). The REAL robot, weighed tethered with the battery OUT, is
+# 1087-1150 g (user's measurement, 2026-12-18); target the middle, 1120 g. The user
+# also judges the head ~50 g lighter than modelled: 286.9 -> 237 g. Two named
+# factors, applied to every part's mass AND inertia alike (m0, m1, m2 scaled by
+# the same k, so each part keeps its CoM and its shape of inertia):
+#   "head"  every NON-servo part of the head subtree = the bodies from the first
+#           head joint on: neck (neck_pitch joint; carries the neck ST3215 case),
+#           neck_pitch, yaw_roll_motion, jaw_soft (HEAD_BODY_NAMES). Chosen so
+#           that subtree weighs head_subtree_g.
+#   "rest"  every other NON-servo, NON-battery part (printed trunk/leg parts and
+#           the body electronics estimates). Chosen so the no-battery robot
+#           weighs nobatt_total_g.
+# Servos (ST3215-HS 68 g x11, SCS0009 13.2 g x4) keep their datasheet masses; the
+# battery keeps its measured 240 g (battery models = no-battery + 240 g).
+# The factors (~0.70 each with the Dec 9 body + Dec 16 head CAD) are written to the
+# build report ("mass_calibration"). Set MASS_CALIBRATION = None for the raw model.
+MASS_CALIBRATION = {
+    "head_subtree_g": 237.0,
+    "nobatt_total_g": 1120.0,
+    "source": "real robot weighed tethered, battery out: 1087-1150 g (user, 2026-12-18), "
+              "target 1120; head ~50 g lighter than modelled (user's estimate)",
+}
+SERVO_KINDS = ("servo", "scs0009")
+
+
+def cal_group(body: str, kind: str) -> str:
+    """Calibration group of a part: 'fixed' (servos, battery), 'head' or 'rest'."""
+    if kind in SERVO_KINDS or kind == "battery":
+        return "fixed"
+    return "head" if body in HEAD_BODY_NAMES else "rest"
+
+
+def mass_calibration(raw) -> dict:
+    """Factors {'fixed': 1, 'head': kh, 'rest': kr} from the raw part masses
+    (raw: body -> [(name, kind, m0, m1, m2)]). The battery is excluded from every
+    sum, so battery and no-battery builds get the same factors."""
+    g = {"fixed": 0.0, "head": 0.0, "rest": 0.0}
+    head_fixed = 0.0
+    for b, parts in raw.items():
+        for _, kind, m0, _, _ in parts:
+            if kind == "battery":
+                continue
+            grp = cal_group(b, kind)
+            g[grp] += m0
+            if grp == "fixed" and b in HEAD_BODY_NAMES:
+                head_fixed += m0
+    before = {"head_subtree_g": round(g["head"] + head_fixed, 2),
+              "nobatt_total_g": round(sum(g.values()), 2)}
+    if MASS_CALIBRATION is None:
+        return {"factor": {"fixed": 1.0, "head": 1.0, "rest": 1.0}, "before": before, "after": before}
+    kh = (MASS_CALIBRATION["head_subtree_g"] - head_fixed) / g["head"]
+    kr = (MASS_CALIBRATION["nobatt_total_g"] - MASS_CALIBRATION["head_subtree_g"]
+          - (g["fixed"] - head_fixed)) / g["rest"]
+    if not (0.3 < kh < 1.5 and 0.3 < kr < 1.5):
+        raise SystemExit(f"mass calibration factors implausible: head {kh:.3f}, rest {kr:.3f}")
+    after = {"head_subtree_g": round(head_fixed + kh * g["head"], 2),
+             "nobatt_total_g": round(g["fixed"] + kh * g["head"] + kr * g["rest"], 2)}
+    return {"factor": {"fixed": 1.0, "head": kh, "rest": kr}, "before": before, "after": after,
+            "raw_g": {"servos": round(g["fixed"], 2), "head_servos": round(head_fixed, 2),
+                      "head_nonservo": round(g["head"], 2), "rest_nonservo": round(g["rest"], 2)},
+            **{k: v for k, v in MASS_CALIBRATION.items()}}
 
 # Assembly frame (mm, Z up, +X left, +Y rear) -> trunk_base frame (mm).
 # See cad/apply_inertia.py history for how this was established.
@@ -587,13 +656,13 @@ def build(asm: Path, batt: Path | None, robot_dir: Path, vis_grid: float, no_bat
         for old in mesh_dir.glob("*.stl"):
             old.unlink()
     geoms = {}
+    raw = {}                       # body -> [(name, kind, m0, m1, m2)] before MASS_CALIBRATION
     for b, info in bodies.items():
         if not info["parts"]:
             continue
         R = Rb.get(b, np.eye(3)) if b != "trunk_base" else np.eye(3)
         o = info["anchor"]
-        M0, M1, M2 = 0.0, np.zeros(3), np.zeros((3, 3))
-        glist, partmass = [], {}
+        glist, raw[b] = [], []
         for name, kind in info["parts"]:
             Tt = get(name)                                   # trunk frame, mm
             Tb = (Tt.reshape(-1, 3) - o) @ R                 # body frame, mm
@@ -612,8 +681,7 @@ def build(asm: Path, batt: Path | None, robot_dir: Path, vis_grid: float, no_bat
                 m0, m1, m2 = solid_props_at_mass(Tb, BODY_ELEC[name][0])
             else:
                 m0, m1, m2 = solid_props_at_mass(Tb, BATTERY_G)
-            partmass[name] = round(float(m0), 2)
-            M0 += m0; M1 = M1 + m1; M2 = M2 + m2
+            raw[b].append((name, kind, m0, m1, m2))
             slug = "cad_" + re.sub(r"[^a-z0-9]+", "_", key(name)).strip("_")
             if no_battery:
                 if not (mesh_dir / f"{slug}.stl").exists():
@@ -622,12 +690,24 @@ def build(asm: Path, batt: Path | None, robot_dir: Path, vis_grid: float, no_bat
                 write_stl(mesh_dir / f"{slug}.stl", cluster(Tb / 1000.0, vis_grid / 1000.0))
             # full-resolution hull source for collision (vertices only matter)
             glist.append(dict(slug=slug, kind=kind, name=name, tb=Tb))
+        geoms[b] = glist
+
+    factors = mass_calibration(raw)
+    report["mass_calibration"] = factors
+    for b, parts in raw.items():
+        info = bodies[b]
+        M0, M1, M2 = 0.0, np.zeros(3), np.zeros((3, 3))
+        partmass = {}
+        for name, kind, m0, m1, m2 in parts:
+            k = factors["factor"][cal_group(b, kind)]       # same k on m0, m1, m2: CoM kept
+            m0, m1, m2 = m0 * k, m1 * k, m2 * k
+            partmass[name] = round(float(m0), 2)
+            M0 += m0; M1 = M1 + m1; M2 = M2 + m2
         m, com, J = to_com_inertia(M0, M1, M2)
         ev = np.linalg.eigvalsh(J)
         if ev.min() <= 0 or ev.max() > ev.sum() - ev.max() + 1e-9:
             raise SystemExit(f"{b}: inertia not physical: {ev}")
         info.update(mass=m / 1000.0, com=com / 1000.0, J=J * 1e-9)
-        geoms[b] = glist
         report["bodies"][b] = dict(mass_g=round(m, 2), com_mm=np.round(com, 2).tolist(),
                                    parts_g=partmass)
 

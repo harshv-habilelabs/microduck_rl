@@ -19,8 +19,9 @@ policy that worked in the viewer and failed on hardware.
 > `cad/head_limits_sweep_designer.json` (neck/head; stand-in: `cad/head_limits_sweep.json`), made by `cad/sweep_joint_limits.py`.
 > Never hand-edit the six robot_{walk,groundcontact,allcollisions}{,_backlash}.xml
 > (nor their `_nobatt` twins, `--no-battery`):
-> change the generator and re-run it. Model: 1497 g (Dec 9 body CAD + Dec 16 head CAD + estimated electronics), joint zero = CAD assembly
-> pose, HOME solved from the CAD (trunk z 0.1489). The neck servo's case is the
+> change the generator and re-run it. Model: 1360 g / 1120 g without the pack (Dec 9 body CAD + Dec 16 head CAD + estimated
+> electronics, then calibrated to the weighed robot: `MASS_CALIBRATION` in the generator), joint zero = CAD assembly
+> pose (knee bent 31 deg FORWARD there), HOME = backward (bird-style) knees, 30 deg, solved on the model (trunk z 0.1492). The neck servo's case is the
 > neck link. The head is drawn, not yet built or weighed. The motor models are scaled, not
 > bench-fitted, so **do not deploy** (`servo_specs.RETARGET_BLOCKERS`).
 > Read `docs/ROADMAP.md` (plan), `docs/robot_settings.md` (what the robot must

@@ -2,6 +2,7 @@
 `cad/build_mjcf.py --no-battery`, their robot cfgs and the phase-walk NoBatt tasks."""
 
 import difflib
+from dataclasses import replace
 from pathlib import Path
 
 import mujoco
@@ -99,7 +100,10 @@ def test_nobatt_home_differs_only_in_hip_pitch_and_ankle():
     assert list(h) == list(n)
     changed = {k for k in h if h[k] != n[k]}
     assert changed == {r".*left_hip_pitch.*", r".*right_hip_pitch.*", r".*left_ankle.*", r".*right_ankle.*"}
-    assert n[r".*left_hip_pitch.*"] == mc.NOBATT_HOME_HIP_PITCH == -n[r".*left_ankle.*"]
+    assert n[r".*left_hip_pitch.*"] == mc.NOBATT_HOME_HIP_PITCH == -n[r".*right_hip_pitch.*"]
+    # feet flat: left foot pitch = hip_pitch - knee + ankle = 0 (same knee as HOME_FRAME)
+    assert n[r".*left_ankle.*"] == mc.NOBATT_HOME_ANKLE == -n[r".*right_ankle.*"]
+    assert n[r".*left_hip_pitch.*"] - n[r".*left_knee.*"] + n[r".*left_ankle.*"] == pytest.approx(0, abs=1e-4)
 
 
 def test_nobatt_robot_cfgs_mirror_the_battery_ones():
@@ -145,7 +149,7 @@ def test_tasks_registered_with_their_own_experiments():
         assert cfg.events["reset_base"].params["pose_range"]["z"][0] == mc.HOME_TRUNK_Z
 
 
-def test_nobatt_differs_from_battery_task_only_in_robot_sensor_and_spawn_z():
+def test_nobatt_differs_from_battery_task_only_in_robot_sensor_spawn_z_and_reference():
     from mjlab.tasks.registry import load_env_cfg
     for suffix in ("", "-LightDR"):
         bat = load_env_cfg("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase" + suffix)
@@ -156,6 +160,12 @@ def test_nobatt_differs_from_battery_task_only_in_robot_sensor_and_spawn_z():
             if k != "reset_base":
                 assert bat.events[k] == nob.events[k], k
         for k in bat.rewards:
+            if k in ("imitation", "contact_match"):  # the robot's own reference table, nothing else
+                assert bat.rewards[k].params.get("reference", "battery") == "battery"
+                assert nob.rewards[k].params["reference"] == "nobatt"
+                assert replace(nob.rewards[k], params={**nob.rewards[k].params, "reference": "battery"}) == \
+                    replace(bat.rewards[k], params={**bat.rewards[k].params, "reference": "battery"}), k
+                continue
             assert bat.rewards[k] == nob.rewards[k], k
         assert bat.observations == nob.observations and bat.commands == nob.commands
         zb, zn = (c.events["reset_base"].params["pose_range"]["z"] for c in (bat, nob))
@@ -187,7 +197,7 @@ def test_lightdr_env_builds_and_steps_on_the_nobatt_model():
         assert m.sensor_objid[i[0]] == m.geom("robot/" + HOLDER).id
         g = m.geom("robot/" + HOLDER).id
         assert m.geom_contype[g] and m.geom_conaffinity[g]
-        assert m.body_subtreemass[m.body("robot/trunk_base").id] == pytest.approx(1.2574, abs=2e-3)   # designer head (2026-12-16); 1.2669 with the stand-in
+        assert m.body_subtreemass[m.body("robot/trunk_base").id] == pytest.approx(1.1200, abs=2e-3)   # calibrated to the weighed robot (build_mjcf MASS_CALIBRATION, 2026-12-18)
         dj = env.scene["robot"].data.default_joint_pos[0]
         names = list(env.scene["robot"].joint_names)
         assert float(dj[names.index("left_hip_pitch")]) == pytest.approx(mc.NOBATT_HOME_HIP_PITCH)

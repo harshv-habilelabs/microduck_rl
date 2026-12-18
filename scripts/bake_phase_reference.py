@@ -1,9 +1,12 @@
-"""Bake the phase-walk reference table (src/mjlab_microduck/phase_walk/data/phase_walk_reference.json).
+"""Bake the phase-walk reference tables (src/mjlab_microduck/phase_walk/data/phase_walk_reference.json,
+battery robot; phase_walk_reference_nobatt.json, no-battery robot: `--robot nobatt`).
 
 The table is a function of gait phase only: leg targets (`action`), leg joint
 angles (`joint_pos`) and per-foot stance, for several forward speeds. Rows =
-stride scales of ONE scripted gait (data/gait_params_walk_E.json): stride 0 =
-stepping in place, stride 1 = the full walk (~0.22 m/s).
+stride scales of ONE scripted gait (data/gait_params_walk_E_bk.json, backward
+knees; walk_E was the knee-forward gait): stride 0 = stepping in place, stride 1 =
+the full walk. Each robot's table is baked on its own model about its own HOME
+(stored in the table as `home`).
 
 Measured 2026-12-11: that gait replayed WITHOUT its balance feedback (pure
 function of phase) falls within ~1.2 s in the deployment sim at stride 0, 0.25,
@@ -22,7 +25,7 @@ the table is baked from the FEEDBACK gait's measured trajectory:
 The baked `action` replayed open-loop is NOT a stable walk (it is the feedback
 gait's average); the policy has to supply the balance. `--video` shows both.
 
-    uv run scripts/bake_phase_reference.py
+    uv run scripts/bake_phase_reference.py [--robot nobatt]
     uv run scripts/bake_phase_reference.py --video sim_videos/reference_gait.mp4
 """
 
@@ -66,7 +69,7 @@ def feedback_controller(gait: ScriptedGait, p: dict, phase0: float = 0.0):
         pitch = -np.arcsin(np.clip(R[2, 0], -1, 1))
         w = d.qvel[3:6]
         tgt, _ = gait.targets(p, k / 50, (roll, pitch, w[0], w[1]), phase=float(ref.phase_at(k, phase0)))
-        tgt[5:9] = rh.HOME[5:9]
+        tgt[5:9] = sim.home[5:9]
         return tgt
 
     return f
@@ -107,10 +110,10 @@ def measure(sim: rh.Rehearsal, make_controller, T=10.0, seeds=SEEDS):
             continue
         for k in range(100, int(T * 50)):
             b = int(round(float(ref.phase_at(k, phase0)) * K)) % K  # target sent at tick k
-            asum[b] += rec["targets"][k][LEGS] - rh.HOME[LEGS]
+            asum[b] += rec["targets"][k][LEGS] - sim.home[LEGS]
             na[b] += 1
             b = int(round(float(ref.phase_at(k + 1, phase0)) * K)) % K  # state after tick k's physics = tick k+1
-            qsum[b] += rec["joints"][k][LEGS] - rh.HOME[LEGS]
+            qsum[b] += rec["joints"][k][LEGS] - sim.home[LEGS]
             csum[b] += rec["contact"][k]
             nq[b] += 1
     if na.min() == 0 or nq.min() == 0:  # every run fell (or a bin was never visited)
@@ -127,14 +130,15 @@ def line(name, stats):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--params", default="walk_E")
+    ap.add_argument("--params", default="walk_E_bk")
+    ap.add_argument("--robot", choices=sorted(ref.REFERENCE_PATHS), default="battery")
     ap.add_argument("--video")
     ap.add_argument("--dry-run", action="store_true", help="measure only, do not write the table")
     args = ap.parse_args()
 
     params = load_params(args.params)
-    gait = ScriptedGait.from_model(rh.HOME)
-    sim = rh.Rehearsal()
+    sim = rh.Rehearsal(robot=args.robot)
+    gait = ScriptedGait.from_model(sim.home)
     rows = []
     for s in STRIDE_SCALES:
         ol = measure(sim, lambda ph0, t=table_from([open_loop_action(gait, params, s)] * 2): rh.reference_controller(t, (1.0, 0, 0), ph0))[0]
@@ -154,8 +158,11 @@ def main():
     speeds[0] = 0.0  # the in-place row is the reference for (near-)zero forward commands
     assert all(b - a > 0.02 for a, b in zip(speeds, speeds[1:])), f"rows not ordered by speed: {speeds}"
     table = dict(
-        provenance=f"scripts/bake_phase_reference.py, scripted gait data/gait_params_{args.params}.json WITH its balance "
-                   "feedback, replayed in the CPU deployment sim (Feetech BAM + command delay); phase-binned mean of targets / joints / contact",
+        provenance=f"scripts/bake_phase_reference.py --robot {args.robot}, scripted gait data/gait_params_{args.params}.json "
+                   "(backward-knee IK) WITH its balance feedback, replayed in the CPU deployment sim (Feetech BAM + command delay) "
+                   f"on {os.path.basename(rh.SCENES[args.robot])}; phase-binned mean of targets / joints / contact; offsets from `home`",
+        robot=args.robot,
+        home=[round(float(x), 6) for x in sim.home],
         gait_period_s=ref.GAIT_PERIOD_S,
         num_bins=K,
         leg_joint_order=["left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_ankle",
@@ -171,9 +178,9 @@ def main():
         stance=[r["stance"].tolist() for r in rows],
     )
     if not args.dry_run:
-        ref.REFERENCE_PATH.write_text(json.dumps(table))
+        ref.REFERENCE_PATHS[args.robot].write_text(json.dumps(table))
         ref.load_reference.cache_clear()
-        print("wrote", ref.REFERENCE_PATH)
+        print("wrote", ref.REFERENCE_PATHS[args.robot])
         if args.video:
             frames = []
             for label, stride in (("reference gait (scripted, with balance feedback): stepping in place", 0.0),

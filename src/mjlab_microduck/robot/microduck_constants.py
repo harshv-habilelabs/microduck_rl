@@ -119,27 +119,41 @@ def get_rollers_backlash_spec() -> mujoco.MjSpec:
 
 
 # Standing pose for the CAD-built legs (cad/build_mjcf.py; joint zero = the CAD
-# assembly pose). Solved, not tuned: trunk upright, feet flat (foot keeps its
-# zero orientation, so ankle = -hip_pitch with the knee at 0), knee at its
-# designed 31.4 deg bend, hip pitch chosen so the whole-robot CoM sits over the
-# middle of the feet (it is 3 mm BEHIND the heels in the CAD pose itself, mostly
-# the rear battery). "Middle of the feet" = middle of the foot's full fore-aft
-# extent, neck/head at their HOME. Re-solved 2026-12-09 for the Dec 9 CAD with
-# the body and head electronics (19.87 deg; was 0.3521). Held 3 s on the Feetech BAM model from 8 noisy
-# starts: the trunk settles pitched ~1.8 deg forward (the printed sole is a
-# shallow rocker, its lowest zone under the ankle, behind the foot's middle).
-# Re-solve after any mass change (head!).
-HOME_HIP_PITCH = 0.3467   # rad, left (right is negated)
-HOME_TRUNK_Z = 0.1489     # m, trunk_base origin above the floor: lowest sole point at z=0
+# assembly pose). BACKWARD (bird-style) KNEES since 2026-12-18 (user decision).
+# Geometry (sagittal plane, measured on the model): at knee 0 the CAD leg is bent
+# 31.4 deg FORWARD (knee point ~15 mm ahead of the hip-ankle line); the leg is
+# straight at left knee +0.548 rad; left knee POSITIVE bends it backward (right
+# knee mirrored, negative). Foot pitch = hip_pitch - knee + ankle (left), so the
+# foot stays flat with ankle = knee - hip_pitch.
+# HOME: knee +1.0716 rad = a 30.0 deg BACKWARD bend (knee point 14.2 mm behind the
+# hip-ankle line; trunk z 0.1492, i.e. the mirror image of the CAD forward bend);
+# trunk upright; feet flat; hip pitch = the CoM-over-the-middle-of-the-feet
+# solution (0.9025, same rule as before, neck/head at HOME) MINUS 0.04 rad (CoM
+# 3.5 mm behind the feet' middle). Why the offset: held 3 s on the Feetech BAM model
+# (CPU, command delay, training collisions, 8 starts +-0.03 rad / 0-2 deg tilt), the
+# rule solution stands 8/8 on the plain models but the backlash twins fall forward
+# 1-3/8; a hip sweep found every variant (plain, backlash with and without the
+# encoder view, battery and no-battery) 8/8 for offsets -0.05..-0.03 rad, so HOME
+# takes the window's middle. Result: 8/8 everywhere; max tilt 4.9 deg (plain) /
+# 9.3 deg (backlash); settles 0.2-3.8 deg forward (backlash 0.6-8.5).
+# Mass: the calibrated 1360 g model (cad/build_mjcf.py MASS_CALIBRATION).
+# The leg joint ranges were swept (cad/sweep_joint_limits.py) about the OLD
+# knee-0 HOME; no self-contact at this HOME on any collision model, knee upper
+# margin 0.48 rad. Re-solve after any mass change.
+HOME_KNEE = 1.0716        # rad, left (right is negated): 30 deg backward bend
+HOME_HIP_PITCH = 0.8625   # rad, left (right is negated)
+HOME_ANKLE = round(HOME_KNEE - HOME_HIP_PITCH, 4)   # 0.2091, left: foot flat
+HOME_TRUNK_Z = 0.1492     # m, trunk_base origin above the floor: lowest sole point at z=0
 HOME_FRAME = EntityCfg.InitialStateCfg(
     joint_pos={
         r".*hip_yaw.*": 0.0,
         r".*hip_roll.*": 0.0,
         r".*left_hip_pitch.*": HOME_HIP_PITCH,
         r".*right_hip_pitch.*": -HOME_HIP_PITCH,
-        r".*knee.*": 0.0,
-        r".*left_ankle.*": -HOME_HIP_PITCH,
-        r".*right_ankle.*": HOME_HIP_PITCH,
+        r".*left_knee.*": HOME_KNEE,
+        r".*right_knee.*": -HOME_KNEE,
+        r".*left_ankle.*": HOME_ANKLE,
+        r".*right_ankle.*": -HOME_ANKLE,
         # Head (designer head CAD, see cad/build_mjcf.py / cad/designer_head.py)
         r".*neck_pitch.*": 0.3491,
         r".*head_pitch.*": 0.3491,
@@ -472,28 +486,24 @@ def get_allcollisions_backlash_nobatt_spec() -> mujoco.MjSpec:
     return name_servo_collision_geoms(mujoco.MjSpec.from_file(str(MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_XML)))
 
 
-# HOME for the no-battery robot. HOME_FRAME does NOT stand on it: without the
-# rear pack the whole-robot CoM is 8.1 mm ahead of the middle of the feet, and
-# holding HOME 3 s (CPU MuJoCo, Feetech BAM + command delay, training
-# collisions, 8 starts with +-0.03 rad joint / 0-2 deg tilt noise) fell forward
-# 5/8 times. Re-solved by the same rule as HOME_HIP_PITCH (trunk upright, feet
-# flat, knee 0, CoM over the middle of the feet, neck/head at HOME): 14.52 deg.
-# Same test: 8/8 standing, max tilt 5.0 deg, settles 0.2-3.6 deg forward (the
-# battery model at HOME: 8/8, max 4.1, 0.2-3.0). Only the hip pitches/ankles differ.
-# Re-solved 2026-12-16 for the designer head (cad/designer_head.py; 1257 g without
-# the pack, CoM 3.6 mm higher, head 11 g heavier): 13.57 deg (was 0.2533 for the
-# stand-in head). Same 8-start hold: 8/8 standing, max tilt 4.9 deg, settles
-# 0.3-3.5 deg forward (backlash twin: 8/8, max 10.4, 2.5-9.6; it was 9.6 with the
-# stand-in head at 0.2533).
-NOBATT_HOME_HIP_PITCH = 0.2369   # rad, left (right is negated)
-NOBATT_HOME_TRUNK_Z = 0.1490     # m, lowest sole point at z=0
+# HOME for the no-battery robot. Without the rear pack the whole-robot CoM sits
+# further forward, so HOME_FRAME's hip pitch does not center it. Same knee
+# (HOME_KNEE, 30 deg backward), same rule and same -0.04 rad offset as HOME_FRAME
+# (rule solution 0.8058 on the calibrated 1120 g model; CoM 3.4 mm behind the feet'
+# middle). Same 8-start hold: 8/8 on the plain and backlash twins (encoder view on
+# and off), max tilt 5.4 deg (plain) / 10.2 deg (backlash); settles 0.9-4.1 deg
+# forward (backlash 2.7-8.8). Only the hip pitches/ankles differ from HOME_FRAME.
+# (History: knee-0 HOME 0.2369 for the 1257 g model, 2026-12-16.)
+NOBATT_HOME_HIP_PITCH = 0.7658   # rad, left (right is negated)
+NOBATT_HOME_ANKLE = round(HOME_KNEE - NOBATT_HOME_HIP_PITCH, 4)   # 0.3058, left: foot flat
+NOBATT_HOME_TRUNK_Z = 0.1494     # m, lowest sole point at z=0
 NOBATT_HOME_FRAME = EntityCfg.InitialStateCfg(
     joint_pos={
         **HOME_FRAME.joint_pos,
         r".*left_hip_pitch.*": NOBATT_HOME_HIP_PITCH,
         r".*right_hip_pitch.*": -NOBATT_HOME_HIP_PITCH,
-        r".*left_ankle.*": -NOBATT_HOME_HIP_PITCH,
-        r".*right_ankle.*": NOBATT_HOME_HIP_PITCH,
+        r".*left_ankle.*": NOBATT_HOME_ANKLE,
+        r".*right_ankle.*": -NOBATT_HOME_ANKLE,
     },
     joint_vel={".*": 0.0},
 )

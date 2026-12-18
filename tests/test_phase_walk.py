@@ -15,6 +15,7 @@ from mjlab_microduck.tasks import microduck_velocity_env_cfg as vel
 
 DT = 0.02
 TICKS = 35 * 20  # 40 gait cycles
+SPEED_TOP = (0.18, 0.26)  # measured forward speed of the fastest reference row, m/s
 
 
 # --------------------------------------------------------------------------- cfg
@@ -277,8 +278,45 @@ def test_reset_draws_a_new_random_phase_per_env():
 
 # ------------------------------------------------------------- reference table
 
-def test_reference_is_mirror_symmetric_half_a_cycle_apart():
-    t = ref.load_reference()
+ROBOTS = ("battery", "nobatt")
+
+
+def _cfg_home(robot):
+    """14 joint angles (canonical order) of the robot cfg's HOME."""
+    import re
+
+    from mjlab_microduck.robot import microduck_constants as mc
+
+    frame = {"battery": mc.HOME_FRAME, "nobatt": mc.NOBATT_HOME_FRAME}[robot]
+    names = [f"left_{j}" for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]
+    names += ["neck_pitch", "head_pitch", "head_yaw", "head_roll"]
+    names += [f"right_{j}" for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]
+    out = []
+    for n in names:
+        (v,) = [v for k, v in frame.joint_pos.items() if re.fullmatch(k, n)]
+        out.append(v)
+    return np.array(out)
+
+
+def _walk_model():
+    import mujoco
+
+    from mjlab_microduck.phase_walk.scripted_gait import ROBOT_XML
+
+    return mujoco.MjModel.from_xml_path(str(ROBOT_XML))
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_reference_is_baked_about_the_robots_own_home(robot):
+    t = ref.load_reference(robot)
+    assert t.meta["robot"] == robot
+    np.testing.assert_allclose(t.home, _cfg_home(robot), atol=1e-6)
+    assert ref.REFERENCE_PATHS["battery"] == ref.REFERENCE_PATH != ref.REFERENCE_PATHS["nobatt"]
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_reference_is_mirror_symmetric_half_a_cycle_apart(robot):
+    t = ref.load_reference(robot)
     K = t.num_bins
     assert K % 2 == 0 and t.joint_pos.shape == (len(t.speeds), K, 10)
     for arr in (t.joint_pos, t.action):
@@ -287,13 +325,80 @@ def test_reference_is_mirror_symmetric_half_a_cycle_apart():
     assert np.array_equal(t.stance, np.roll(t.stance[..., ::-1], K // 2, axis=1))
 
 
-def test_reference_is_a_stepping_gait():
-    t = ref.load_reference()
-    assert t.speeds[0] == 0.0 and 0.18 < t.speeds[-1] < 0.26
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_reference_is_a_stepping_gait(robot):
+    t = ref.load_reference(robot)
+    assert t.speeds[0] == 0.0 and SPEED_TOP[0] < t.speeds[-1] < SPEED_TOP[1]
     swing = 1.0 - t.stance  # [S, K, 2]
     assert np.all((swing.mean(1) > 0.35) & (swing.mean(1) < 0.55))  # each foot swings ~45 % of the cycle
     assert np.all(swing.sum(-1) <= 1.0), "never both feet in the air"
     assert np.all(np.abs(t.joint_pos).max(axis=(1, 2)) > 0.3)  # real leg motion
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_reference_stays_inside_the_joint_ranges_with_the_knee_bent_backward(robot):
+    """Absolute reference (HOME + offsets) inside every leg joint's XML range with
+    margin, and the knee never at or past straight: the knee point stays behind the
+    hip-ankle line all along the cycle (backward knees, as HOME)."""
+    from mjlab_microduck.phase_walk.scripted_gait import KNEE_MARGIN, ScriptedGait
+
+    t = ref.load_reference(robot)
+    m = _walk_model()
+    legs = [f"{s}_{j}" for s in ("left", "right") for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]
+    rng = np.array([m.jnt_range[m.joint(n).id] for n in legs])  # [10, 2]
+    home = t.home[list(ref.LEG_IDS)]
+    # targets: the IK's margin; joints reached (measured): overshoot the capped targets by < 0.02 rad
+    for arr, margin in ((t.action, KNEE_MARGIN), (t.joint_pos, 0.03)):
+        q = home + arr
+        assert np.all(q >= rng[:, 0] + margin - 1e-6) and np.all(q <= rng[:, 1] - margin + 1e-6)
+    straight = home[3] - ScriptedGait.from_model(t.home).bend0  # left knee angle of the straight leg
+    for arr in (t.joint_pos, t.action):
+        # bent backward all along (>= 1.1 deg; late stance is near straight), right knee mirrored
+        assert np.all(home[3] + arr[..., 3] > straight + 0.02)  # left knee + = back
+        assert np.all(home[8] + arr[..., 8] < -(straight + 0.02))
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_gait_ik_is_the_backward_knee_branch_about_home(robot):
+    """ScriptedGait.ik (the source of the reference): zero offsets at HOME; an exact
+    inverse (FK of its joint offsets puts the ankle where asked, sole still flat);
+    knee point behind the hip-ankle line; knee never past its upper limit - KNEE_MARGIN."""
+    import mujoco
+
+    from mjlab_microduck.phase_walk.scripted_gait import KNEE_MARGIN, ScriptedGait
+
+    home = _cfg_home(robot)
+    g = ScriptedGait.from_model(home)
+    assert np.allclose(g.ik(0.0, 0.0), 0.0, atol=1e-9)
+    assert g.bend0 == pytest.approx(np.radians(30.0), abs=np.radians(0.5))  # HOME: 30 deg backward bend
+    m = _walk_model()
+    d = mujoco.MjData(m)
+    adr = {n: m.jnt_qposadr[m.joint(n).id] for n in ("left_hip_pitch", "left_knee", "left_ankle")}
+    knee_hi = m.jnt_range[m.joint("left_knee").id][1]
+
+    def fk(dal, dab):
+        d.qpos[:] = 0
+        d.qpos[3] = 1
+        for n, q in zip(("left_hip_pitch", "left_knee", "left_ankle"), (home[2] + dal, home[3] - (dab - dal), home[4] - dab)):
+            d.qpos[adr[n]] = q
+        mujoco.mj_kinematics(m, d)
+        an = lambda n: d.xanchor[m.joint(n).id][[0, 2]].copy()  # noqa: E731
+        return an("left_hip_pitch"), an("left_knee"), an("left_ankle"), d.xmat[m.body("ankle_left").id].reshape(3, 3).copy(), d.qpos[adr["left_knee"]]
+
+    hip0, _, ank0, R0, _ = fk(0.0, 0.0)
+    for dx in (-0.03, -0.015, 0.0, 0.015, 0.03):
+        for dz in (-0.002, 0.0, 0.004, 0.008):
+            hip, knee, ank, R, qk = fk(*g.ik(dx, dz))
+            reach = np.linalg.norm(ank0 + [dx, dz] - hip0)
+            if g.r_min + 1e-4 < reach < g.r_max - 1e-4:  # reachable: exact
+                np.testing.assert_allclose(ank - ank0, [dx, dz], atol=1e-6)
+            np.testing.assert_allclose(R, R0, atol=1e-6)  # foot orientation unchanged (flat)
+            u, v = ank - hip, knee - hip
+            assert u[0] * v[1] - u[1] * v[0] < 0, (dx, dz)  # knee point behind (-x, +x = forward) the hip-ankle line
+            assert qk <= knee_hi - KNEE_MARGIN + 1e-6
+    # a lift the knee cannot make is cut at the cap, not passed through it
+    _, _, _, _, qk = fk(*g.ik(0.0, 0.03))
+    assert qk == pytest.approx(knee_hi - KNEE_MARGIN, abs=1e-6)
 
 
 def test_reference_lookup_zero_command_is_home_and_both_feet_down():
@@ -350,13 +455,13 @@ def test_contact_match_charges_steps_under_the_zero_command():
 
 # ------------------------------------------------------------------- imitation
 
-def _robot(q_legs):
+def _robot(q_legs, home="battery"):
     names = [f"{s}_{j}" for s in ("left",) for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]
     names += ["neck_pitch", "head_pitch", "head_yaw", "head_roll"]
     names += [f"right_{j}" for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]
     q = torch.zeros(q_legs.shape[0], 14)
     q[:, [0, 1, 2, 3, 4, 9, 10, 11, 12, 13]] = q_legs
-    default = torch.full_like(q, 0.1)
+    default = torch.as_tensor(_cfg_home(home), dtype=torch.float32).expand_as(q).clone()
     return SimpleNamespace(joint_names=names, data=SimpleNamespace(joint_pos=q + default, default_joint_pos=default))
 
 
@@ -368,8 +473,23 @@ def test_imitation_is_one_on_the_reference_and_low_at_home_while_walking():
     env.scene["robot"] = _robot(q)
     r = mdp.phase_walk_imitation(env, std=pw.IMITATION_STD, std_coarse=pw.IMITATION_STD_COARSE)
     assert abs(r[0].item() - 1) < 1e-5 and abs(r[2].item() - 1) < 1e-5  # zero command: HOME is the target
-    assert 0.02 < r[1].item() < 0.3  # low, but not a dead zone: the coarse kernel still has a slope at HOME
-    assert mdp.phase_walk_imitation(env, std=pw.IMITATION_STD)[1].item() < 1e-3
+    # Low, but not a dead zone. Backward-knee reference (2026-12-18): it is no longer
+    # crouched, HOME is ~0.18 rad rms from it (was ~0.39), so HOME scores 0.37 here
+    # (0.43-0.49 mean over the cycle; was 0.15) and the fine kernel alone 0.05 (was < 1e-3).
+    assert 0.02 < r[1].item() < 0.45
+    assert mdp.phase_walk_imitation(env, std=pw.IMITATION_STD)[1].item() < 0.1
+
+
+def test_imitation_refuses_a_table_baked_about_another_home():
+    env = _env([[0.2, 0, 0]], ticks=4, phase0=[0.2])
+    env.scene["robot"] = _robot(torch.zeros(1, 10), home="nobatt")
+    with pytest.raises(AssertionError, match="another HOME"):
+        mdp.phase_walk_imitation(env, std=pw.IMITATION_STD)  # battery table on the no-battery robot
+    env = _env([[0.2, 0, 0]], ticks=4, phase0=[0.2])
+    env.scene["robot"] = _robot(torch.zeros(1, 10), home="nobatt")
+    q_ref, _, _ = mdp.phase_walk_reference(env, reference="nobatt")
+    env.scene["robot"] = _robot(q_ref, home="nobatt")
+    assert mdp.phase_walk_imitation(env, std=pw.IMITATION_STD, reference="nobatt").item() == pytest.approx(1.0, abs=1e-5)
 
 
 # ------------------------------------------------------- averaged lin-vel term

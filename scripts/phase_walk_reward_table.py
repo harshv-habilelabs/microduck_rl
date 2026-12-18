@@ -49,6 +49,7 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--seconds", type=float, default=6.0)
     ap.add_argument("--json", help="also dump results here")
+    ap.add_argument("--params", default="walk_E_bk", help="scripted gait parameter set (data/gait_params_<name>.json)")
     args = ap.parse_args()
 
     cfg = load_env_cfg(args.task, play=True)
@@ -63,8 +64,8 @@ def main():
     assert names == canon and len(names) == 14, names
     home = robot.data.default_joint_pos[0, act_term.target_ids].numpy().astype(float)
     gait = ScriptedGait.from_model(home)
-    P = load_params("walk_E")
-    table = ref.load_reference()
+    P = load_params(args.params)
+    table = ref.load_reference(cfg.rewards["imitation"].params.get("reference", "battery"))  # the task's own table
     strides = np.asarray(table.meta["stride_scales"], float)
     terms = list(env.reward_manager._term_names)
     tw = env.command_manager.get_term("twist")

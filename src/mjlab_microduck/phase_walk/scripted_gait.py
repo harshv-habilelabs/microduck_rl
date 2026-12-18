@@ -7,6 +7,16 @@ behaviour because the phase-walk reference (docs/phase_walk.md) is baked from it
 
 Joint order of every 14-vector is the canonical servo order: 0-4 left leg
 (hip_yaw, hip_roll, hip_pitch, knee, ankle), 5-8 neck/head, 9-13 right leg.
+
+Knee branch (2026-12-18): BACKWARD (bird-style) knees, the branch HOME uses
+(microduck_constants: knee point behind the hip-ankle line). Until then the IK
+kept the knee-forward branch of the old knee-0 HOME. The IK is solved about
+HOME: (dx, dz) = (0, 0) gives zero offsets. The backward knee has little travel
+past HOME (left knee upper limit 1.553 rad vs HOME 1.0716), so the IK never
+shortens the leg past the knee upper limit minus KNEE_MARGIN (a deeper foot lift
+is cut off there) and walk_E's 30 mm lift / 9.5 mm crouch do not fit: the
+backward-knee parameter set is data/gait_params_walk_E_bk.json (walk_E's timing and
+stride, the rest re-searched; provenance in the file).
 """
 
 from __future__ import annotations
@@ -18,6 +28,7 @@ import numpy as np
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 ROBOT_XML = Path(__file__).resolve().parents[1] / "robot" / "microduck" / "scene_walk.xml"
+KNEE_MARGIN = 0.05  # rad: the IK keeps the knee this far inside its upper (backward-bend) limit
 
 # name, lower bound, upper bound (the CEM search box)
 PARAMS = [
@@ -46,22 +57,39 @@ def without_feedback(p: dict) -> dict:
 
 
 class ScriptedGait:
-    """`targets(params, t, feedback)` -> 14 joint position targets (rad, absolute)."""
+    """`targets(params, t, feedback)` -> 14 joint position targets (rad, absolute).
 
-    def __init__(self, home: np.ndarray, t1: np.ndarray, t2: np.ndarray):
+    Sagittal 2-link leg IK (thigh l1, shank l2) on the BACKWARD-knee branch: the
+    knee point stays behind the hip-ankle line, bend g = shank angle - thigh angle
+    >= 0 (left knee joint = straight + g).
+    """
+
+    def __init__(self, home: np.ndarray, t1: np.ndarray, t2: np.ndarray, bend_max: float | None = None):
         # t1 = hip_pitch->knee, t2 = knee->ankle, both (x, z) of the left leg at HOME.
+        # bend_max: largest backward bend g the IK may use (rad); None = no cap.
         self.home = np.asarray(home, float).copy()
         self.t1, self.t2 = np.asarray(t1, float), np.asarray(t2, float)
         self.l1, self.l2 = np.linalg.norm(self.t1), np.linalg.norm(self.t2)
         self.p10, self.p20 = self._psi(self.t1), self._psi(self.t2)
+        self.bend0 = self.p20 - self.p10  # backward bend at HOME
+        assert self.bend0 > 0, "HOME knee is not bent backward: this IK is the backward-knee branch"
+        self.bend_max = bend_max
+        self.r_min = 0.045 if bend_max is None else max(0.045, self._reach(bend_max))
+        self.r_max = self.l1 + self.l2 - 2e-5
+
+    def _reach(self, bend):
+        """Hip-ankle distance at backward bend `bend`."""
+        return float(np.sqrt(self.l1**2 + self.l2**2 + 2 * self.l1 * self.l2 * np.cos(bend)))
 
     @staticmethod
     def _psi(v):
         return np.arctan2(v[0], -v[1])
 
     @classmethod
-    def from_model(cls, home: np.ndarray, xml: str | Path = ROBOT_XML) -> "ScriptedGait":
-        """Leg geometry measured off the CAD-built model at HOME (never hardcoded)."""
+    def from_model(cls, home: np.ndarray, xml: str | Path = ROBOT_XML, knee_margin: float = KNEE_MARGIN) -> "ScriptedGait":
+        """Leg geometry and knee range measured off the CAD-built model at HOME
+        (never hardcoded). The bend cap is the left knee's upper limit minus
+        `knee_margin` (left knee positive = backward)."""
         import mujoco
 
         m = mujoco.MjModel.from_xml_path(str(xml))
@@ -73,16 +101,21 @@ class ScriptedGait:
             d.qpos[m.jnt_qposadr[m.joint(n).id]] = q
         mujoco.mj_forward(m, d)
         an = lambda n: d.xanchor[m.joint(n).id][[0, 2]].copy()  # noqa: E731
-        return cls(home, an("left_knee") - an("left_hip_pitch"), an("left_ankle") - an("left_knee"))
+        g = cls(home, an("left_knee") - an("left_hip_pitch"), an("left_ankle") - an("left_knee"))
+        knee_hi = float(m.jnt_range[m.joint("left_knee").id][1])
+        straight = home[3] - g.bend0  # left knee joint angle with the leg straight
+        return cls(home, g.t1, g.t2, bend_max=knee_hi - knee_margin - straight)
 
     def ik(self, dx, dz):
+        """Ankle displaced by (dx, dz) from HOME in the trunk's sagittal plane ->
+        (d(alpha), d(alpha+beta)): minus the change of thigh / shank angle."""
         p = self.t1 + self.t2 + np.array([dx, dz])
         r = np.linalg.norm(p)
-        r2 = np.clip(r, 0.045, self.l1 + self.l2 - 2e-5)
+        r2 = np.clip(r, self.r_min, self.r_max)
         p = p * r2 / r
         g = np.arccos(np.clip((r2 * r2 - self.l1**2 - self.l2**2) / (2 * self.l1 * self.l2), -1, 1))
-        p1 = self._psi(p) + np.arctan2(self.l2 * np.sin(g), self.l1 + self.l2 * np.cos(g))
-        p2 = p1 - g
+        p1 = self._psi(p) - np.arctan2(self.l2 * np.sin(g), self.l1 + self.l2 * np.cos(g))  # thigh behind the line
+        p2 = p1 + g  # shank ahead of the thigh: knee point behind the hip-ankle line
         return -(p1 - self.p10), -(p2 - self.p20)  # d(alpha), d(alpha+beta)
 
     def targets(self, p: dict, t: float, fb=(0.0, 0.0, 0.0, 0.0), phase: float | None = None, ramp: float | None = None):
