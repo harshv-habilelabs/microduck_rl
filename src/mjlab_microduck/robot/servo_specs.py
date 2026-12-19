@@ -232,7 +232,7 @@ RETARGET_BLOCKERS = (
     "temperature",
     "SCS0009 motor model is datasheet torque/speed with ESTIMATED friction and "
     "firmware gain; nothing published to check it against",
-    "servo firmware P gain on the robot must match the model: ST3215 = 16, "
+    "servo firmware P gain on the robot must match the model: ST3215 = 32, "
     "SCS0009 = 15",
     "command delay: training randomises 4-8 physics steps (20-40 ms, "
     "motors.DELAY_*_LAG) = servo dead time 17-25 ms (measured) + 11-20 ms of "

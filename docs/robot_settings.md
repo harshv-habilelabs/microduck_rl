@@ -89,7 +89,7 @@ each joint from HOME with the others at HOME; yaw and roll made symmetric.
 
 | Setting | ST3215-HS (legs, neck_pitch) | SCS0009 (head) | Source |
 |---|---|---|---|
-| Position P gain | **16** (factory 32; the 2026-12-08 run was still at 32) | **15** | `motors/__init__.py` `ST3215_KP_FW`, `SCS0009_KP_FW` |
+| Position P gain | **32** (factory default; 16 until 2026-12-19) | **15** | `motors/__init__.py` `ST3215_KP_FW`, `SCS0009_KP_FW` |
 | D and I gains | D 32, I 0 (as on the robot, 2026-12-19) | 0 | the fitted model absorbs the D term in its viscous friction (D is the same at P16 and P32) |
 | Current limit (reg 28) | **230** (~1.5 A of 2.4 A stall) | n/a | `motors.ST3215_CURRENT_LIMIT_A` |
 | Acceleration limit | **0** (no ramp) | n/a | a ramp would add lag the sim does not have |

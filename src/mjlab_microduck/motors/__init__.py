@@ -52,7 +52,7 @@ HEAD_JOINTS_EXPR = r"head_(pitch|yaw|roll)"
 # every policy so far was trained with. With the 2026-12-19 fit the holding
 # stiffness is about kp x 0.64 N.m/rad at 12 V (16: 10.3, 32: 20.6), before the
 # current limit and the PWM slew. THE ROBOT'S SERVOS MUST BE SET TO THE SAME VALUE.
-ST3215_KP_FW = 16.0
+ST3215_KP_FW = 32.0
 SCS0009_KP_FW = 15.0
 
 # Legs and neck_pitch run straight off the 3S pack; the head off a 6 V regulator.

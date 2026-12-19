@@ -157,7 +157,7 @@
   0.25
  ],
  "servo_kp_fw": {
-  "st3215": 16.0,
+  "st3215": 32.0,
   "scs0009": 15.0
  },
  "sim_command_delay_ms": [

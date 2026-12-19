@@ -108,7 +108,7 @@ class FakeIO(harness.RobotIO):
         return {"temp": 30 if t is None else t}
 
     def read_register(self, j, addr, n):
-        return [32] if self.jm_true.servo[j] == "st3215" else [15]
+        return [16] if self.jm_true.servo[j] == "st3215" else [15]
 
 
 class ZeroPolicy:
@@ -149,7 +149,7 @@ def test_constants_basics():
     assert C["obs_dim"] == 63 and C["action_dim"] == 14
     assert sum(n for _, n in C["obs_layout"]) == 63
     assert C["action_scale"] == 1.0 and C["gait_period_s"] == 0.35 and C["control_dt_s"] == 0.02
-    assert C["servo_kp_fw"] == {"st3215": 16.0, "scs0009": 15.0}
+    assert C["servo_kp_fw"] == {"st3215": 32.0, "scs0009": 15.0}
     rng = np.asarray(C["joint_range_rad"])
     assert np.all(rng[:, 0] < HOME) and np.all(HOME < rng[:, 1])
     assert np.all(rng[:, 0] < REF) and np.all(REF < rng[:, 1])
@@ -348,7 +348,7 @@ def test_kp_mismatch_is_reported():
     io = FakeIO(harness.JointMap(full_map(), C))
     h = make_h(io)
     msgs = h.check_gains()
-    assert any("left_knee: P gain 32" in m and "MISMATCH" in m for m in msgs)
+    assert any("left_knee: P gain 16" in m and "MISMATCH" in m for m in msgs)
     assert any("head_pitch: P register address unknown" in m for m in msgs)
 
 

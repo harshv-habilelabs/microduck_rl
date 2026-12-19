@@ -229,7 +229,7 @@ class SimRobotIO(harness.RobotIO):
         return {"temp": self.temp, "pos": float(self.read_steps(np.ones(14, bool))[j]), "load": 0, "volt": 12.0, "speed": 0}
 
     def read_register(self, j, addr, n):
-        return [16] if self.jm_true.servo[j] == "st3215" else [15]
+        return [int(self.motors.ST3215_KP_FW)] if self.jm_true.servo[j] == "st3215" else [15]
 
     def scan(self, ids):
         return [i for i in ids if i in SIM_IDS]
