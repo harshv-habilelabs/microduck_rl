@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Microduck harness works</title>
+<meta name="claude:search" content="An explainer of the software harness that runs a trained walking policy on a small two-legged servo robot. A flow diagram shows one 50 Hz control loop from servo and IMU readings through the neural network to servo goals, with setup, safety and modes described below. Also called a deployment pipeline or robot runtime diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--ink:#eef1fb;--mute:#aeb7d6;--line:#3b4fd8;--teal:#4fc1c6;--sun:#f7e463;--red:#e8452c;--card:#121d45}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:32px 20px 64px}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.4vw,50px);max-width:22ch}
+h2{font-size:clamp(22px,2.6vw,30px);margin:48px 0 14px}
+p{max-width:70ch}
+.lede{color:var(--mute);font-size:17px;margin:14px 0 22px}
+.status{display:inline-block;border:1px solid var(--sun);color:var(--sun);border-radius:999px;padding:3px 12px;font-size:14px;margin-bottom:18px}
+figure{margin:0;background:var(--card);border-radius:14px;padding:16px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;background:var(--card);border-radius:10px;padding:12px 14px}
+.steps li::before{counter-increment:s;content:counter(s);font-family:"Red Hat Display";font-weight:800;color:var(--bg);background:var(--teal);border-radius:50%;width:30px;height:30px;display:grid;place-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+.card{background:var(--card);border-radius:12px;padding:16px}
+.card b{display:block;font-family:"Red Hat Display";font-size:20px;margin-bottom:4px}
+.card code{color:var(--sun)}
+.card.new{outline:2px solid var(--sun)}
+.tag{font-size:13px;color:var(--sun)}
+.chain{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chain span{background:var(--card);border-radius:8px;padding:8px 12px}
+.chain i{color:var(--teal);font-style:normal}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.92em}
+</style>
+</head>
+<body>
+<main>
+<span class="status">Tested in the simulator · not yet run on the robot</span>
+<h1>Every 20 ms: read the robot, ask the policy, move the servos</h1>
+<p class="lede">The harness is one program on the robot's Radxa board. It replaces only the "decide the motion" part of your friend's <code>gait.py</code>; the servo driver and the hardware stay as they are.</p>
+
+<figure>
+<svg viewBox="0 0 1110 600" role="img" aria-label="One control loop: the robot's servos and IMU are read, translated into the policy's units, turned into 63 observation numbers, passed through the policy, turned into 14 joint targets and written back to the servos, 50 times a second, with setup data, speed commands and safety checks feeding in." font-family="Red Hat Text, sans-serif" font-size="13">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4fc1c6"/></marker>
+</defs>
+<g fill="none" stroke="#4fc1c6" stroke-width="2" marker-end="url(#a)">
+<line x1="180" y1="275" x2="208" y2="275"/><line x1="360" y1="275" x2="388" y2="275"/><line x1="540" y1="275" x2="568" y2="275"/><line x1="720" y1="275" x2="748" y2="275"/><line x1="900" y1="275" x2="928" y2="275"/>
+<line x1="1005" y1="320" x2="1005" y2="438"/>
+<line x1="105" y1="440" x2="105" y2="322"/>
+<line x1="285" y1="130" x2="285" y2="228"/><line x1="465" y1="130" x2="465" y2="228"/><line x1="825" y1="130" x2="825" y2="228"/>
+</g>
+<g fill="#eef1fb">
+<text x="1015" y="385">goal positions</text>
+<text x="115" y="385">positions + IMU</text>
+<text x="295" y="185">IDs, signs, zeros,</text><text x="295" y="201">IMU axes</text>
+<text x="475" y="185">speed + gait clock</text>
+<text x="835" y="185">HOME pose,</text><text x="835" y="201">joint ranges</text>
+</g>
+<g stroke="#3b4fd8" stroke-width="2" fill="#121d45">
+<rect x="30" y="230" width="150" height="90" rx="10"/><rect x="210" y="230" width="150" height="90" rx="10"/><rect x="390" y="230" width="150" height="90" rx="10"/>
+<rect x="570" y="230" width="150" height="90" rx="10" stroke="#f7e463" stroke-width="3"/>
+<rect x="750" y="230" width="150" height="90" rx="10"/><rect x="930" y="230" width="150" height="90" rx="10"/>
+<rect x="210" y="60" width="150" height="70" rx="10" stroke="#4fc1c6"/><rect x="390" y="60" width="150" height="70" rx="10" stroke="#4fc1c6"/><rect x="750" y="60" width="150" height="70" rx="10" stroke="#4fc1c6"/>
+<rect x="30" y="440" width="1050" height="120" rx="12" stroke="#e8452c"/>
+</g>
+<rect x="210" y="342" width="690" height="62" rx="10" fill="none" stroke="#e8452c" stroke-dasharray="6 5" stroke-width="2"/>
+<g fill="#eef1fb" text-anchor="middle">
+<text x="105" y="258" font-weight="600" font-size="15">1 Read</text><text x="105" y="280">all servo positions</text><text x="105" y="298">IMU accel + gyro</text>
+<text x="285" y="258" font-weight="600" font-size="15">2 Translate</text><text x="285" y="280">steps → angles</text><text x="285" y="298">IMU → tilt + spin</text>
+<text x="465" y="258" font-weight="600" font-size="15">3 Observation</text><text x="465" y="280">63 numbers, same</text><text x="465" y="298">as in training</text>
+<text x="645" y="258" font-weight="600" font-size="15" fill="#f7e463">4 Policy</text><text x="645" y="280">lightdr_749.onnx</text><text x="645" y="298">→ 14 actions</text>
+<text x="825" y="258" font-weight="600" font-size="15">5 Targets</text><text x="825" y="280">HOME + action,</text><text x="825" y="298">clamped to ranges</text>
+<text x="1005" y="258" font-weight="600" font-size="15">6 Write</text><text x="1005" y="280">angles → steps,</text><text x="1005" y="298">one packet</text>
+<text x="285" y="90" font-weight="600">robot_map.json</text><text x="285" y="110">made by setup</text>
+<text x="465" y="90" font-weight="600">Speed keys ↑ ↓ space</text><text x="465" y="110">eased, max 0.2 m/s</text>
+<text x="825" y="90" font-weight="600">policy_constants.json</text><text x="825" y="110">from training</text>
+<text x="555" y="368" fill="#e8452c" font-weight="600">Safety, every tick: tilt &gt; 35° · servo ≥ 60 °C · 5 failed reads · stop file · Ctrl+C</text>
+<text x="555" y="390">→ hold pose, then ease to HOME or release torque · every tick written to a CSV log</text>
+<text x="555" y="470" font-weight="600" font-size="15" fill="#e8452c">Microduck · Radxa Zero 3W · two servo ports, one IMU bus</text>
+<text x="230" y="510">11 × ST3215-HS legs + neck</text><text x="230" y="528">IDs 1–11 · /dev/ttyS3 (UART3)</text>
+<text x="465" y="510">pins 3 / 5</text><text x="465" y="528">one sync read + one sync write</text>
+<text x="700" y="510">3 × SCS0009 head</text><text x="700" y="528">/dev/ttyS5 (UART5) · pins 32 / 33</text>
+<text x="935" y="510">MPU6050 IMU</text><text x="935" y="528">I2C4 · pins 27 / 28 · turned 180°</text>
+</g>
+</svg>
+<figcaption>One loop of the harness. Boxes 1–6 run 50 times a second; the three boxes on top are read once at start; the dashed band can stop any tick.</figcaption>
+</figure>
+
+<h2>What happens in one tick</h2>
+<ol class="steps">
+<li><div><b>Read.</b> <code>robot_io_hw.py</code> asks all 11 leg and neck servos for their positions in one exchange on the first serial port, reads the 3 head servos on the second port, and reads the IMU's accelerometer and gyro.</div></li>
+<li><div><b>Translate.</b> Raw steps (0–4095) become joint angles in the simulator's convention, using each servo's ID, direction and zero from <code>robot_map.json</code>. The IMU reading is turned to the body's axes (your board is rotated 180°) and filtered into a tilt direction and a spin rate. The filter trusts the gyro; using the accelerometer alone made the simulated robot fall within 0.2 s.</div></li>
+<li><div><b>Observation.</b> 63 numbers in the exact order training used: spin (3), gravity direction (3), joint angles from HOME (14), joint speeds (14), last actions (14), commands (13: speed, head pose, body pose) and the gait clock (2). Checked against the training-time code: they differ by under a millionth.</div></li>
+<li><div><b>Policy.</b> The trained network (<code>lightdr_749.onnx</code>, its input scaling built in) returns 14 numbers.</div></li>
+<li><div><b>Targets.</b> Each number is added to the HOME standing pose from training, then clamped to that joint's allowed range.</div></li>
+<li><div><b>Write.</b> Angles go back to raw steps and out to every servo in one packet. Then the loop waits for the next 20 ms mark and counts any tick that ran late.</div></li>
+</ol>
+
+<h2>The modes, in the order you run them</h2>
+<div class="grid">
+<div class="card new"><b>check --setup</b><span class="tag">once · motors off · by hand</span><p>First checks both serial ports and the IMU bus are switched on in the Radxa’s settings. Then confirms the IMU's orientation (stand still, tip forward), takes each servo's zero, and checks every joint's direction as you move it. Writes <code>robot_map.json</code> only after you answer y. The zero is one 2-second reading with the robot standing straight; the simulator tolerates up to ±3° of error.</p></div>
+<div class="card"><b>check</b><span class="tag">motors off</span><p>Prints live joint angles and tilt so you can see that bending a knee or tipping the body moves the right number the right way.</p></div>
+<div class="card"><b>calibrate</b><span class="tag">robot hanging</span><p>Small leg sweeps while logging target against actual position, load and temperature: the data for fitting the simulator's servo model.</p></div>
+<div class="card"><b>stand · walk</b><span class="tag">on the table</span><p>Eases to HOME, then runs the policy. In walk the arrow keys change speed by 0.05 m/s, eased in, capped at 0.2; space eases to a stop.</p></div>
+</div>
+
+<h2>Where the pieces come from</h2>
+<div class="chain"><span>Your CAD</span><i>→</i><span>Simulator model</span><i>→</i><span>Training (Colab, Kaggle)</span><i>→</i><span>Policy + constants</span><i>→</i><span>Robot</span><i>→</i><span>Logs</span><i>→</i><span>Calibrated simulator, retrain</span></div>
+<p>Kept from your friend's setup: <code>st3215.py</code> (servo driver), <code>scs0009.py</code> (head servos, if present) and the wiring. <code>gait.py</code> and <code>getup.py</code> are untouched and stay as the fallback and the get-up routine.</p>
+</main>
+</body>
+</html>
