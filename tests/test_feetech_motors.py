@@ -77,17 +77,17 @@ def test_st3215hs_pwm_slew_limit(backend):
     a.reset_slew()
     d0 = val(a.compute_control(arr(0.0), arr(0.0), arr(0.0), dt) / a.vin)
     assert np.allclose(d0, 0.0)
-    d1 = val(a.compute_control(arr(0.3), arr(0.0), arr(0.0), dt) / a.vin)
+    d1 = val(a.compute_control(arr(0.1), arr(0.0), arr(0.0), dt) / a.vin)
     assert np.allclose(d1, motors.ST3215_DUTY_SLEW * dt)
-    d2 = val(a.compute_control(arr(0.3), arr(0.0), arr(0.0), dt) / a.vin)
+    d2 = val(a.compute_control(arr(0.1), arr(0.0), arr(0.0), dt) / a.vin)
     assert np.allclose(d2, 2 * motors.ST3215_DUTY_SLEW * dt)
     if backend == "torch":
         a.reset_slew(torch.tensor([0]))  # one env reset: only its row jumps
-        d3 = val(a.compute_control(arr(0.3), arr(0.0), arr(0.0), dt) / a.vin)
-        full = 0.3 * a.kp * a.error_gain
+        d3 = val(a.compute_control(arr(0.1), arr(0.0), arr(0.0), dt) / a.vin)
+        full = 0.1 * a.kp * a.error_gain
         assert np.allclose(d3[0], full) and np.allclose(d3[1], 3 * motors.ST3215_DUTY_SLEW * dt)
-    d4 = val(a.compute_control(arr(0.3), arr(0.0), arr(0.0), 0.0) / a.vin)  # dt 0: after mj_resetData
-    assert np.allclose(d4, 0.3 * a.kp * a.error_gain)
+    d4 = val(a.compute_control(arr(0.1), arr(0.0), arr(0.0), 0.0) / a.vin)  # dt 0: after mj_resetData
+    assert np.allclose(d4, 0.1 * a.kp * a.error_gain)
 
 
 def test_command_delay_covers_the_measured_latency():
