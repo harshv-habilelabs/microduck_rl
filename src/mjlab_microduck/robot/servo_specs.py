@@ -120,8 +120,11 @@ ST3215_HS = ServoSpec(
     # (bam/params/feetech_sts3215_7_4V/m1.json). The HS variant spins 106/45 =
     # 2.36x faster for the same encoder, so its reduction is ~2.36x lower and
     # reflected inertia scales with ratio^2:  0.0284 / 2.36^2 = 0.0051.
+    # CONFIRMED by the robot fit (2026-12-19, motors/st3215hs.json, scripts/
+    # servo_kpcmp_fit.py): 0.0050, fitted free, against this 0.0051 estimate. The
+    # simulation uses the json value; this one is the design reference.
     armature=0.0051,
-    armature_note="scaled from BAM sts3215 fit by (106/45)^-2; REFIT ON BENCH",
+    armature_note="scaled from BAM sts3215 fit by (106/45)^-2; robot fit 2026-12-19: 0.0050",
     dims_mm=(45.2, 24.7, 35.0),  # ESTIMATE, servodatabase; confirm from CAD
 )
 
@@ -223,15 +226,17 @@ MEASURED_ROBOT_MASS_KG: float | None = None
 MEASURED_MASS_TOLERANCE = 0.05  # 5%
 
 RETARGET_BLOCKERS = (
-    "ST3215-HS motor model is SCALED from another gear version's bench fit, "
-    "not measured on this part (mjlab_microduck/motors)",
+    "ST3215-HS motor model is FITTED on the robot (2026-12-19: standing at P16 and "
+    "P32, legs in the air at P16; motors/st3215hs.json, bench_params/st3215hs/). Not "
+    "covered by that data: currents near the 1.5 A limit, the neck_pitch servo, "
+    "temperature",
     "SCS0009 motor model is datasheet torque/speed with ESTIMATED friction and "
     "firmware gain; nothing published to check it against",
     "servo firmware P gain on the robot must match the model: ST3215 = 16, "
     "SCS0009 = 15",
-    "command delay: training randomises 2-6 physics steps (10-30 ms, "
-    "motors.DELAY_*_LAG); the bus response was measured within 20 ms, the "
-    "end-to-end delay (policy output to servo moving) on the robot is not",
+    "command delay: training randomises 4-8 physics steps (20-40 ms, "
+    "motors.DELAY_*_LAG) = servo dead time 17-25 ms (measured) + 11-20 ms of "
+    "harness work per tick (measured); keep the harness tick that fast",
     "robot mass: the model is 1507 g, with the body and head electronics "
     "estimated (cad/build_mjcf.py BODY_ELEC, LUMP_G) and placed by assumption "
     "(trunk mass randomised x0.95-1.35); weigh the robot",

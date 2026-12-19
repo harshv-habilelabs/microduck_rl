@@ -2,6 +2,7 @@
 CPU viewer can stand the robot on them."""
 
 import importlib.util
+import json
 import math
 import re
 from pathlib import Path
@@ -17,14 +18,84 @@ from mjlab_microduck.robot import servo_specs as ss
 REPO = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("path, servo, vin", [
-    (motors.ST3215HS_JSON, ss.ST3215_HS, 12.0),
-    (motors.SCS0009_JSON, ss.SCS0009, 6.0),
-])
-def test_stall_torque_and_speed_match_datasheet(path, servo, vin):
-    m = load_model(path)
-    assert vin * m.kt.value / m.R.value == pytest.approx(servo.stall_torque_nm, rel=1e-3)
-    assert vin / m.kt.value == pytest.approx(servo.no_load_rpm * 2 * math.pi / 60, rel=1e-3)
+def test_scs0009_stall_torque_and_speed_match_datasheet():
+    m = load_model(motors.SCS0009_JSON)
+    servo = ss.SCS0009
+    assert 6.0 * m.kt.value / m.R.value == pytest.approx(servo.stall_torque_nm, rel=1e-3)
+    assert 6.0 / m.kt.value == pytest.approx(servo.no_load_rpm * 2 * math.pi / 60, rel=1e-3)
+
+
+FIT = REPO / "bench_params" / "st3215hs" / "m6_robot_fit_20261219.json"
+
+
+def test_st3215hs_is_the_robot_fit():
+    """st3215hs.json = the 2026-12-19 robot fit (scripts/servo_kpcmp_fit.py)."""
+    fit = json.loads(FIT.read_text())
+    m = load_model(motors.ST3215HS_JSON)
+    for k, v in fit["bam"].items():
+        if k in ("model", "actuator", "q_offset"):
+            continue
+        assert getattr(m, k).value == pytest.approx(v, rel=1e-9), k
+    assert fit["delay_ms"] == pytest.approx(17.44, abs=0.05)
+    assert motors.ST3215_DUTY_SLEW == pytest.approx(fit["duty_slew_per_s"], abs=0.01)
+    a = m.actuator
+    assert a.max_current == motors.ST3215_CURRENT_LIMIT_A == 1.5  # register 28 = 230
+    assert a.duty_slew == motors.ST3215_DUTY_SLEW
+    # measured duty per radian of error at P16 (the 'load' register): 2.15
+    assert 16.0 * a.error_gain == pytest.approx(2.15, rel=0.01)
+    # the armature agrees with servo_specs (0.0051 derived from the STS3215 fit)
+    assert m.armature.value == pytest.approx(ss.ST3215_HS.armature, rel=0.05)
+    # no-load speed still the datasheet's (106 rpm) within 3 %
+    assert 12.0 / m.kt.value == pytest.approx(ss.ST3215_HS.no_load_rpm * 2 * math.pi / 60, rel=0.03)
+
+
+def test_st3215hs_current_limit_caps_holding_torque():
+    m = load_model(motors.ST3215HS_JSON)
+    a = m.actuator
+    a.reset_slew()
+    v = a.compute_control(np.array([1.0]), np.array([0.0]), np.array([0.0]), 0.0)
+    tau = a.compute_torque(v, True, np.array([0.0]), np.array([0.0]))
+    assert tau[0] == pytest.approx(1.5 * m.kt.value, rel=1e-6)  # 1.5 A x kt ~ 1.6 N.m
+
+
+@pytest.mark.parametrize("backend", ["numpy", "torch"])
+def test_st3215hs_pwm_slew_limit(backend):
+    """Duty moves at most duty_slew x dt per step; a reset (or dt <= 0) lifts the limit."""
+    m = load_model(motors.ST3215HS_JSON)
+    a = m.actuator
+    a.max_current = None
+    if backend == "torch":
+        torch = pytest.importorskip("torch")
+        from bam.actuator import TorchBackend
+        a.backend = TorchBackend()
+        arr = lambda x: torch.tensor([[x], [x]], dtype=torch.float64)  # 2 envs x 1 joint
+        val = lambda t: t.numpy()
+    else:
+        arr = lambda x: np.array([x, x])
+        val = lambda t: np.asarray(t)
+    dt = 0.005
+    a.reset_slew()
+    d0 = val(a.compute_control(arr(0.0), arr(0.0), arr(0.0), dt) / a.vin)
+    assert np.allclose(d0, 0.0)
+    d1 = val(a.compute_control(arr(0.3), arr(0.0), arr(0.0), dt) / a.vin)
+    assert np.allclose(d1, motors.ST3215_DUTY_SLEW * dt)
+    d2 = val(a.compute_control(arr(0.3), arr(0.0), arr(0.0), dt) / a.vin)
+    assert np.allclose(d2, 2 * motors.ST3215_DUTY_SLEW * dt)
+    if backend == "torch":
+        a.reset_slew(torch.tensor([0]))  # one env reset: only its row jumps
+        d3 = val(a.compute_control(arr(0.3), arr(0.0), arr(0.0), dt) / a.vin)
+        full = 0.3 * a.kp * a.error_gain
+        assert np.allclose(d3[0], full) and np.allclose(d3[1], 3 * motors.ST3215_DUTY_SLEW * dt)
+    d4 = val(a.compute_control(arr(0.3), arr(0.0), arr(0.0), 0.0) / a.vin)  # dt 0: after mj_resetData
+    assert np.allclose(d4, 0.3 * a.kp * a.error_gain)
+
+
+def test_command_delay_covers_the_measured_latency():
+    """20-40 ms: servo dead time 17-25 ms + 11-20 ms of harness work per tick (2026-12-19)."""
+    assert (motors.DELAY_MIN_LAG, motors.DELAY_MAX_LAG) == (4, 8)
+    from mjlab_microduck.robot import microduck_constants as c
+    for cfg in c.actuator_groups + c.backlash_actuator_groups:
+        assert (cfg.delay_min_lag, cfg.delay_max_lag) == (4, 8)
 
 
 def test_every_joint_has_exactly_one_motor():

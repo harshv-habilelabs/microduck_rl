@@ -176,6 +176,8 @@ def test_lying_earns_nothing_standing_earns_the_goal(task):
         mdp.getup_reset_state(env, ids[:2], **{**ev.params, "probs": {"face_down": 1.0}, "joint_random_prob": 0.0})
         mdp.getup_reset_state(env, ids[2:4], **{**ev.params, "probs": {"face_up": 1.0}, "joint_random_prob": 0.0})
         mdp.getup_reset_state(env, ids[4:], **{**ev.params, "probs": {"standing": 1.0}, "home_joint_noise": 0.0})
+        for act in env.scene["robot"].actuators:  # as an env reset does: forget the servo PWM slew state
+            act.reset(ids)
         for _ in range(75):  # 1.5 s settle, HOME targets
             env.step(torch.zeros(6, 14))
         p = {k: env.reward_manager.get_term_cfg(k).params for k in ("stand_wide", "stand_sharp")}

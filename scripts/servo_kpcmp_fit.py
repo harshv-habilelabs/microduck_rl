@@ -48,6 +48,7 @@ SINE = os.path.join(ROOT, "deploy", "balance_probe_131135.csv")
 LEGS = ssc.LEGS
 PITCH = ["left_hip_pitch", "left_knee", "left_ankle", "right_hip_pitch", "right_knee", "right_ankle"]
 PI = [LEGS.index(j) for j in PITCH]
+HOME_LEGS = np.array([0.0, 0.0, 0.766, 1.072, 0.306, 0.0, 0.0, -0.766, -1.072, -0.306])  # policy HOME (no-battery)
 READ_MS = 3.0  # probe: sync_write then sync_read of 10 servos before the q sample
 CAL_TRAIN_JOINTS = ("left_hip_roll", "left_hip_pitch", "left_knee", "left_ankle")
 CAL_VALID_JOINTS = ("right_hip_roll", "right_hip_pitch", "right_knee", "right_ankle")
@@ -65,7 +66,14 @@ DATASETS = OrderedDict(
 )
 ERR_JOINTS = PITCH + ["left_hip_roll", "right_hip_roll"]
 EI = [LEGS.index(j) for j in ERR_JOINTS]
-PITCH_W = 1.0  # weight of body pitch error (deg) next to joint errors (deg)
+# weight of the body-angle error (deg, gyro) next to joint errors (deg). Low on purpose: the sim's
+# foot hull rocks on a crown (scripts/servo_flat_foot.py), so body rocking is mostly a geometry
+# error the servo parameters must not absorb.
+PITCH_W = 0.25
+# held out of the TRAINING loss in every dataset (still reported): front/back ankle sway tips the
+# sim backward (foot hull, not servo), see servo_flat_foot.py
+HOLDOUT_LABELS = ("sway_fb",)
+SETTLE_S = 0.8  # each scored segment is replayed from a fresh settled start (a sim fall cannot leak on)
 
 
 def _gain_of(label, default=16):
@@ -74,6 +82,29 @@ def _gain_of(label, default=16):
 
 def scored(label):
     return ("Hz" in label or label.startswith("step_")) and not label.startswith("to_")
+
+
+def trained(label):
+    return scored(label) and not any(h in label for h in HOLDOUT_LABELS)
+
+
+def chunks(step):
+    """[(a, b, c)]: replay rows a..c-1 (a = start of the run before a scored run when that one is a
+    glide/hold, else the scored run itself), score rows b..c-1. Contiguous runs of one label."""
+    runs, i = [], 0
+    while i < len(step):
+        j = i
+        while j < len(step) and step[j] == step[i]:
+            j += 1
+        runs.append((i, j, step[i]))
+        i = j
+    out = []
+    for r, (a, b, lab) in enumerate(runs):
+        if not scored(lab):
+            continue
+        start = runs[r - 1][0] if r > 0 and not scored(runs[r - 1][2]) else a
+        out.append((start, a, b))
+    return out
 
 
 def load_blocks(path, test):
@@ -150,9 +181,26 @@ class Standing(ssc.Standing):
                 np.interp(t, te, pit))
 
 
+def play_chunks(S, block):
+    """Replay every scored run of a block from its own settled start; NaN elsewhere."""
+    n = len(block["t"])
+    qs = np.full((n, 10), np.nan)
+    ps = np.full(n, np.nan)
+    gs = np.full((n, 3), np.nan)
+    for a, b, c in chunks(block["step"]):
+        a0 = max(a - 1, 0)  # the command already holding before the replayed rows
+        S.reset(block["cmd"][a0], settle=SETTLE_S)
+        t = block["t"][a0:c] - block["t"][a0]
+        q, p = S.play(t, block["cmd"][a0:c])
+        qs[a0:c], ps[a0:c], gs[a0:c] = q, p, S.last_gyro
+    S.last_gyro = gs
+    return qs, ps
+
+
 class Fitter:
-    def __init__(self):
+    def __init__(self, flat_foot=False):
         self.S = None
+        self.flat_foot = flat_foot
         self.cal = None
         self.blocks = OrderedDict((n, load_blocks(f, test)) for n, (f, test, _) in DATASETS.items())
         self.cal_runs = srf.load_log()
@@ -166,11 +214,15 @@ class Fitter:
     def standing(self, p, block):
         pp = self.params(p, block["P"])
         if self.S is None:
-            self.S = Standing(pp)
+            hook = None
+            if self.flat_foot:
+                import servo_flat_foot as sff
+                home = HOME_LEGS
+                hook = sff.flat_foot_hook(sff.sole_boxes(ssc.Standing, home))
+            self.S = Standing(pp, spec_hook=hook)
         self.S.rp.apply(pp)
         self.S.D = pp.get("delay_ms", 20.0) / 1000.0
-        self.S.reset(block["cmd"][0])
-        return self.S.play(block["t"], block["cmd"])
+        return play_chunks(self.S, block)
 
     def in_air(self, p, joints):
         if self.cal is None:
@@ -188,13 +240,13 @@ def gyro_angle(g, dt=0.02):
     return a - np.stack([np.polyval(np.polyfit(x, a[:, i], 1), x) for i in range(2)], 1)
 
 
-def standing_err(block, qs, ps, gs=None):
+def standing_err(block, qs, ps, gs=None, use=scored):
     """squared (sim - real) per scored segment, each segment's mean removed: joints (deg^2) and body
     angle from the gyro (x, y; deg^2)."""
     sj, sp = [], []
     st = block["step"]
     for lab in OrderedDict.fromkeys(st):
-        if not scored(lab):
+        if not use(lab):
             continue
         k = st == lab
         e = np.degrees(qs[k][:, EI] - block["q"][k][:, EI])
@@ -228,8 +280,9 @@ def evaluate(F: Fitter, p, roles=("train", "valid"), keep=False, cal=True):
             gs = F.S.last_gyro
             F.gyro[(name, bi)] = gs
             sims[(name, bi)] = (qs, ps)
-            sj, sp = standing_err(b, qs, ps, gs)
-            fell = float(np.max(np.abs(ps - ps[0])))
+            sj, sp = standing_err(b, qs, ps, gs, use=trained if role == "train" else scored)
+            tr = np.array([trained(x) for x in b["step"]])
+            fell = float(np.nanmax(np.abs(ps[tr] - np.nanmedian(ps[tr]))))
             out[f"{name}{bi}_P{b['P']}_max_dpitch"] = fell
             if role == "train" and fell > 25:
                 sp = sp + 400.0  # the robot never fell in the training logs
@@ -308,13 +361,19 @@ def main():
     ap.add_argument("--fix", nargs="*", default=[], help="SPACE names held at their start value")
     ap.add_argument("--init")
     ap.add_argument("--slew", action="store_true", help="+ firmware PWM slew limit (needs an actuator change)")
+    ap.add_argument("--tau", action="store_true", help="+ first-order lag on the PWM duty (FeetechActuator.duty_tau)")
+    ap.add_argument("--tspeed", action="store_true", help="+ firmware setpoint rate limit (FeetechActuator.target_speed)")
+    ap.add_argument("--flat-foot", action="store_true", help="standing sim with flat box soles (diagnostic, servo_flat_foot.py)")
+    ap.add_argument("--pitch-w", type=float, default=PITCH_W)
     args = ap.parse_args()
-    F = Fitter()
+    globals()["PITCH_W"] = args.pitch_w
+    F = Fitter(flat_foot=args.flat_foot)
     if args.mode == "table":
         p = {"delay_ms": args.delay_ms}
         if args.params:
             P = json.load(open(args.params))
             p = P.get("replay", P)
+            p = {k: v for k, v in p.items() if k != "kp"}  # kp comes from the block's register value
         t0 = time.time()
         out, sims = evaluate(F, p, keep=True)
         print(f"(eval {time.time() - t0:.0f} s) params {p}")
@@ -336,8 +395,14 @@ def main():
         p0.update(P.get("replay", P))
     if args.slew:
         p0.setdefault("duty_slew", 5.0)
-    space = tuple(s for s in SPACE + (srf.SLEW if args.slew else ()) if s[0] not in args.fix)
-    fixed = {k: p0[k] for k in args.fix}
+    if args.tspeed:
+        p0.setdefault("target_speed", 2.65)
+    if args.tau:
+        p0.setdefault("duty_tau", 0.04)
+    space = tuple(s for s in SPACE + (srf.SLEW if args.slew else ()) + (srf.TSPEED if args.tspeed else ()) + (srf.TAU if args.tau else ())
+                  if s[0] not in args.fix)
+    names = {x[0] for x in space}
+    fixed = {k: v for k, v in p0.items() if k not in names}  # --fix'ed + extras from --init (e.g. max_current)
     hist = []
 
     def f(z):

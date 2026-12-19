@@ -121,6 +121,13 @@ class FrictionDRBamActuator(BamActuator):
         fs = getattr(self, "friction_scale", None)
         return base if fs is None else base * fs  # (N, J) * (N, 1)
 
+    def reset(self, env_ids=None) -> None:
+        super().reset(env_ids)
+        # stateful firmware models (motors.FeetechActuator's PWM slew limit)
+        reset_slew = getattr(self._bam_model.actuator, "reset_slew", None)
+        if reset_slew is not None:
+            reset_slew(env_ids)
+
     def set_friction_scale(self, env_ids, friction_scale: torch.Tensor) -> None:
         self.friction_scale[env_ids] = friction_scale
 

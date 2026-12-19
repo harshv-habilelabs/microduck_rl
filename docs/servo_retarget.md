@@ -6,6 +6,68 @@
 > `MICRODUCK_XL330=1` (training) or `--motors xl330` (viewer) restores the old
 > motors. Statements below that training still models XL330 are out of date.
 
+## ST3215-HS robot fit (2026-12-19)
+
+The leg/neck model is now fitted on the robot (`scripts/servo_kpcmp_fit.py`,
+result + losses in `bench_params/st3215hs/m6_robot_fit_20261219.json`, applied in
+`motors/st3215hs.json` and `motors/__init__.py`). ONE physical parameter set; only the
+P register differs between P16 and P32.
+
+**What the robot showed** (`deploy/calibrate_20261219_110540.csv`, 'load' register = PWM duty):
+duty = 2.15 x error [rad] at P16 (0.755 x the STS3215 gain; `_ST_ERROR_GAIN`); after a
+step the duty starts moving 20 ms after the command (p10 17, p90 25 ms) and then
+ramps at ~5.7 duty/s, which is why the 8 deg / 4 Hz sine loses a third of its
+amplitude. The old model had neither the slew nor that dead time.
+
+**Model changes:** `FeetechActuator` gained the firmware current limit (1.5 A,
+register 28 = 230; BAM's duty-window limiter) and a PWM slew limit (4.57 duty/s
+fitted). The slew makes it stateful: `reset_slew` (called by
+`FrictionDRBamActuator.reset` per env in warp; on CPU a step with dt <= 0 after
+`mj_resetData` resets it). Command delay 20-40 ms (`DELAY_*_LAG` 4-8). Fitted:
+kt 1.097, R 2.75, armature 0.0050 (servo_specs' 0.0051 estimate confirmed; the old
+json had 0.0042), friction_base 0.051, friction_viscous 0.034 (includes the D=32
+term), load friction x1.10, dead time 17.4 ms.
+
+| RMS error, deg (segment means removed) | old model | fit |
+|---|---|---|
+| standing, train (P32 + P16 batteries, joints) | 0.41 | 0.21 |
+| standing, valid: kpcmp P16 / P32 / P16 | 0.73 / 0.33 / 0.73 | 0.20 / 0.14 / 0.20 |
+| standing, valid: P16 squat sines (131135) | 0.72 | 0.33 |
+| in air, left leg (train) | 2.59 | 0.59 |
+| in air, right leg (valid) | 2.44 | 0.65 |
+
+In air, mean over 8 joints (real / old / fit): 4 Hz gain 0.69 / 0.98 / 0.66, lag
+120 / 63 / 115 ms; step dead time 46 / 27 / 37 ms, top speed 2.0 / 2.3 / 1.8 rad/s.
+The current limit does not bind anywhere in these logs (duty stays < 0.34); it
+caps the torque at 1.5 A x kt = 1.65 N.m, which matters because the fitted R
+alone would allow 4.8 N.m at stall. Without it the data cannot pin R.
+
+**Stand-policy check** (`scripts/servo_stand_osc_check.py`, the P16-trained stand
+ONNX, 3 seeds x 90 s): at the old 10-30 ms delay neither the old nor the fitted
+model oscillates at P32. With a fixed 35-40 ms obs-to-servo delay (servo 17-25 ms
++ 11-20 ms of harness work per tick, both measured) P16 stays calm and P32 goes
+into bursts (up to 12 deg leg p2p, 4.9 deg/tick target jumps, in 1-2 of 3 seeds),
+the robot's pattern but milder than on the robot (49 deg, 14 deg/tick).
+
+**Why a PWM slew and not something else:** same data and loss, best found: BAM
+params + dead time only 1.23 (it pushes the armature to 0.028, 6x, to fake the
+slew), a rate-limited internal setpoint (BAM's STS3215 style) 0.95, a first-order
+lag on the duty 1.24, the PWM slew 0.46.
+
+**Consequence for existing policies:** a slew of ~4.6 duty/s means a full PWM
+reversal takes ~0.4 s. The deployed no-battery phase walk (knee targets 56 deg
+p2p) falls within 0.7 s on the refit model (`scripts/servo_walk_check.py`; it
+walks without the slew), and the battery lightdr walk does too
+(`test_closed_loop_walks_and_ramped_stop_holds` is xfail until a retrained
+policy replaces it). Every policy must be retrained on this model. If the robot
+walks clearly better than that with those policies, the slew is overstated at
+large amplitudes (the fit only saw 8 deg in the air and small squats).
+
+**Not fitted / open:** the foot hull (`scripts/servo_flat_foot.py`): in the sim each
+foot touches the floor on its inner edge with a 0.7 mm crown about 2 mm behind
+the CoM, so front/back ankle sway tips the sim back (held out of the fit). The
+neck_pitch servo (no neck data). Currents near the limit.
+
 > Part of the retarget. For the consolidated plan, the critical path and
 > what is still unmeasured, see [`ROADMAP.md`](ROADMAP.md).
 

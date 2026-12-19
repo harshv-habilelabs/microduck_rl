@@ -1,6 +1,6 @@
 """Headless CPU deployment rehearsal (+ video) for the phase-walk task.
 
-Same sim as `scripts/infer_policy.py` (Feetech BAM servo model + 10-30 ms command
+Same sim as `scripts/infer_policy.py` (Feetech BAM servo model + 20-40 ms command
 delay, 200 Hz physics, 50 Hz control), without a viewer. Drives either
 
   - a phase-walk ONNX (63 inputs; the two phase inputs are appended by

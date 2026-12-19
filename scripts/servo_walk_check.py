@@ -44,6 +44,8 @@ def patch_servo(sim, p):
     act = bm.actuator
     act.kp = p.get("kp", act.kp)
     act.vin = p.get("vin", 12.1)
+    if "max_current" in p:
+        act.max_current = p["max_current"]
     m = sim.model
     m.dof_armature[ctrl.dof_indexes] = bm.armature.value
     lim = act.vin * bm.kt.value / bm.R.value
@@ -51,6 +53,12 @@ def patch_servo(sim, p):
         m.actuator_forcerange[a] = (-lim, lim)
     mujoco.mj_setConst(m, sim.data)
     slew = p.get("duty_slew")
+    if hasattr(act, "duty_slew"):  # motors.FeetechActuator models the slew itself
+        act.duty_slew = slew
+        act.target_speed = p.get("target_speed")
+        act.duty_tau = p.get("duty_tau")
+        act.reset_slew()
+        slew = None
     if slew:
         orig = act.compute_control
         st = {"prev": None, "t": -1.0}

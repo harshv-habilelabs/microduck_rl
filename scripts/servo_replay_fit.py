@@ -232,7 +232,7 @@ class Replay:
         act.compute_control = compute_control
 
     # parameters: dict with any of the BAM parameter names, plus kp, max_pwm, vin, delay_ms,
-    # load_friction_scale (multiplies all load_friction_* terms)
+    # load_friction_scale (multiplies all load_friction_* terms), max_current [A]
     def apply(self, p):
         bm = self.models[0]
         params = bm.get_parameters()
@@ -248,6 +248,7 @@ class Replay:
         bm.actuator.kp = p.get("kp", self.base_kp)
         bm.actuator.max_pwm = p.get("max_pwm", self.base_pwm)
         bm.actuator.vin = p.get("vin", 12.1)
+        bm.actuator.max_current = p.get("max_current")  # firmware current limit [A] (None = off)
         m = self.model
         dofs = self.leg_ctrl.dof_indexes
         m.dof_armature[dofs] = bm.armature.value
@@ -255,7 +256,14 @@ class Replay:
         for i in self.leg_idx:
             m.actuator_forcerange[self.act_ids[i]] = (-lim, lim)
         mujoco.mj_setConst(m, self.data)
-        self.slew = p.get("duty_slew")
+        if hasattr(bm.actuator, "duty_slew"):  # motors.FeetechActuator models the slew itself
+            bm.actuator.duty_slew = p.get("duty_slew")
+            bm.actuator.target_speed = p.get("target_speed")  # firmware setpoint rate limit [rad/s]
+            bm.actuator.duty_tau = p.get("duty_tau")  # first-order lag on the PWM duty [s]
+            bm.actuator.reset_slew()
+            self.slew = None
+        else:
+            self.slew = p.get("duty_slew")
 
     def replay(self, run, joint, delay_ms, settle=0.5):
         m, d = self.model, self.data
@@ -368,6 +376,8 @@ SPACE = (
     ("delay_ms", 0.0, 90.0, False),     # command dead time
 )
 SLEW = (("duty_slew", 0.5, 40.0, True),)  # firmware PWM slew limit [duty/s] (variant B)
+TAU = (("duty_tau", 0.003, 0.2, True),)  # PWM duty first-order lag [s] (variant D)
+TSPEED = (("target_speed", 0.5, 12.0, True),)  # firmware setpoint rate limit [rad/s] (variant C, BAM STS3215 style)
 
 
 def to_params(z, space=SPACE):

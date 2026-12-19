@@ -161,8 +161,8 @@
   "scs0009": 15.0
  },
  "sim_command_delay_ms": [
-  10,
-  30
+  20,
+  40
  ],
  "joint_directions": {
   "left_hip_yaw": {

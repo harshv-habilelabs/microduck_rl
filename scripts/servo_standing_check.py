@@ -43,8 +43,8 @@ def load(path):
 
 
 class Standing:
-    def __init__(self, params):
-        self.rp = rp = srf.Replay(fixed=False)
+    def __init__(self, params, spec_hook=None):
+        self.rp = rp = srf.Replay(fixed=False, spec_hook=spec_hook)
         rp.apply(params)
         self.D = params.get("delay_ms", 20.0) / 1000.0
         m = rp.model

@@ -90,7 +90,8 @@ each joint from HOME with the others at HOME; yaw and roll made symmetric.
 | Setting | ST3215-HS (legs, neck_pitch) | SCS0009 (head) | Source |
 |---|---|---|---|
 | Position P gain | **16** (factory 32; the 2026-12-08 run was still at 32) | **15** | `motors/__init__.py` `ST3215_KP_FW`, `SCS0009_KP_FW` |
-| D and I gains | 0 | 0 | the motor model has no D/I term |
+| D and I gains | D 32, I 0 (as on the robot, 2026-12-19) | 0 | the fitted model absorbs the D term in its viscous friction (D is the same at P16 and P32) |
+| Current limit (reg 28) | **230** (~1.5 A of 2.4 A stall) | n/a | `motors.ST3215_CURRENT_LIMIT_A` |
 | Acceleration limit | **0** (no ramp) | n/a | a ramp would add lag the sim does not have |
 | Goal speed / acc sent with each move | ST: speed 3000, acc 0 | speed 0 (no cap) | the drivers' demo defaults (ST 800/30, SCS 600) are far slower than the sim and would cap the policy |
 | Supply | 3S pack, 9.9-12.6 V | 6 V regulator | `ST3215_VIN_RANGE`, `SCS0009_VIN_RANGE` |
@@ -135,10 +136,12 @@ pins two numbers of the leg motor model:
 ## 5. Timing
 
 - Policy at **50 Hz** (sim: 5 ms physics step, 4 steps per policy step).
-- Command delay from policy output to the servo acting: the sim trains with
-  **10-30 ms**, randomised (`motors.DELAY_MIN_LAG/MAX_LAG`). The bus response
-  was measured within 20 ms (2026-12-08); **MEASURE** the end-to-end delay
-  (policy output to the servo starting to move) once the runtime runs. On Linux, set the USB-serial adapter's latency timer to **1 ms**
+- Command delay from the policy's observation to the servo acting: the sim trains with
+  **20-40 ms**, randomised (`motors.DELAY_MIN_LAG/MAX_LAG`). Measured 2026-12-19:
+  the servo's PWM reacts 17-25 ms after a target is written (median 20 ms), and the
+  harness spends 11-20 ms per tick between reading the joints/IMU and writing the
+  targets. **Keep the harness tick under ~20 ms of work**: more latency makes P32
+  oscillate (`scripts/servo_stand_osc_check.py`). On Linux, set the USB-serial adapter's latency timer to **1 ms**
   (the 16 ms default alone uses most of this budget). Use 1 Mbaud and one
   sync-write for all leg targets.
 - No action filtering (no low-pass, no smoothing) between policy and servos.
@@ -173,9 +176,9 @@ pins two numbers of the leg motor model:
 
 | What | Sim assumption | Why it matters |
 |---|---|---|
-| Motor behaviour (both servos) | scaled/estimated models | the largest sim-to-real gap; `docs/bam_bench.md` |
+| Motor behaviour | ST3215-HS fitted on the robot 2026-12-19 (`motors/st3215hs.json`, docs/servo_retarget.md); SCS0009 estimated | the largest sim-to-real gap; `docs/bam_bench.md` |
 | Robot weight | 1.497 kg (Dec 9 body CAD + Dec 16 designer head CAD + estimated electronics, `BODY_ELEC`/`LUMP_G` in cad/build_mjcf.py; the two servo bus boards are now in the head); trunk mass x0.95-1.35 | balance and torque |
-| Command delay | 10-30 ms (bus response measured < 20 ms) | timing of every step |
+| Command delay | 20-40 ms (servo 17-25 ms + harness tick 11-20 ms, measured 2026-12-19) | timing of every step |
 | Gear backlash | +-1 deg (`-Backlash-` tasks) | foot placement |
 | Sole material | friction 0.4-1.3 | slipping |
 | Head | designer CAD (Dec 16, cad/designer_head.py), 200 g above head_pitch, electronics masses estimated; x0.8-1.3 | balance; head_pitch servo load (worst-case gravity moment 10.1 g.m vs 4.9 budget) |

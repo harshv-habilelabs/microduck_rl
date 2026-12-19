@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+
+from mjlab_microduck import motors
 import torch
 
 from mjlab_microduck.phase_walk import reference as ref
@@ -202,7 +204,7 @@ def test_light_dr_differs_from_phase_only_in_the_listed_dr_ranges(pair):
         assert (b.vin_range, b.vin_drop_gain_range) == (vin, drop)
         assert _is_half(l.vin_range, vin)
         assert (l.vin_drop_gain_range is None) if drop is None else _is_half(l.vin_drop_gain_range, drop)
-        assert (l.delay_min_lag, l.delay_max_lag) == (b.delay_min_lag, b.delay_max_lag) == (2, 6)
+        assert (l.delay_min_lag, l.delay_max_lag) == (b.delay_min_lag, b.delay_max_lag) == (motors.DELAY_MIN_LAG, motors.DELAY_MAX_LAG)
         differing = {k for k, v in vars(b).items() if vars(l)[k] != v}
         assert differing <= set(pw.LIGHT_DR_ACTUATOR_RANGES), differing
     restored = deepcopy(l_robot)
@@ -555,7 +557,7 @@ def test_env_builds_63d_and_steps(task):
         legs = env.scene["robot"].actuators[0]
         lo, hi = (10.575, 11.925) if light else (9.9, 12.6)
         assert legs.cfg.vin_range == pytest.approx((lo, hi)) and bool(((legs.vin_tensor >= lo) & (legs.vin_tensor <= hi)).all())
-        assert (legs.cfg.delay_min_lag, legs.cfg.delay_max_lag) == (2, 6)
+        assert (legs.cfg.delay_min_lag, legs.cfg.delay_max_lag) == (motors.DELAY_MIN_LAG, motors.DELAY_MAX_LAG)
     finally:
         env.close()
 

@@ -22,8 +22,8 @@ policy that worked in the viewer and failed on hardware.
 > change the generator and re-run it. Model: 1360 g / 1120 g without the pack (Dec 9 body CAD + Dec 16 head CAD + estimated
 > electronics, then calibrated to the weighed robot: `MASS_CALIBRATION` in the generator), joint zero = CAD assembly
 > pose (knee bent 31 deg FORWARD there), HOME = backward (bird-style) knees, 30 deg, solved on the model (trunk z 0.1492). The neck servo's case is the
-> neck link. The head is drawn, not yet built or weighed. The motor models are scaled, not
-> bench-fitted, so **do not deploy** (`servo_specs.RETARGET_BLOCKERS`).
+> neck link. The head is drawn, not yet built or weighed. The ST3215-HS model is fitted on the robot (2026-12-19, PWM slew + 1.5 A current
+> limit in `motors.FeetechActuator`, stateful); the SCS0009 one is still estimated, so **do not deploy** (`servo_specs.RETARGET_BLOCKERS`).
 > Read `docs/ROADMAP.md` (plan), `docs/robot_settings.md` (what the robot must
 > match), `docs/servo_retarget.md` (servos). Passages below that cite XL330
 > servos, metal/plastic gear mixes or ~800 g describe the stock build.
@@ -356,8 +356,8 @@ Full reference: `docs/training_checkpoints.md`. The rules an agent must follow:
 - IMU DR is zero-centered — it trains tolerance to misalignment magnitude, and
   CANNOT compensate a systematic mounting bias (that's a runtime calibration).
 - **The BAM command delay is part of the policy's world.** Training delays the
-  position target 2–6 PHYSICS steps (10–30 ms, `motors.DELAY_MIN_LAG/MAX_LAG`) on the
-  Feetech build; the legacy XL330 path keeps 3–6 (15–30 ms).
+  position target 4–8 PHYSICS steps (20–40 ms, `motors.DELAY_MIN_LAG/MAX_LAG`, measured on the
+  robot 2026-12-19) on the Feetech build; the legacy XL330 path keeps 3–6 (15–30 ms).
   Without it velstand stands still in the CPU rehearsal (0.00 m/s for a
   0.2 m/s command); with it, it matches the warp bench. `infer_policy.py` applies
   it by default (`BamCommandDelay`, test-locked to the training cfg); its
