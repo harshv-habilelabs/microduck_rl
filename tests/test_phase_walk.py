@@ -398,8 +398,9 @@ def test_gait_ik_is_the_backward_knee_branch_about_home(robot):
             u, v = ank - hip, knee - hip
             assert u[0] * v[1] - u[1] * v[0] < 0, (dx, dz)  # knee point behind (-x, +x = forward) the hip-ankle line
             assert qk <= knee_hi - KNEE_MARGIN + 1e-6
-    # a lift the knee cannot make is cut at the cap, not passed through it
-    _, _, _, _, qk = fk(*g.ik(0.0, 0.03))
+    # a lift the knee cannot make is cut at the cap, not passed through it (60 mm:
+    # with the measured knee stop, 2026-12-20, 30 mm is reachable)
+    _, _, _, _, qk = fk(*g.ik(0.0, 0.06))
     assert qk == pytest.approx(knee_hi - KNEE_MARGIN, abs=1e-6)
 
 

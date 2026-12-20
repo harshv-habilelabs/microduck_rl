@@ -168,7 +168,7 @@
             <!-- Link leg -->
             <body name="leg" pos="0.0487788639 -0.0298298342 -3.05175781e-08" quat="0 0.707107 0.707107 0">
               <!-- Joint from upper_leg_left to leg -->
-              <joint axis="0 0 1" name="left_knee" type="hinge" range="-1.89368 1.55334" class="chosen_actuator" />
+              <joint axis="0 0 1" name="left_knee" type="hinge" range="-1.09432 2.42077" class="chosen_actuator" />
               <joint axis="0 0 1" name="passive_left_knee_backlash" type="hinge" class="backlash" />
               <inertial pos="-0.0001747328 0.03754727 -0.01541329" mass="0.0709753" fullinertia="2.046374e-05 9.693387e-06 1.709853e-05 -1.129554e-07 1.236684e-08 1.831473e-06" />
               <!-- CAD parts (cad/build_mjcf.py) -->
@@ -311,7 +311,7 @@
             <!-- Link leg_2 -->
             <body name="leg_2" pos="-0.048778862 -0.0298298342 -3.05175781e-08" quat="0 1 -0 -0">
               <!-- Joint from upper_leg_right to leg_2 -->
-              <joint axis="0 0 1" name="right_knee" type="hinge" range="-1.55334 1.89368" class="chosen_actuator" />
+              <joint axis="0 0 1" name="right_knee" type="hinge" range="-2.42077 1.09432" class="chosen_actuator" />
               <joint axis="0 0 1" name="passive_right_knee_backlash" type="hinge" class="backlash" />
               <inertial pos="-0.03754727 0.0001747329 -0.01541323" mass="0.0709753" fullinertia="9.693385e-06 2.046374e-05 1.709853e-05 -1.129557e-07 -1.831473e-06 -1.236671e-08" />
               <!-- CAD parts (cad/build_mjcf.py) -->

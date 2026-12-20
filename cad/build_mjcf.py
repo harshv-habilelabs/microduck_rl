@@ -328,17 +328,22 @@ IMU_CHIP_HALF_MM = 0.45   # MPU-6050 QFN, 4 x 4 x 0.9 mm (datasheet)
 LIMIT_MARGIN_DEG = 3.0
 # Leg joint stops MEASURED on the robot (2026-12-20, motors off, moved by hand):
 # where one exists it replaces the CAD sweep's, minus MEASURED_GUARD_DEG, before the
-# left/right symmetrisation below. Not used for:
-#   knee       the measured range is as wide as the CAD's (205-212 vs 204 deg) but
-#              shifted 31-49 deg past it at BOTH ends; at the robot's measured
-#              +131 deg the CAD shin passes through the thigh shell, knee cover and
-#              motor cover (hundreds of mm2 of crossing surface), which rigid printed
-#              parts cannot do. That is a knee zero / angle-frame offset on the robot,
-#              not a CAD collision, so the CAD stops stand until it is resolved.
-#   hip_pitch  no stop within reach; the numbers are only how far it was turned.
+# left/right symmetrisation below.
+#   hip_pitch  not used: no stop within reach (the numbers are how far it was turned).
+#   knee       measured, but only on the sides in MEASURED_KNEE_SIDES (sides whose
+#              knee zero is confirmed on the robot); the other side takes the
+#              mirror of a confirmed one. The CAD sweep is not used for the knee:
+#              the real knee goes 48 deg further back than the CAD allows (right
+#              -140.7 vs -92.5) and stops 47 deg earlier forward (+64.7 vs +111.5).
+#              The model's knee pivot sits on the knee servo's shaft bore (Hough fit,
+#              0.0 mm), its axis sign and zero match the robot (straight leg reads
+#              -31 on both), yet at -140.7 the CAD ankle servo (Knee to Foot M) is
+#              11.5 mm deep in the thigh shell and 10.5 mm deep in the knee servo.
+#              So the knee region as built differs from this CAD.
 MEASURED_LIMIT_SOURCE = HERE / "joint_limits_measured.json"
 MEASURED_GUARD_DEG = 2.0
-MEASURED_SKIP = ("knee", "hip_pitch")
+MEASURED_SKIP = ("hip_pitch",)
+MEASURED_KNEE_SIDES = ("right",)   # add "left" once its knee zero is confirmed
 FREE_LIMIT_DEG = 150.0
 FREE_LIMIT_HEAD_DEG = 145.0
 NECK_BODY = "neck"
@@ -1016,9 +1021,16 @@ def leg_joint_ranges(path: Path = JOINT_LIMIT_SOURCE) -> dict[str, tuple[float, 
         meas = json.loads(MEASURED_LIMIT_SOURCE.read_text())["joint_limits_deg"]
         g = np.radians(MEASURED_GUARD_DEG)
         for jn, (mlo, mhi) in meas.items():
-            if jn.split("_", 1)[1] in MEASURED_SKIP:
+            side, j = jn.split("_", 1)
+            if j in MEASURED_SKIP or (j == "knee" and side not in MEASURED_KNEE_SIDES):
                 continue
             raw[jn] = (np.radians(mlo) + g, np.radians(mhi) - g)
+        if MEASURED_KNEE_SIDES:     # an unconfirmed knee mirrors a confirmed one
+            src = MEASURED_KNEE_SIDES[0]
+            for side in ("left", "right"):
+                if side not in MEASURED_KNEE_SIDES:
+                    lo, hi = raw[f"{src}_knee"]
+                    raw[f"{side}_knee"] = (-hi, -lo)
     out = {}
     for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle"):
         (llo, lhi), (rlo, rhi) = raw[f"left_{j}"], raw[f"right_{j}"]
