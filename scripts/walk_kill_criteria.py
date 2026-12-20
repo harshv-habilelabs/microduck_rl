@@ -194,7 +194,22 @@ def main(argv=None) -> int:
         meta = json.loads((DATA_DIR / f"gait_params_{a.gait}.json").read_text())
         gait = ScriptedGait.from_model(sim.home, xml=rh.SCENES[a.robot], knee_margin=math.radians(meta.get("knee_margin_deg", 2.9)))
         params = load_params(a.gait)
-        cases = [(s, lambda s=s: bake.feedback_controller(gait, bake.scaled(params, s))) for s in (0.0, 0.5, 1.0)]
+        # The gait runs on the clock it was searched at (its file's period_s), not the module default.
+        period = float(meta.get("period_s", bake.ref.GAIT_PERIOD_S))
+
+        def gait_controller(p):
+            def f(k, sim):
+                R = sim.data.xmat[sim.trunk].reshape(3, 3)
+                w = sim.data.qvel[3:6]
+                fb = (np.arctan2(R[2, 1], R[2, 2]), -np.arcsin(np.clip(R[2, 0], -1, 1)), w[0], w[1])
+                tgt, _ = gait.targets(p, k / 50, fb, phase=(k * 0.02 / period) % 1.0)
+                tgt[5:9] = sim.home[5:9]
+                return tgt
+
+            return f
+
+        print(f"scripted gait '{a.gait}', period {period:.2f} s, knee margin {meta.get('knee_margin_deg')} deg")
+        cases = [(s, lambda s=s: gait_controller(bake.scaled(params, s))) for s in (0.0, 0.5, 1.0)]
     else:
         cmds = [0.0] + [float(x) for x in a.commands.split(",") if float(x) != 0.0]
         cases = [(c, lambda: rh.policy_controller(sim)) for c in cmds]
