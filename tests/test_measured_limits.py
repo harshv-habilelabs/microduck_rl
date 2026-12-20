@@ -1,0 +1,67 @@
+"""Leg joint ranges use the stops measured on the robot (cad/joint_limits_measured.json,
+2026-12-20) minus MEASURED_GUARD_DEG, except knee and hip_pitch (cad/build_mjcf.py
+MEASURED_SKIP: the knee's measured stops are shifted 31-49 deg past rigid-CAD
+collisions at both ends, a robot angle-frame question; hip_pitch has no stop in reach).
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import mujoco
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "cad"))
+import build_mjcf as bm  # noqa: E402
+
+XML = ROOT / "src/mjlab_microduck/robot/microduck/robot_walk_nobatt.xml"
+
+
+def test_xml_ranges_are_the_generator_ranges():
+    m = mujoco.MjModel.from_xml_path(str(XML))
+    for jn, (lo, hi) in bm.leg_joint_ranges().items():
+        r = m.jnt_range[m.joint(jn).id]
+        assert abs(r[0] - lo) < 1e-5 and abs(r[1] - hi) < 1e-5, (jn, r, (lo, hi))
+
+
+def test_measured_stops_bound_the_ranges_with_guard():
+    meas = json.loads(bm.MEASURED_LIMIT_SOURCE.read_text())["joint_limits_deg"]
+    rng = bm.leg_joint_ranges()
+    g = bm.MEASURED_GUARD_DEG
+    for jn, (mlo, mhi) in meas.items():
+        lo, hi = np.degrees(rng[jn])
+        if jn.split("_", 1)[1] in bm.MEASURED_SKIP:
+            continue
+        # inside the measured stops by at least the guard (symmetrisation can only tighten)
+        assert lo >= mlo + g - 1e-6 and hi <= mhi - g + 1e-6, (jn, (lo, hi), (mlo, mhi))
+    # at least one side of each used joint IS the measured stop minus the guard
+    for j in ("hip_yaw", "hip_roll", "ankle"):
+        lo, hi = np.degrees(rng[f"left_{j}"])
+        (llo, lhi), (rlo, rhi) = meas[f"left_{j}"], meas[f"right_{j}"]
+        assert abs(lo - (max(llo, -rhi) + g)) < 1e-4 and abs(hi - (min(lhi, -rlo) - g)) < 1e-4, j
+
+
+def test_skipped_joints_keep_the_cad_sweep():
+    saved = bm.MEASURED_LIMIT_SOURCE
+    try:
+        bm.MEASURED_LIMIT_SOURCE = ROOT / "cad/__no_such_file__.json"
+        cad = bm.leg_joint_ranges()
+    finally:
+        bm.MEASURED_LIMIT_SOURCE = saved
+    rng = bm.leg_joint_ranges()
+    for s in ("left", "right"):
+        for j in bm.MEASURED_SKIP:
+            assert np.allclose(rng[f"{s}_{j}"], cad[f"{s}_{j}"]), (s, j)
+
+
+def test_home_inside_every_leg_range():
+    from mjlab_microduck.robot import microduck_constants as mc
+    rng = bm.leg_joint_ranges()
+    for hip in (mc.HOME_HIP_PITCH, mc.NOBATT_HOME_HIP_PITCH):
+        home = {"hip_yaw": 0.0, "hip_roll": 0.0, "hip_pitch": hip, "knee": mc.HOME_KNEE,
+                "ankle": round(mc.HOME_KNEE - hip, 4)}
+        for j, v in home.items():
+            for s, sg in (("left", 1), ("right", -1)):
+                lo, hi = rng[f"{s}_{j}"]
+                assert lo < sg * v < hi, (s, j, sg * v, (lo, hi))

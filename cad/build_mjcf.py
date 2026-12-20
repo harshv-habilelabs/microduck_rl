@@ -326,6 +326,19 @@ HEAD_LIMIT_SOURCE_DESIGNER = HERE / "head_limits_sweep_designer.json"  # designe
 IMU_BOARD_MM = 1.6        # GY-521 PCB
 IMU_CHIP_HALF_MM = 0.45   # MPU-6050 QFN, 4 x 4 x 0.9 mm (datasheet)
 LIMIT_MARGIN_DEG = 3.0
+# Leg joint stops MEASURED on the robot (2026-12-20, motors off, moved by hand):
+# where one exists it replaces the CAD sweep's, minus MEASURED_GUARD_DEG, before the
+# left/right symmetrisation below. Not used for:
+#   knee       the measured range is as wide as the CAD's (205-212 vs 204 deg) but
+#              shifted 31-49 deg past it at BOTH ends; at the robot's measured
+#              +131 deg the CAD shin passes through the thigh shell, knee cover and
+#              motor cover (hundreds of mm2 of crossing surface), which rigid printed
+#              parts cannot do. That is a knee zero / angle-frame offset on the robot,
+#              not a CAD collision, so the CAD stops stand until it is resolved.
+#   hip_pitch  no stop within reach; the numbers are only how far it was turned.
+MEASURED_LIMIT_SOURCE = HERE / "joint_limits_measured.json"
+MEASURED_GUARD_DEG = 2.0
+MEASURED_SKIP = ("knee", "hip_pitch")
 FREE_LIMIT_DEG = 150.0
 FREE_LIMIT_HEAD_DEG = 145.0
 NECK_BODY = "neck"
@@ -999,6 +1012,13 @@ def leg_joint_ranges(path: Path = JOINT_LIMIT_SOURCE) -> dict[str, tuple[float, 
         # a first contact further out than FREE_LIMIT_DEG gets the same cap as a free
         # direction (Dec 9 CAD: hip pitch is clear of the body for ~160-176 deg)
         raw[jn] = (max(lo, r["home"] - free), min(hi, r["home"] + free))
+    if MEASURED_LIMIT_SOURCE.exists():
+        meas = json.loads(MEASURED_LIMIT_SOURCE.read_text())["joint_limits_deg"]
+        g = np.radians(MEASURED_GUARD_DEG)
+        for jn, (mlo, mhi) in meas.items():
+            if jn.split("_", 1)[1] in MEASURED_SKIP:
+                continue
+            raw[jn] = (np.radians(mlo) + g, np.radians(mhi) - g)
     out = {}
     for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle"):
         (llo, lhi), (rlo, rhi) = raw[f"left_{j}"], raw[f"right_{j}"]
