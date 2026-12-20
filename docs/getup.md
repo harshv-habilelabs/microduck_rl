@@ -17,7 +17,7 @@ angular velocity < 0.5 rad/s: `mdp.getup_upright_still`).
 `make_microduck_getup_env_cfg(nobatt=True)`. Same task; swapped: robot
 (`MICRODUCK_GETUP{,_BACKLASH}_NOBATT_ROBOT_CFG`: `robot_allcollisions{,_backlash}_nobatt.xml`,
 1120 g, GETUP_COLLISION, no-battery supply constants), HOME = `NOBATT_HOME_FRAME`
-(backward knee: hip 0.7658, knee 1.0716, ankle 0.3058; trunk z 0.1494), and everything
+(backward knee: hip 0.7658, knee 1.0716, ankle 0.3058; trunk z 0.1469 with the flat collision sole of 2026-12-20, was 0.1494), and everything
 derived from it (goal height in both stand scores and the hand-over metric,
 height_progress ceiling, standing spawn). HOME joint targets come from the robot's
 default_joint_pos. The battery tasks are unchanged (kept, not trained).
@@ -32,7 +32,7 @@ Measured 2026-12-18 (GETUP_COLLISION, sampled exactly like `getup_reset_state`,
 | side | 0.086 | 0.134 | 0.142-0.150 | z 0.080, stays on its side |
 | lying, random joints | | 0.206 | 0.214-0.224 | |
 | random orientation + joints | | 0.213 | 0.221-0.235 | |
-| standing | 0.1494 | HOME z + 11.5 mm | HOME z + 12..15 mm | z 0.149, tilt 1-5 deg |
+| standing | 0.1494 (now 0.1469) | HOME z + 11.5 mm | HOME z + 12..15 mm | z 0.149, tilt 1-5 deg |
 
 The noise columns are new: the battery bands (and their 0.141 random-joint figure,
 sampled about HOME rather than over the range centre as the sampler does) ignore the
