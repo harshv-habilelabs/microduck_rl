@@ -185,7 +185,7 @@ def test_lightdr_env_builds_and_steps():
 
 def test_the_model_holds_the_standing_pose_with_zero_actions_in_the_training_sim():
     """Spawned on flat feet, no pushes, zero actions (= hold the standing pose), full randomisation:
-    at least 14 of 16 envs are still up after 3 s (measured 2026-12-20: 60 of 64 over 5 s) and the
+    at least 14 of 16 envs are still up after 3 s (measured 2026-12-20: 58 of 64 over 5 s) and the
     median trunk pitch of those is the robot's own -3.4 deg within 1.5.
     Guards two things found on 2026-12-20: the spawn pitch must not turn into a roll with the
     random yaw, and the servos must not be driven to joint zero for the length of the command

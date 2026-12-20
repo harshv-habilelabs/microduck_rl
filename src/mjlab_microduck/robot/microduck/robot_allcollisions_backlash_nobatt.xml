@@ -114,7 +114,7 @@
     <!-- Link trunk_base -->
     <body name="trunk_base" pos="0 0 0.12" quat="1 0 0 0" childclass="microduck">
       <freejoint name="trunk_base_freejoint" />
-      <inertial pos="0.06119056 -7.138179e-06 0.0194143" mass="0.2121045" fullinertia="0.0001177163 9.300423e-05 0.0001552141 1.771131e-07 -2.455354e-06 -3.290414e-08" />
+      <inertial pos="0.06752706 -7.138179e-06 0.0194143" mass="0.2121045" fullinertia="0.0001177163 9.300423e-05 0.0001552141 1.771131e-07 -2.455354e-06 -3.290414e-08" />
       <!-- CAD parts (cad/build_mjcf.py) -->
       <geom type="mesh" class="visual" mesh="cad_body_left" material="cad_printed" />
       <geom type="mesh" mesh="cad_body_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="body_left_collision" />

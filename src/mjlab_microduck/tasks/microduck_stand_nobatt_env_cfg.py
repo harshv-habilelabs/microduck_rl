@@ -29,8 +29,8 @@ What differs from the base:
 
 KILL CRITERION, written before any training (2026-12-20). Mean episode length is in
 control steps of 20 ms; an episode is 20 s = 1000 steps; a fall ends it. With zero
-actions, unpushed and under the full randomisation, 60 of 64 envs already hold the pose
-for 5 s from the plain spawn, and 51 of 64 from this task's perturbed spawn (measured
+actions, unpushed and under the full randomisation, 58 of 64 envs already hold the pose
+for 5 s from the plain spawn, and 54 of 64 from this task's perturbed spawn (measured
 2026-12-20; every fall is within 1.5 s). So standing is not something the policy has to
 discover, and a policy that does worse than zero actions has learned nothing:
   - by iteration 150: mean episode length >= 250 steps (5 s), push stage 1 (0.10 m/s);

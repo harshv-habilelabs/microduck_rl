@@ -568,11 +568,11 @@
   "date": "2026-12-20"
  },
  "total_com_shift_mm": {
-  "value": 12.6,
+  "value": 13.8,
   "status": "UNMEASURED",
   "source": "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed",
   "date": "2026-12-20",
-  "placeholder": "the whole 12.6 mm of total CoM is carried by trunk_base: its CoM is at +61.2 mm in the trunk frame, OUTSIDE the trunk shell (-61.8 to +41.2 mm). NON-PHYSICAL and PROVISIONAL. The 12.6 mm was derived with the 2026-12-19 servo model. Every task randomises the trunk CoM x by +-13 mm (randomize_trunk_com_x). cad/measured_model.py TOTAL_COM_SHIFT_MM"
+  "placeholder": "the whole 13.8 mm of total CoM is carried by trunk_base: its CoM is at +67.5 mm in the trunk frame, OUTSIDE the trunk shell (-61.8 to +41.2 mm). NON-PHYSICAL and PROVISIONAL. 13.8 mm = the shift at which the sim's tip-window centres are the robot's at all three neck angles (within 0.25 deg), re-derived 2026-12-20 with the refit servo model and the CAD-footprint sole; the robot session's note gave 12.6 mm with the 2026-12-19 servo model and sphere soles. The still pitch prefers a smaller shift (-3.35 deg at 10-11 mm, -2.67 at 13.8; robot -3.39), so the error is not a pure CoM shift. Every task randomises the trunk CoM x by +-13 mm (randomize_trunk_com_x), which moves the TOTAL CoM by +-2.5 mm. cad/measured_model.py TOTAL_COM_SHIFT_MM"
  },
  "sole": {
   "value": {

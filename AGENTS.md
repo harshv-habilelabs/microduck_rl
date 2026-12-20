@@ -40,8 +40,8 @@ together. An `UNMEASURED` number gates deployment, not training.
 replays the robot's own measurements in the sim (six tip points and the still pitch /
 roll within 1.5 deg, trunk roll per hip roll 0.70, per-joint held-out servo RMS under
 2 deg). It is the first check of the pre-training gate for every task and
-`tests/test_robot_regression.py`. One known gap is listed there (forward tip at neck
-+15: sim -12.0, robot -10.0); a new miss refuses training. The default pose is the
+`tests/test_robot_regression.py`. One known gap is listed there (the fore-aft tip window is
+16-16.5 deg wide in the sim, 14 on the robot); a new miss refuses training. The default pose is the
 standing pose read off the robot (`STAND_POSE_RAD`); the trunk CoM placement is
 provisional, so every task randomises trunk CoM x by +-13 mm.
 

@@ -252,11 +252,15 @@ SERVO_RMS_MAX_DEG = 2.0
 #: moves further than KNOWN_GAP_SLACK from the recorded value, and the test flips (strict
 #: xfail) the day one is fixed, so the entry has to be removed. Nothing here is a robot
 #: candidate's excuse: a gap is a reason the model is still provisional.
+_WIDTH_WHY = ("the sim's fore-aft tip window is 16-16.5 deg wide, the robot's 14: the convex-hull sole holds "
+              "to its very edge. With the total CoM shift re-derived for the refit servo (13.8 mm, window "
+              "centres within 0.25 deg) the excess is split over both ends, so each of the six tip points is "
+              "inside 1.5 deg (1.0-1.5 off); the width itself is not. Open: backlash band (sim 0.6, robot "
+              "0.9-1.5 deg) and the provisional trunk CoM placement")
 KNOWN_GAPS = {
-    "tip neck_+15 forward": dict(sim=-12.0, date="2026-12-20", why=(
-        "the sim's tip window is 16.5 deg wide, the robot's 14 (centres agree within 0.75 deg): "
-        "the convex-hull sole holds to its very edge. Open: backlash band (sim 0.6, robot 0.9-1.5 deg) "
-        "and the provisional trunk CoM placement")),
+    "tip window width neck_-15": dict(sim=16.0, date="2026-12-20", why=_WIDTH_WHY),
+    "tip window width neck_0": dict(sim=16.5, date="2026-12-20", why=_WIDTH_WHY),
+    "tip window width neck_+15": dict(sim=16.5, date="2026-12-20", why=_WIDTH_WHY),
 }
 KNOWN_GAP_SLACK = 0.5
 
@@ -279,6 +283,10 @@ def compare(servo: bool = True) -> list[dict]:
         for dirn in ("back", "forward"):
             v = tw[k][dirn]
             add(f"tip {k} {dirn}", v, r[dirn], TIP_TOL_DEG, ok=False if v is None else None)
+    for k, r in facts["tip_windows_deg"]["value"].items():    # the width, so an even split of a too-wide window still shows
+        b, f = tw[k]["back"], tw[k]["forward"]
+        add(f"tip window width {k}", None if None in (b, f) else b - f, r["back"] - r["forward"], TIP_TOL_DEG,
+            ok=False if None in (b, f) else None)
     st, real = still_pose(sim), facts["still_pose_deg"]["value"]
     add("still pitch", st["pitch_deg"], real["pitch"], STILL_TOL_DEG)
     add("still roll", st["roll_deg"], real["roll"], STILL_TOL_DEG)

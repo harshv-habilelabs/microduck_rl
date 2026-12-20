@@ -519,7 +519,7 @@ def make_microduck_velocity_env_cfg(
 
     # Trunk CoM along x: at least +-13 mm in EVERY task (chief ruling 2026-12-20). The
     # model's trunk CoM carries the whole "total CoM measured by tip windows 2026-12-20;
-    # attribution to trunk assumed" shift (12.6 mm of total CoM, cad/measured_model.py),
+    # attribution to trunk assumed" shift (13.8 mm of total CoM, cad/measured_model.py),
     # which is provisional and non-physical. This event comes AFTER randomize_com and
     # writes only the x axis (default + offset), so no curriculum, LightDR halving or
     # per-task CoM range can make x narrower. y and z stay with randomize_com.

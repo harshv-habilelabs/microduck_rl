@@ -94,16 +94,18 @@ and settles at -2.8 / -1.2 deg.
 
 | Measurement | Robot | Sim 2026-12-20 | Allowed |
 |---|---|---|---|
-| Tip points, back / forward, neck -15 deg | 9.5 / -4.5 | 10.0 / -6.0 | 1.5 deg |
-| neck 0 | 6.5 / -7.5 | 7.5 / -9.0 | 1.5 deg |
-| neck +15 | 4.0 / -10.0 | 4.5 / **-12.0** | 1.5 deg (KNOWN GAP, 2.0) |
-| Still pitch / roll | -3.39 / -1.48 | -2.82 / -1.17 | 1.5 deg |
+| Tip points, back / forward, neck -15 deg | 9.5 / -4.5 | 10.5 / -5.5 | 1.5 deg |
+| neck 0 | 6.5 / -7.5 | 8.0 / -8.5 | 1.5 deg |
+| neck +15 | 4.0 / -10.0 | 5.0 / -11.5 | 1.5 deg |
+| Tip window width, the three neck angles | 14 / 14 / 14 | **16.0 / 16.5 / 16.5** | 1.5 deg (KNOWN GAP) |
+| Still pitch / roll | -3.39 / -1.48 | -2.67 / -1.20 | 1.5 deg |
 | Trunk roll per hip roll | 0.70 | 0.61 | 0.15 |
 | Servo held-out RMS, per joint | - | 0.40 to 1.99 deg (all 1.10) | under 2 deg |
 
 The model behind it (`cad/measured_model.py`, stage 2 of `cad/build_mjcf.py`): CAD
 footprint sole with fore-aft relief under 1 mm flattened; head 210 g (weighed) at 122 mm
-from the neck axis; and the total CoM moved 12.6 mm forward by moving the trunk mass.
+from the neck axis; and the total CoM moved 13.8 mm forward by moving the trunk mass (the shift at which the
+sim's window centres are the robot's; the note's 12.6 mm was derived with the old servo fit).
 That last one is PROVISIONAL: the total CoM is measured by the tip windows, the
 attribution to the trunk is assumed and is non-physical (it lands outside the trunk
 shell). Every task randomises trunk CoM x by +-13 mm because of it.

@@ -30,7 +30,7 @@ robot/robot_facts_nobatt.json):
    CAD model with (2) is TOTAL_COM_SHIFT_MM behind it. The whole difference is put on
    trunk_base as a CoM shift along trunk +x. Label, verbatim: "total CoM measured by
    tip windows 2026-12-20; attribution to trunk assumed". It is known to be
-   NON-PHYSICAL: the trunk CoM lands at about +61 mm, outside the trunk shell
+   NON-PHYSICAL: the trunk CoM lands at about +67.5 mm, outside the trunk shell
    (-61.8 to +41.2 mm). Every task randomises the trunk CoM x by at least +-13 mm.
 
 Run on its own (the *_nobatt.xml must be the CAD stage's output, not already measured):
@@ -57,7 +57,7 @@ MARK = "MEASURED MODEL v5b"
 # --- measured on the robot, 2026-12-20 (robot_facts_nobatt.json: measured_model) -----
 HEAD_G = 210.0                # head past the neck link, weighed by the user (200-220 g)
 HEAD_MOMENT_SCALE = 1.57      # measured head-subtree moment / the CAD model's (tip windows)
-TOTAL_COM_SHIFT_MM = 12.6     # total CoM, tip windows vs the model after the head change
+TOTAL_COM_SHIFT_MM = 13.8     # total CoM: the shift at which the sim's tip-window centres are the robot's (re-derived with the refit servo; the note's 12.6 used the old fit)
 TRUNK_SHIFT_LABEL = "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed"
 SOLE_FLATTEN_BELOW_MM = 1.0   # fore-aft relief below this is removed
 SOLE_BAND_MM = 6.0            # the sole = the CAD foot within this height of its lowest point
