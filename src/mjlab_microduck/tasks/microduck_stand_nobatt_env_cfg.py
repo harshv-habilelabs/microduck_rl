@@ -1,34 +1,43 @@
-"""Standing balance: stand still, recover from pushes and leans.
+"""Standing balance: stand still in the standing pose, recover from pushes and leans.
 
-Task ids (registered in tasks/__init__.py, backlash robot only, like the walk):
+Task ids (registered in tasks/__init__.py, backlash robot):
   Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt            full DR
-  Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt-LightDR    physical DR halved (the
-      deployed walk's DR set, Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR)
+  Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt-LightDR    physical DR halved
 
-Why (2026-12-19): the robot needs a switchable policy set (stand / walk / get-up). The
-phase walk stands under the zero command, but it is a walk policy that was never pushed;
-this is a dedicated stand-and-recover policy.
+Step 4 of the agreed path: a stand policy, and a push, on the robot, on the model that
+reproduces the robot's own measurements (tests/test_robot_regression.py).
 
-RUNTIME CONTRACT = the deployed phase walk's, unchanged, so deploy/harness.py can swap the
-ONNX with no code change:
-  - actor obs 53-D: the 51-D vector + [sin, cos] of the gait phase appended last;
-  - action 14-D, same joint order, same scale, same HOME offsets (NOBATT HOME);
-  - THE STAND POLICY EXPECTS twist = [0, 0, 0] AND phase = [0, 0]. That is exactly what
-    the harness already sends under the zero command (phase_obs is [0, 0] while
-    max|twist| <= zero_command_eps), and what this env's obs term computes: the twist
-    command here is ALWAYS the exact zero, so the phase slot is always [0, 0] in training.
-    Any other twist / phase input is out of distribution for this policy.
+REFERENCE-FREE. Built straight on the shared base (make_microduck_velocity_env_cfg): no
+gait clock, no reference table, no imitation. Nothing in this file or in what it calls
+reads phase_walk/.
 
-Built on make_microduck_phase_walk_nobatt_env_cfg, so robot model, actuators, DR, obs noise,
-obs delays, encoder bias, terminations, NaN guards and LightDR handling are the walk's.
-Differences (everything else is the walk task):
-  1. commands: twist is always zero (rel_standing_envs = 1).
-  2. rewards: a standing set (REWARD_WEIGHTS) - no imitation, no velocity commands.
-  3. pushes ON, ramped (PUSH_STAGES): linear kicks in x/y plus roll/pitch angular kicks
-     (a "lean": the hand that tips the trunk), every PUSH_INTERVAL_S.
-  4. spawn perturbations: small trunk roll/pitch, a base velocity, leg joint offsets.
-  5. servo command delay widened to STAND_DELAY_MIN/MAX_LAG (one deliberate change, below).
-  6. servo_speed_excess: a cost on leg joint speed above what the real ST3215-HS reach.
+RUNTIME CONTRACT (deploy/harness.py, 53-input layout):
+  - actor obs 53: the base's 51 (ang vel 3, gravity 3, joint pos 14, joint vel 14, last
+    action 14, twist 3) + 2 trailing zeros where a walk policy gets its gait phase;
+  - action 14, same joint order and scale, offsets from the standing pose
+    (microduck_constants.STAND_POSE_RAD = the friend's pose read off the robot);
+  - the twist command is ALWAYS the exact zero and the last two inputs are always 0.
+
+What differs from the base:
+  1. commands: zero twist, always.
+  2. rewards: the standing set (REWARD_WEIGHTS).
+  3. pushes ON, ramped (PUSH_STAGES): linear kicks in x / y and roll / pitch rate kicks.
+  4. spawn: the standing pose with flat feet, +- a small tilt, a base velocity and leg
+     joint offsets.
+  5. trunk CoM x randomised +-13 mm from the first step (the base's event, every task);
+     trunk y / z and head CoM +-5 mm, fixed. No randomisation curriculum.
+
+KILL CRITERION, written before any training (2026-12-20). Mean episode length is in
+control steps of 20 ms; an episode is 20 s = 1000 steps; a fall ends it. With zero
+actions, unpushed and under the full randomisation, 60 of 64 envs already hold the pose
+for 5 s from the plain spawn, and 51 of 64 from this task's perturbed spawn (measured
+2026-12-20; every fall is within 1.5 s). So standing is not something the policy has to
+discover, and a policy that does worse than zero actions has learned nothing:
+  - by iteration 150: mean episode length >= 250 steps (5 s), push stage 1 (0.10 m/s);
+  - by iteration 500: >= 900 steps (18 s) with push stage 2 (0.20 m/s, 0.6 rad/s);
+  - by iteration 1500: >= 900 steps with push stage 4 (0.40 m/s, 1.5 rad/s).
+A run that misses a line is stopped and the cause is looked for in the model or the
+task, not patched with a reward. KILL_CRITERIA below is the same table.
 """
 
 from copy import deepcopy
@@ -37,34 +46,28 @@ from dataclasses import replace
 import torch
 from mjlab.entity import Entity
 from mjlab.envs import ManagerBasedRlEnv, ManagerBasedRlEnvCfg, mdp
-from mjlab.managers import CurriculumTermCfg, EventTermCfg, RewardTermCfg
+from mjlab.managers import CurriculumTermCfg, EventTermCfg, ObservationTermCfg, RewardTermCfg
 from mjlab.managers.scene_entity_config import SceneEntityCfg
 
+from mjlab_microduck.robot.microduck_constants import NOBATT_HOME_BASE_PITCH
 from mjlab_microduck.tasks import mdp as microduck_mdp
-from mjlab_microduck.tasks import microduck_phase_walk_env_cfg as _phase
-from mjlab_microduck.tasks.microduck_phase_walk_env_cfg import MicroduckPhaseWalkRlCfg
-from mjlab_microduck.tasks.microduck_phase_walk_nobatt_env_cfg import (
-    make_microduck_phase_walk_nobatt_env_cfg,
-    nobatt_robot_cfg,
-)
+from mjlab_microduck.tasks.microduck_phase_walk_env_cfg import apply_light_dr
+from mjlab_microduck.tasks.microduck_phase_walk_nobatt_env_cfg import nobatt_robot_cfg
+from mjlab_microduck.tasks.microduck_velocity_env_cfg import MicroduckRlCfg, make_microduck_velocity_env_cfg
 
-# --------------------------------------------------------------------------- #
-# Servo command delay, physics steps of 5 ms: 20-55 ms (the walk trains 10-30 ms,
-# motors.DELAY_MIN_LAG/MAX_LAG). Measured on the built robot 2026-12-19: the ST3215-HS
-# legs start moving ~45 ms after a command. Standing balance is a fast feedback loop, so
-# it trains across the measured value with margin both sides. Stand task only; the
-# global motor constants are not touched (another session refits the servo model).
-# --------------------------------------------------------------------------- #
-STAND_DELAY_MIN_LAG = 4
-STAND_DELAY_MAX_LAG = 11
+#: (iteration, mean episode length in steps it must have reached, push stage active)
+KILL_CRITERIA = ((150, 250, 1), (500, 900, 2), (1500, 900, 4))
+EPISODE_STEPS = 1000  # 20 s at 50 Hz
 
-# Real ST3215-HS joints saturate near 2.5 rad/s (and ~50 rad/s^2) on the robot
-# (2026-12-19); the sim servo model, fitted to the datasheet no-load speed, does not
-# stop there. Leg joint speed above the limit is charged (squared excess), so recovery
-# does not rely on motions the real servos cannot make.
-SERVO_SPEED_LIMIT = 2.5  # rad/s
+# Leg joint speed above half the servo's no-load speed is charged (squared excess), so
+# recovery does not rely on motions the servo cannot follow under load. 3.6 rad/s = the
+# pre-training gate's cap: half of 7.28 rad/s, the refitted model's no-load speed at
+# 12.1 V (the robot reaches 7.68 rad/s unloaded). Was 2.5 (a 2026-12-19 estimate).
+SERVO_SPEED_LIMIT = 3.6  # rad/s
 _LEG_JOINTS = (r"^(?!passive_|.*neck.*|.*head.*).*",)
 _SERVO_JOINTS = (r"^(?!passive_).*",)
+COM_RANGE = 0.005            # m: trunk y / z and head CoM (trunk x: the base's +-13 mm)
+ENCODER_BIAS_RANGE = (-0.04, 0.04)   # rad, per joint, constant per episode
 
 # Pushes. Velocity kicks ADDED to the trunk (mdp.push_by_setting_velocity), m/s and rad/s.
 # Steps = iteration x 24. Lateral kicks are the hard direction (124 mm stance).
@@ -83,26 +86,25 @@ PUSH_STAGES = [
     {"step": 900 * 24, "velocity_range": _push(0.40, 1.5)},
 ]
 
-# Spawn perturbations (on top of the walk's 0-5 mm drop / LightDR 0-2.5 mm).
-SPAWN_TILT_RAD = 0.05        # trunk roll / pitch, +-2.9 deg
+# Spawn perturbations (on top of the base's 0-5 mm drop / LightDR 0-2.5 mm).
+SPAWN_TILT_RAD = 0.05        # trunk roll / pitch, +-2.9 deg about the flat-feet spawn
 SPAWN_LIN_VEL = 0.10         # trunk x / y velocity, m/s
-SPAWN_LEG_OFFSET_RAD = 0.05  # leg joint offsets from HOME
+SPAWN_LEG_OFFSET_RAD = 0.05  # leg joint offsets from the standing pose
 
 # --------------------------------------------------------------------------- #
 # Rewards (weight x raw per step). Positive mass ~6.5 at a perfect stand.
 #   alive                1.0
 #   stand_lin_vel        2.0   exp(-|ema(v_xy)|^2 / 0.1^2): back to rest after a push
 #   stand_yaw_vel        1.0   same on yaw rate (std 0.35 rad/s)
-#   pose                 1.0   legs near HOME (velocity task's std_standing Gaussians)
-#   upright              1.0   trunk level (velocity task's term)
-#   head_home            0.5   the 4 head joints held at HOME
-#   contact_match        0.5   phase-walk contact term under the zero command: each
-#                              airborne foot-step costs 1 (stepping allowed when needed)
-#   action_rate_l2      -0.5   the walk's value
-#   servo_speed_excess   0 -> -0.5 by iter 1000   sum relu(|qd_leg| - 2.5)^2
-#   dof_pos_limits      -1.0 / foot_slip -0.1 / self_collisions -1.0  (walk's)
-# Sign check: every cost here is mjlab-style (>= 0, negative weight); contact_match
-# is <= 0 under the zero command with a POSITIVE weight.
+#   pose                 1.0   legs near the standing pose (the base's std_standing Gaussians)
+#   upright              1.0   trunk level (the base's term)
+#   head_home            0.5   the 4 head joints held at the standing pose
+#   feet_airborne       -0.5   number of feet off the floor (0, 1 or 2): a step is
+#                              allowed when a push needs one, it just is not free
+#   action_rate_l2      -0.5
+#   servo_speed_excess   0 -> -0.5 by iter 1000   sum relu(|qd_leg| - 3.6)^2
+#   dof_pos_limits      -1.0 / foot_slip -0.1 / self_collisions -1.0
+# Sign check: every cost here is mjlab-style (>= 0) with a negative weight.
 # --------------------------------------------------------------------------- #
 LIN_VEL_STD = 0.1
 YAW_VEL_STD = 0.35
@@ -114,7 +116,7 @@ REWARD_WEIGHTS = {
     "pose": 1.0,
     "upright": 1.0,
     "head_home": 0.5,
-    "contact_match": 0.5,
+    "feet_airborne": -0.5,
     "action_rate_l2": -0.5,
     "servo_speed_excess": 0.0,  # ramped by SERVO_SPEED_WEIGHT_STAGES
     "dof_pos_limits": -1.0,
@@ -143,21 +145,21 @@ def servo_speed_excess(
     return torch.sum(torch.square(torch.clamp(qd.abs() - limit, min=0.0)), dim=1)
 
 
-def _with_delay(robot_cfg, lo: int, hi: int):
-    robot_cfg = deepcopy(robot_cfg)
-    n = 0
-    for act in robot_cfg.articulation.actuators:
-        if hasattr(act, "delay_min_lag"):
-            act.delay_min_lag, act.delay_max_lag = lo, hi
-            n += 1
-    assert n > 0, "no delayed actuator group found"
-    return robot_cfg
+def feet_airborne(env: ManagerBasedRlEnv, sensor_name: str) -> torch.Tensor:
+    """Number of feet not touching the floor this step (0, 1 or 2). Cost >= 0."""
+    return (env.scene[sensor_name].data.found <= 0).float().sum(dim=1)
+
+
+def no_gait_phase(env: ManagerBasedRlEnv) -> torch.Tensor:
+    """The two inputs a walk policy gets its gait phase in: always zero for the stand."""
+    return torch.zeros(env.num_envs, 2, device=env.device)
 
 
 def stand_robot_cfg(backlash: bool = True, light_dr: bool = False):
-    """The no-battery robot with the stand task's command delay. Pass this one at
-    registration: make_backlash_variant replaces the robot entity."""
-    return _with_delay(nobatt_robot_cfg(backlash=backlash, light_dr=light_dr), STAND_DELAY_MIN_LAG, STAND_DELAY_MAX_LAG)
+    """The robot entity to pass at registration (make_backlash_variant replaces it). The
+    command delay is the global one (motors.DELAY_MIN_LAG/MAX_LAG, 15-45 ms): the stand
+    task's own 20-55 ms went with the 2026-12-20 measurement (25 ms on the robot)."""
+    return nobatt_robot_cfg(backlash=backlash, light_dr=light_dr)
 
 
 def make_microduck_stand_nobatt_env_cfg(
@@ -165,16 +167,24 @@ def make_microduck_stand_nobatt_env_cfg(
     rough: bool = False,
     light_dr: bool = False,
 ) -> ManagerBasedRlEnvCfg:
-    cfg = make_microduck_phase_walk_nobatt_env_cfg(play=play, rough=rough, light_dr=light_dr)
+    cfg = make_microduck_velocity_env_cfg(play=play, rough=rough)
     cfg.scene.entities = {**cfg.scene.entities, "robot": stand_robot_cfg(backlash=False, light_dr=light_dr)}
 
-    # === Commands: the exact zero twist, always -> phase obs [0, 0] ===
+    # === Observations: the base's 51 + two zeros, last (actor and critic) ===
+    for group in ("actor", "critic"):
+        cfg.observations[group].terms["gait_phase"] = ObservationTermCfg(func=no_gait_phase)
+
+    # === Commands: the exact zero twist, always ===
     twist = cfg.commands["twist"]
     twist.ranges.lin_vel_x = (0.0, 0.0)
     twist.ranges.lin_vel_y = (0.0, 0.0)
     twist.ranges.ang_vel_z = (0.0, 0.0)
     twist.rel_standing_envs = 1.0
     twist.rel_turn_in_place_envs = 0.0
+    twist.rel_forward_envs = 0.0
+    twist.rel_heading_envs = 0.0
+    twist.rel_world_envs = 0.0
+    twist.init_velocity_prob = 0.0
 
     # === Rewards ===
     base = cfg.rewards
@@ -190,23 +200,20 @@ def make_microduck_stand_nobatt_env_cfg(
         weight=REWARD_WEIGHTS["stand_yaw_vel"],
         params={"command_name": "twist", "std": YAW_VEL_STD, "tau_s": VEL_TAU_S},
     )
-    # The walk factory dropped the velocity task's pose / upright terms; rebuild them
-    # from a fresh velocity cfg so their per-robot params come along.
-    vel = _phase.make_microduck_velocity_env_cfg(play=play, rough=rough)
-    for name in ("pose", "upright"):
-        term = deepcopy(vel.rewards[name])
-        term.weight = REWARD_WEIGHTS[name]
-        rewards[name] = term
-    rewards["contact_match"] = base["contact_match"]
-    rewards["contact_match"].weight = REWARD_WEIGHTS["contact_match"]
+    rewards["feet_airborne"] = RewardTermCfg(
+        func=feet_airborne,
+        weight=REWARD_WEIGHTS["feet_airborne"],
+        params={"sensor_name": "feet_ground_contact"},
+    )
     rewards["servo_speed_excess"] = RewardTermCfg(
         func=servo_speed_excess,
         weight=REWARD_WEIGHTS["servo_speed_excess"],
         params={"limit": SERVO_SPEED_LIMIT, "asset_cfg": SceneEntityCfg("robot", joint_names=_LEG_JOINTS)},
     )
-    for name in ("head_home", "action_rate_l2", "dof_pos_limits", "foot_slip", "self_collisions"):
-        rewards[name] = base[name]
+    for name in ("pose", "upright", "head_home", "action_rate_l2", "dof_pos_limits", "foot_slip", "self_collisions"):
+        rewards[name] = deepcopy(base[name])
         rewards[name].weight = REWARD_WEIGHTS[name]
+    rewards["dof_pos_limits"].params["asset_cfg"] = SceneEntityCfg("robot", joint_names=_SERVO_JOINTS)
     assert set(rewards) == set(REWARD_WEIGHTS)
     cfg.rewards = rewards
 
@@ -220,9 +227,18 @@ def make_microduck_stand_nobatt_env_cfg(
             "asset_cfg": SceneEntityCfg("robot"),
         },
     )
+    # trunk y / z and head CoM: fixed (the base ramps them); trunk x is the base's
+    # randomize_trunk_com_x, +-13 mm, which this does not touch.
+    for ev in ("randomize_com", "randomize_head_com"):
+        term = cfg.events[ev]
+        cfg.events[ev] = replace(term, params={**term.params, "ranges": (-COM_RANGE, COM_RANGE)})
+    term = cfg.events["encoder_bias"]
+    cfg.events["encoder_bias"] = replace(term, params={**term.params, "bias_range": ENCODER_BIAS_RANGE})
     term = cfg.events["reset_base"]
+    pitch0 = NOBATT_HOME_BASE_PITCH   # the flat-feet spawn; the tilt is about it
     pose_range = {**term.params["pose_range"],
-                  "roll": (-SPAWN_TILT_RAD, SPAWN_TILT_RAD), "pitch": (-SPAWN_TILT_RAD, SPAWN_TILT_RAD)}
+                  "roll": (-SPAWN_TILT_RAD, SPAWN_TILT_RAD),
+                  "pitch": (pitch0 - SPAWN_TILT_RAD, pitch0 + SPAWN_TILT_RAD)}
     velocity_range = {**term.params.get("velocity_range", {}),
                       "x": (-SPAWN_LIN_VEL, SPAWN_LIN_VEL), "y": (-SPAWN_LIN_VEL, SPAWN_LIN_VEL)}
     cfg.events["reset_base"] = replace(
@@ -234,7 +250,9 @@ def make_microduck_stand_nobatt_env_cfg(
         "asset_cfg": SceneEntityCfg("robot", joint_names=_LEG_JOINTS),
     })
 
-    # === Curricula: push ramp only (the walk task kept none but terrain levels) ===
+    # === Curricula: the push ramp and the servo-speed cost only. Every schedule of the
+    # base (action-rate ramp, standing fraction, CoM ranges, command ranges) is dropped.
+    cfg.curriculum = {k: v for k, v in cfg.curriculum.items() if k == "terrain_levels"}
     if not play:
         cfg.curriculum["push_range"] = CurriculumTermCfg(
             func=microduck_mdp.push_curriculum,
@@ -246,16 +264,18 @@ def make_microduck_stand_nobatt_env_cfg(
         )
     else:
         cfg.rewards["servo_speed_excess"].weight = SERVO_SPEED_WEIGHT_STAGES[-1]["weight"]
+    if light_dr:
+        apply_light_dr(cfg)
     return cfg
 
 
 MicroduckStandNoBattRlCfg = replace(
-    MicroduckPhaseWalkRlCfg,
+    MicroduckRlCfg,
     experiment_name="stand_nobatt",
     run_name="stand_nobatt",
 )
 MicroduckStandNoBattLightDrRlCfg = replace(
-    MicroduckPhaseWalkRlCfg,
+    MicroduckRlCfg,
     experiment_name="stand_nobatt_lightdr",
     run_name="stand_nobatt_lightdr",
 )

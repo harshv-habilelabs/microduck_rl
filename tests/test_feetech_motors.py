@@ -25,28 +25,34 @@ def test_scs0009_stall_torque_and_speed_match_datasheet():
     assert 6.0 / m.kt.value == pytest.approx(servo.no_load_rpm * 2 * math.pi / 60, rel=1e-3)
 
 
-FIT = REPO / "bench_params" / "st3215hs" / "m6_robot_fit_20261219.json"
+FIT = REPO / "bench_params" / "st3215hs" / "m6_robot_fit_20261220_char.json"
 
 
 def test_st3215hs_is_the_robot_fit():
-    """st3215hs.json = the 2026-12-19 robot fit (scripts/servo_kpcmp_fit.py)."""
+    """st3215hs.json and the motors constants = the 2026-12-20 robot refit (scripts/servo_char_fit.py)."""
     fit = json.loads(FIT.read_text())
     m = load_model(motors.ST3215HS_JSON)
     for k, v in fit["bam"].items():
         if k in ("model", "actuator", "q_offset"):
             continue
         assert getattr(m, k).value == pytest.approx(v, rel=1e-9), k
-    assert fit["delay_ms"] == pytest.approx(17.44, abs=0.05)
+    assert fit["delay_ms"] == pytest.approx(12.79, abs=0.05)
     assert motors.ST3215_DUTY_SLEW == pytest.approx(fit["duty_slew_per_s"], abs=0.01)
+    assert motors.ST3215_KP_SCALE == pytest.approx(fit["kp_scale"], abs=1e-4)
+    assert motors.ST3215_VIN == fit["vin"] == 12.1
     a = m.actuator
-    assert a.max_current == motors.ST3215_CURRENT_LIMIT_A == 1.5  # register 28 = 230
+    assert a.vin == motors.ST3215_VIN
+    assert a.max_current == motors.ST3215_CURRENT_LIMIT_A == fit["max_current_a"] == 1.5  # register 28 = 230
     assert a.duty_slew == motors.ST3215_DUTY_SLEW
-    # measured duty per radian of error at P16 (the 'load' register): 2.15
-    assert 16.0 * a.error_gain == pytest.approx(2.15, rel=0.01)
-    # the armature agrees with servo_specs (0.0051 derived from the STS3215 fit)
-    assert m.armature.value == pytest.approx(ss.ST3215_HS.armature, rel=0.05)
-    # no-load speed still the datasheet's (106 rpm) within 3 %
-    assert 12.0 / m.kt.value == pytest.approx(ss.ST3215_HS.no_load_rpm * 2 * math.pi / 60, rel=0.03)
+    # the model's gain = P register x kp_scale x the duty-per-error measured at P16 (2.15 / 16)
+    assert a.kp == motors.ST3215_KP_FW == 32.0
+    assert 16.0 * a.error_gain == pytest.approx(2.15 * fit["kp_scale"], rel=0.01)
+    # the model's no-load speed is 5 % under the robot's measured top speed (440 deg/s)
+    assert motors.ST3215_VIN / m.kt.value == pytest.approx(7.28, abs=0.01)
+    assert motors.ST3215_VIN / m.kt.value < motors.ST3215_TOP_SPEED_MEASURED_RAD_S == pytest.approx(math.radians(440), abs=0.01)
+    # no battery: the supply range is the tether's, measured, and brackets 12.1 V tightly
+    lo, hi = motors.ST3215_VIN_RANGE
+    assert 11.7 < lo < motors.ST3215_VIN < hi < 12.3
 
 
 def test_st3215hs_current_limit_caps_holding_torque():
@@ -91,11 +97,14 @@ def test_st3215hs_pwm_slew_limit(backend):
 
 
 def test_command_delay_covers_the_measured_latency():
-    """20-50 ms: servo dead time 17-25 ms + 11-20 ms (worst 29) of harness work per tick (2026-12-19); robot ~30-45 ms."""
-    assert (motors.DELAY_MIN_LAG, motors.DELAY_MAX_LAG) == (4, 10)
+    """15-45 ms: servo dead time 12.8 ms (2026-12-20 refit) + harness 12.5 ms today (worst 29 ms on
+    2026-12-19), and ~13-18 ms once the harness delay is cut."""
+    assert (motors.DELAY_MIN_LAG, motors.DELAY_MAX_LAG) == (3, 9)
+    step_ms = 5.0
+    assert motors.DELAY_MIN_LAG * step_ms < 12.8 + 5 and 12.8 + 29 < motors.DELAY_MAX_LAG * step_ms
     from mjlab_microduck.robot import microduck_constants as c
     for cfg in c.nobatt_actuator_groups + c.nobatt_backlash_actuator_groups:
-        assert (cfg.delay_min_lag, cfg.delay_max_lag) == (4, 10)
+        assert (cfg.delay_min_lag, cfg.delay_max_lag) == (3, 9)
 
 
 def test_every_joint_has_exactly_one_motor():

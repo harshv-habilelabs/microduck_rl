@@ -54,6 +54,7 @@ from mjlab.sensor import ContactMatch, ContactSensorCfg
 
 from mjlab_microduck.robot.microduck_constants import (
     MICRODUCK_GETUP_NOBATT_ROBOT_CFG,
+    NOBATT_HOME_BASE_PITCH,
     NOBATT_HOME_TRUNK_Z,
     NON_FOOT_FRICTION,
     SERVO_GEOM_SUFFIX,
@@ -233,6 +234,7 @@ def make_microduck_getup_env_cfg(play: bool = False, light_dr: bool = False) -> 
             "probs": dict(rp["probs"]),
             "spawn_z": dict(rp["spawn_z"]),
             "tilt_noise_rad": math.radians(TILT_NOISE_DEG),
+            "standing_pitch_rad": NOBATT_HOME_BASE_PITCH,
             "face_up_roll_max_rad": math.radians(FACE_UP_ROLL_MAX_DEG),
             "joint_random_prob": JOINT_RANDOM_PROB,
             "joint_range_frac": rp["joint_range_frac"],

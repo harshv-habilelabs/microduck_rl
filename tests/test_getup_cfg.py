@@ -41,7 +41,7 @@ def test_nobatt_robot_and_home(task):
     assert robot.collisions == (mc.GETUP_COLLISION,)
     home = mc.NOBATT_BACKLASH_HOME_FRAME if backlash else mc.NOBATT_HOME_FRAME
     assert robot.init_state.joint_pos == home.joint_pos
-    assert robot.init_state.joint_pos[r".*left_knee.*"] == mc.HOME_KNEE > 0.548  # bent backward
+    assert robot.init_state.joint_pos[r"^left_knee$"] == mc.STAND_POSE_RAD["left_knee"] > 0.548  # bent backward
     leg = [a for a in robot.articulation.actuators if a.target_names_expr == (mc.motors.LEG_JOINTS_EXPR,)][0]
     if not task.endswith("LightDR"):
         assert leg.vin_range == mc.NOBATT_VIN_RANGE
@@ -139,8 +139,7 @@ def test_env_builds_51d_and_steps(task):
         if "NoBatt" in task:  # the HOME the actions offset from and the goal scores against
             robot = env.scene["robot"]
             q0 = mdp._servo_default_joint_pos(env, robot)[0]
-            hp, k, a = mc.NOBATT_HOME_HIP_PITCH, mc.HOME_KNEE, mc.NOBATT_HOME_ANKLE
-            want = torch.tensor([0, 0, hp, k, a, 0.3491, 0.3491, 0, 0, 0, 0, -hp, -k, -a])
+            want = torch.tensor(list(mc.STAND_POSE_RAD.values()))   # the standing pose, policy joint order
             assert torch.allclose(q0.cpu(), want, atol=1e-6), q0
         for _ in range(10):
             obs, rew, *_ = env.step(torch.zeros(8, 14))
@@ -153,25 +152,31 @@ def test_env_builds_51d_and_steps(task):
 def test_lying_earns_nothing_standing_earns_the_goal(task):
     """Audit against flops: lying face-down / face-up at HOME joints scores ~0 on
     the goal terms; standing at HOME scores most of them."""
-    env = _env(task, n=6, probs={"face_down": 1.0})
+    env = _env(task, n=12, probs={"face_down": 1.0})
     try:
         env.reset(seed=0)
         ev = env.event_manager.get_term_cfg("getup_reset_state")
-        ids = torch.arange(6)
+        ids = torch.arange(12)
         mdp.getup_reset_state(env, ids[:2], **{**ev.params, "probs": {"face_down": 1.0}, "joint_random_prob": 0.0})
         mdp.getup_reset_state(env, ids[2:4], **{**ev.params, "probs": {"face_up": 1.0}, "joint_random_prob": 0.0})
         mdp.getup_reset_state(env, ids[4:], **{**ev.params, "probs": {"standing": 1.0}, "home_joint_noise": 0.0})
         for act in env.scene["robot"].actuators:  # as an env reset does: forget the servo PWM slew state
             act.reset(ids)
         for _ in range(75):  # 1.5 s settle, HOME targets
-            env.step(torch.zeros(6, 14))
+            env.step(torch.zeros(12, 14))
         p = {k: env.reward_manager.get_term_cfg(k).params for k in ("stand_wide", "stand_sharp")}
         wide = mdp.getup_stand_score(env, **p["stand_wide"])
         sharp = mdp.getup_stand_score(env, **p["stand_sharp"])
-        assert (wide[:4] < 1e-3).all() and (sharp[:4] < 1e-6).all(), (wide, sharp)
-        assert (wide[4:] > 0.8).all() and (sharp[4:] > 0.3).all(), (wide, sharp)
         z = env.scene["robot"].data.root_link_pos_w[:, 2]
-        assert (z[:2] < 0.06).all() and (z[2:4] < 0.07).all() and (z[4:] > 0.14).all()
+        assert (wide[:4] < 1e-3).all() and (sharp[:4] < 1e-6).all(), (wide, sharp)
+        assert (z[:2] < 0.06).all() and (z[2:4] < 0.07).all()
+        # With the trunk CoM x randomised +-13 mm (2026-12-20) not every env holds the pose on
+        # zero actions (4 of 64 fall in the stand task); the ones that stand score the goal,
+        # the ones that fell score nothing.
+        up = z[4:] > 0.14
+        assert int(up.sum()) >= 6, z
+        assert (wide[4:][up] > 0.8).all() and (sharp[4:][up] > 0.3).all(), (wide, sharp)
+        assert (wide[4:][~up] < 1e-2).all(), (wide, z)
     finally:
         env.close()
 

@@ -3,6 +3,7 @@ is tethered, there is no pack), their robot cfgs and the phase-walk tasks."""
 
 from pathlib import Path
 
+import math
 import mujoco
 import pytest
 import torch
@@ -43,13 +44,16 @@ def test_holder_collision_exists_and_collides(v):
         assert m.geom_type[g.id] == mujoco.mjtGeom.mjGEOM_BOX
 
 
-def test_home_is_mirrored_with_flat_feet():
+def test_home_is_the_standing_pose_read_off_the_robot():
+    """The default pose is the friend's standing pose (2026-12-20), not a mirrored pose solved on
+    the model: left and right differ by up to 2 deg, and the feet are flat with the trunk pitched."""
     n = mc.NOBATT_HOME_FRAME.joint_pos
-    assert n[r".*left_hip_pitch.*"] == mc.NOBATT_HOME_HIP_PITCH == -n[r".*right_hip_pitch.*"]
-    assert n[r".*left_knee.*"] == mc.HOME_KNEE == -n[r".*right_knee.*"]
-    # feet flat: left foot pitch = hip_pitch - knee + ankle = 0
-    assert n[r".*left_ankle.*"] == mc.NOBATT_HOME_ANKLE == -n[r".*right_ankle.*"]
-    assert n[r".*left_hip_pitch.*"] - n[r".*left_knee.*"] + n[r".*left_ankle.*"] == pytest.approx(0, abs=1e-4)
+    assert n == {rf"^{k}$": v for k, v in mc.STAND_POSE_RAD.items()} and len(n) == 14
+    p = mc.STAND_POSE_RAD
+    for j in ("hip_pitch", "knee", "ankle"):
+        assert p[f"left_{j}"] > 0 > p[f"right_{j}"] and abs(p[f"left_{j}"] + p[f"right_{j}"]) < math.radians(2.5)
+    # left foot pitch = hip_pitch - knee + ankle + trunk pitch = 0
+    assert p["left_hip_pitch"] - p["left_knee"] + p["left_ankle"] + mc.NOBATT_HOME_BASE_PITCH == pytest.approx(0, abs=math.radians(0.1))
 
 
 def test_robot_cfgs_share_one_actuator_set_and_home():
@@ -91,13 +95,13 @@ def test_lightdr_env_builds_and_steps_on_the_nobatt_model():
     from mjlab.envs import ManagerBasedRlEnv
     from mjlab.tasks.registry import load_env_cfg
 
-    cfg = load_env_cfg("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR")
+    cfg = load_env_cfg("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt-LightDR")   # reference-free walk
     cfg.scene.num_envs = 4
     env = ManagerBasedRlEnv(cfg, device="cpu")
     try:
         m = env.sim.mj_model
         obs, _ = env.reset(seed=1)
-        assert obs["actor"].shape == (4, 53)  # 51 + gait phase
+        assert obs["actor"].shape == (4, 51)  # the reference-free walk has no gait phase
         assert env.action_manager.total_action_dim == 14
         # the termination's sensor is on the holder geom of the no-battery model
         i = [k for k in range(m.nsensor) if m.sensor(k).name.startswith("trunk_ground_contact")]
@@ -108,7 +112,8 @@ def test_lightdr_env_builds_and_steps_on_the_nobatt_model():
         assert m.body_subtreemass[m.body("robot/trunk_base").id] == pytest.approx(1.1200, abs=2e-3)   # calibrated to the weighed robot (build_mjcf MASS_CALIBRATION, 2026-12-18)
         dj = env.scene["robot"].data.default_joint_pos[0]
         names = list(env.scene["robot"].joint_names)
-        assert float(dj[names.index("left_hip_pitch")]) == pytest.approx(mc.NOBATT_HOME_HIP_PITCH)
+        assert float(dj[names.index("left_hip_pitch")]) == pytest.approx(mc.STAND_POSE_RAD["left_hip_pitch"])
+        assert float(dj[names.index("right_knee")]) == pytest.approx(mc.STAND_POSE_RAD["right_knee"])
         for _ in range(5):
             obs, rew, term, *_ = env.step(torch.zeros(4, 14))
             assert torch.isfinite(obs["actor"]).all() and torch.isfinite(rew).all()

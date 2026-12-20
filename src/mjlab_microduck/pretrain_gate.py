@@ -18,17 +18,19 @@ robot:
     limit_margin     does the gait stay clear of the joint limits (measured ones)?
     cadence          is the step rate no faster than the original Microduck's?
     home             do reference, deploy constants and model agree on HOME?
-    flat_soles       does the model stand on its soles, not on an edge?
+    robot_regression does the sim reproduce what was measured on the robot (tip
+                     windows, still pose, roll per hip roll, held-out servo replay)?
+                     scripts/robot_regression.py; THE gate for any training run
     mass             does the model weigh what the robot weighs?
     command_delay    does the sim's delay range cover the measured delay?
     firmware_gain    (warning) is the robot's servo gain the one the sim trains?
 
-FAIL blocks training. WARN never blocks. `train <walk task>` runs the gate
-before anything else (tasks/__init__.py); `--skip-pretrain-gate` overrides it,
-loudly. Which checks a task must pass (checks_for_task):
+FAIL blocks training. WARN never blocks. `train <any MicroDuck task>` runs the
+gate before anything else (tasks/__init__.py); `--skip-pretrain-gate` overrides
+it, loudly. Which checks a task must pass (checks_for_task):
 
     -Phase tasks (imitate the baked reference)     all of them
-    NoBatt velocity tasks (no reference gait)      the model checks: flat_soles,
+    every other task (walk, stand, get-up)         the model checks: robot_regression,
                                                    mass, command_delay, firmware_gain
 
 By hand:
@@ -36,7 +38,8 @@ By hand:
     uv run python scripts/pretrain_gate.py                # the no-battery robot, every check
     uv run python scripts/pretrain_gate.py --task Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt
 
-Torch-free. Only the model checks (flat_soles, mass) import mujoco.
+The reference checks are torch-free. The model checks import mujoco; robot_regression
+also imports the task registry and the servo sim (cached, ~2 min when the model changed).
 """
 
 from __future__ import annotations
@@ -94,11 +97,6 @@ LIMIT_MARGIN_CAD_DEG = 10.0
 PERIOD_MIN_S = 0.45
 PERIOD_MAX_S = 0.90
 
-#: Within this height of the lowest sole point, the contact patch must span this
-#: share of the sole in both directions. An edge contact spans ~2 % sideways.
-SOLE_BAND_M = 0.0005
-SOLE_SPAN_FRACTION = 0.5
-
 MASS_TOLERANCE = 0.05          # servo_specs.MEASURED_MASS_TOLERANCE
 DELAY_EDGE_MS = 5.0            # measured delay this close to the range edge: warn
 HOME_TOL_RAD = 2e-4            # JSON rounding of HOME
@@ -120,7 +118,9 @@ class GateInputs:
     def __init__(self, robot: str, reference: dict, limits_rad: dict[str, tuple[float, float]],
                  facts: dict | None, deploy_constants: dict | None, scene: Path | None,
                  sim_delay_ms: tuple[float, float] | None, sim_kp_fw: float | None,
-                 servo_speed_rad_s: float, home: list[float] | None = None):
+                 servo_speed_rad_s: float, home: list[float] | None = None,
+                 base_pitch: float = 0.0):
+        self.base_pitch = base_pitch
         self.robot = robot
         self.reference = reference
         self.limits_rad = limits_rad
@@ -189,9 +189,11 @@ def load_inputs(robot: str = "nobatt") -> GateInputs:
             sim_kp = (deploy.get("servo_kp_fw") or {}).get("st3215")
 
     speed = _fact(facts, "st3215_no_load_speed_rad_s") or servo_specs.ST3215_HS.max_speed_rad_s
-    home = reference.get("home") or (deploy or {}).get("home_rad")
+    # the pose the MODEL checks stand the model in: the standing pose of the facts file
+    pose = _fact(facts, "standing_pose_rad")
+    home = [pose[j] for j in JOINTS] if pose else (reference.get("home") or (deploy or {}).get("home_rad"))
     return GateInputs(robot, reference, limits, facts, deploy, scene if scene.exists() else None,
-                      sim_delay, sim_kp, float(speed), home=home)
+                      sim_delay, sim_kp, float(speed), home=home, base_pitch=float((pose or {}).get("base_pitch", 0.0)))
 
 
 # ---------------------------------------------------------------------------
@@ -302,59 +304,36 @@ def check_home(inp: GateInputs) -> Result:
 # Model-vs-robot checks
 # ---------------------------------------------------------------------------
 
-def sole_contact_spans(scene: Path, home: np.ndarray) -> dict[str, tuple[float, float]]:
-    """{foot geom: (x share, y share)} of the sole that lies within SOLE_BAND_M of its
-    lowest point, robot upright at HOME. A flat sole gives ~(1, 1); an edge ~(0.5, 0.02)."""
-    import mujoco
-
-    m = mujoco.MjModel.from_xml_path(str(scene))
-    d = mujoco.MjData(m)
-    mujoco.mj_resetData(m, d)
-    for name, h in zip(JOINTS, home):
-        j = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, name)
-        d.qpos[m.jnt_qposadr[j]] = h
-    mujoco.mj_forward(m, d)
-    out = {}
-    for g in range(m.ngeom):
-        name = m.geom(g).name
-        mid = m.geom_dataid[g]
-        if not name.endswith("foot_collision") or m.geom_type[g] != mujoco.mjtGeom.mjGEOM_MESH or mid < 0:
-            if name.endswith("foot_collision") and m.geom_type[g] == mujoco.mjtGeom.mjGEOM_BOX:
-                out[name] = (1.0, 1.0)  # a box sole is flat by construction
-            continue
-        v = m.mesh_vert[m.mesh_vertadr[mid]:m.mesh_vertadr[mid] + m.mesh_vertnum[mid]]
-        w = d.geom_xpos[g] + v @ d.geom_xmat[g].reshape(3, 3).T
-        z = w[:, 2] - w[:, 2].min()
-        sole, patch = w[z < 0.004], w[z < SOLE_BAND_M]  # the whole sole plate vs what touches
-        out[name] = (float(np.ptp(patch[:, 0]) / np.ptp(sole[:, 0])), float(np.ptp(patch[:, 1]) / np.ptp(sole[:, 1])))
-    return out
-
-
 def model_mass_kg(scene: Path) -> float:
     import mujoco
 
     return float(mujoco.MjModel.from_xml_path(str(scene)).body_mass.sum())
 
 
-def check_flat_soles(inp: GateInputs) -> Result:
-    if inp.scene is None:
-        return Result("flat_soles", FAIL, "no walk scene for this robot", "")
-    if inp.home is None:
-        return Result("flat_soles", FAIL, "no HOME to pose the model at", "")
-    spans = sole_contact_spans(inp.scene, np.asarray(inp.home, float))
-    if not spans:
-        return Result("flat_soles", FAIL, "no *foot_collision geom found in the model", "")
-    worst = min(spans.items(), key=lambda kv: min(kv[1]))
-    sx, sy = worst[1]
-    detail = (f"{worst[0]}: the lowest {SOLE_BAND_M * 1e3:.1f} mm spans {100 * sx:.0f} % of the sole's length and "
-              f"{100 * sy:.0f} % of its width; needs {100 * SOLE_SPAN_FRACTION:.0f} % of both")
-    tip = (inp.facts or {}).get("tip_over_deg") or {}
-    if tip.get("back") is not None:
-        detail += f" (the real robot stands flat and tips at ~{tip['back']} deg back / ~{tip.get('forward')} deg forward)"
-    if min(sx, sy) >= SOLE_SPAN_FRACTION:
-        return Result("flat_soles", PASS, detail)
-    return Result("flat_soles", FAIL, detail + ": the model stands on an edge",
-                  "fix the sole in the CAD-to-sim generator so the collision is flat at HOME, then regenerate")
+def check_robot_regression(inp: GateInputs) -> Result:
+    """The robot's own measurements (tip windows, still pose, roll per hip roll, held-out
+    servo replay) repeated in the deployment sim: scripts/robot_regression.py. Replaces
+    the geometric flat-sole check. Cached on the model/servo/facts files (~2 min cold)."""
+    try:
+        scripts = str(_REPO / "scripts")
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+        import robot_regression as rr
+        rows = rr.cached_compare()
+    except Exception as e:  # noqa: BLE001
+        return Result("robot_regression", FAIL, f"could not run the regression: {type(e).__name__}: {e}",
+                      "uv run python scripts/robot_regression.py --servo")
+    bad = [r for r in rows if not r["ok"] and not r["known_gap"]]
+    gaps = [r for r in rows if r["known_gap"]]
+    fmt = lambda r: f"{r['name']}: sim {r['sim']} vs robot {r['robot']} (tol {r['tol']})"  # noqa: E731
+    if bad:
+        return Result("robot_regression", FAIL, "the sim does not reproduce the robot: " + "; ".join(fmt(r) for r in bad),
+                      "the model, the servo model or a constant drifted: uv run python scripts/robot_regression.py --servo")
+    n = len(rows) - len(gaps)
+    if gaps:
+        return Result("robot_regression", WARN, f"{n} of {len(rows)} robot measurements reproduced; KNOWN GAP: "
+                      + "; ".join(fmt(r) for r in gaps), "see KNOWN_GAPS in scripts/robot_regression.py")
+    return Result("robot_regression", PASS, f"all {n} robot measurements reproduced")
 
 
 def check_mass(inp: GateInputs) -> Result:
@@ -397,7 +376,7 @@ def check_firmware_gain(inp: GateInputs) -> Result:
 #: Compare the baked reference gait with the hardware: only for tasks that imitate it.
 REFERENCE_CHECKS = (check_joint_speed, check_target_speed, check_limit_margin, check_cadence, check_home)
 #: Compare the model that is trained with the measured robot: every walk task.
-MODEL_CHECKS = (check_flat_soles, check_mass, check_command_delay, check_firmware_gain)
+MODEL_CHECKS = (check_robot_regression, check_mass, check_command_delay, check_firmware_gain)
 CHECKS = REFERENCE_CHECKS + MODEL_CHECKS
 
 
@@ -440,9 +419,9 @@ SKIP_FLAG = "--skip-pretrain-gate"
 def gated_robot(task_id: str) -> str | None:
     """Which robot's gate a task must pass; None = the task is not gated.
 
-    Gated: every velocity (walk) task, with or without a reference gait. Not gated:
-    stand and get-up."""
-    return "nobatt" if task_id.startswith("Mjlab-Velocity-") else None
+    Gated: EVERY MicroDuck training task (walk, stand, get-up): the robot regression is
+    the gate for any training run (chief ruling 2026-12-20)."""
+    return "nobatt" if task_id.startswith("Mjlab-") and "MicroDuck" in task_id else None
 
 
 def checks_for_task(task_id: str):

@@ -4,6 +4,7 @@
      rerun the script. -->
 <!-- NO-BATTERY variant (--no-battery): no battery pack; the holder stays.
      Floor detector: batteryholder_collision. -->
+<!-- MEASURED MODEL v5b (cad/measured_model.py): sole = CAD footprint with fore-aft relief under 1 mm flattened; head 210 g at the measured moment; trunk CoM shift = total CoM measured by tip windows 2026-12-20; attribution to trunk assumed (PROVISIONAL, non-physical: outside the trunk shell). -->
 <mujoco model="microduck">
   <compiler angle="radian" meshdir="assets" autolimits="true" />
   <default>
@@ -94,7 +95,7 @@
     <!-- Link trunk_base -->
     <body name="trunk_base" pos="0 0 0.12" quat="1 0 0 0" childclass="microduck">
       <freejoint name="trunk_base_freejoint" />
-      <inertial pos="-0.005342693 -7.138179e-06 0.0194143" mass="0.27016" fullinertia="0.0001499367 0.0001184606 0.000197698 2.25591e-07 -3.127414e-06 -4.191039e-08" />
+      <inertial pos="0.06119056 -7.138179e-06 0.0194143" mass="0.2121045" fullinertia="0.0001177163 9.300423e-05 0.0001552141 1.771131e-07 -2.455354e-06 -3.290414e-08" />
       <!-- CAD parts (cad/build_mjcf.py) -->
       <geom type="mesh" class="visual" mesh="cad_body_left" material="cad_printed" />
       <geom type="mesh" mesh="cad_body_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="body_left_collision" />
@@ -192,7 +193,7 @@
         <body name="neck_pitch" pos="6.7378454e-06 -0.0593855953 -0.00314202604" quat="0 1 -0 -0">
           <!-- Joint from neck to neck_pitch -->
           <joint axis="0 0 1" name="head_pitch" type="hinge" range="-1.06462 1.66682" class="chosen_actuator_small" />
-          <inertial pos="1.572269e-05 0.008197138 -0.01684835" mass="0.00557208" fullinertia="1.778524e-06 1.520463e-06 6.64955e-07 -3.342835e-10 -1.099813e-10 3.686192e-08" />
+          <inertial pos="0.003716259 0.01984345 -0.01684835" mass="0.007701081" fullinertia="2.458069e-06 2.101407e-06 9.190235e-07 -4.620078e-10 -1.520034e-10 5.094626e-08" />
           <!-- CAD parts (cad/build_mjcf.py) -->
           <geom type="mesh" class="visual" mesh="cad_pitch_m_gear" material="cad_servo" />
           <geom type="mesh" class="visual" mesh="cad_pitch_m_fixture" material="cad_head" />
@@ -204,7 +205,7 @@
           <body name="yaw_roll_motion" pos="1.16698675e-05 0.0197892216 -0.0176457438" quat="0 -0 -0.707107 -0.707107">
             <!-- Joint from neck_pitch to yaw_roll_motion -->
             <joint axis="0 0 1" name="head_yaw" type="hinge" range="-2.53073 2.53073" class="chosen_actuator_small" />
-            <inertial pos="0.0001687109 -0.005080244 0.01670704" mass="0.0160894" fullinertia="1.653456e-06 1.032407e-06 1.311006e-06 -2.746393e-08 -2.807892e-09 6.73492e-08" />
+            <inertial pos="-0.003500386 -0.005080244 0.03350319" mass="0.0222369" fullinertia="2.285215e-06 1.426873e-06 1.81192e-06 -3.795745e-08 -3.880742e-09 9.308224e-08" />
             <!-- CAD parts (cad/build_mjcf.py) -->
             <geom type="mesh" class="visual" mesh="cad_motor_yaw" material="cad_servo" />
             <geom type="mesh" mesh="cad_motor_yaw_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="yaw_roll_motion_0_servo_collision" />
@@ -216,7 +217,7 @@
             <body name="jaw_soft" pos="-0.00895525591 -1.85702969e-09 0.0177643808" quat="0.707107 0 -0.707107 -0">
               <!-- Joint from yaw_roll_motion to jaw_soft -->
               <joint axis="0 0 1" name="head_roll" type="hinge" range="-0.514872 0.514872" class="chosen_actuator_small" />
-              <inertial pos="0.01287419 0.002420077 -0.02407589" mass="0.130283" fullinertia="0.0001969066 0.0001468329 0.0001209602 3.690639e-06 7.720151e-06 1.087476e-07" />
+              <inertial pos="0.03220557 0.002420077 -0.02312772" mass="0.180062" fullinertia="0.0002721414 0.0002029354 0.0001671771 5.100772e-06 1.06699e-05 1.502983e-07" />
               <!-- CAD parts (cad/build_mjcf.py) -->
               <geom type="mesh" class="visual" mesh="cad_motor_roll" material="cad_servo" />
               <geom type="mesh" mesh="cad_motor_roll_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="jaw_soft_0_servo_collision" />
@@ -353,7 +354,7 @@
     <mesh name="cad_knee_to_foot_m_left" file="cad/cad_knee_to_foot_m_left.stl" />
     <mesh name="cad_knee_to_foot_m_left_hull" file="cad/cad_knee_to_foot_m_left.stl" maxhullvert="64" />
     <mesh name="cad_foot_left" file="cad/cad_foot_left.stl" />
-    <mesh name="cad_foot_left_hull" file="cad/cad_foot_left_sole.stl" />
+    <mesh name="cad_foot_left_hull" file="cad/cad_foot_left_sole_measured.stl" />
     <mesh name="cad_hip_motorplate_right" file="cad/cad_hip_motorplate_right.stl" />
     <mesh name="cad_hip_motorplate_right_hull" file="cad/cad_hip_motorplate_right.stl" maxhullvert="64" />
     <mesh name="cad_yaw_to_roll_right" file="cad/cad_yaw_to_roll_right.stl" />
@@ -375,7 +376,7 @@
     <mesh name="cad_knee_to_foot_m_right" file="cad/cad_knee_to_foot_m_right.stl" />
     <mesh name="cad_knee_to_foot_m_right_hull" file="cad/cad_knee_to_foot_m_right.stl" maxhullvert="64" />
     <mesh name="cad_foot_right" file="cad/cad_foot_right.stl" />
-    <mesh name="cad_foot_right_hull" file="cad/cad_foot_right_sole.stl" />
+    <mesh name="cad_foot_right_hull" file="cad/cad_foot_right_sole_measured.stl" />
     <mesh name="cad_body_to_neck_m" file="cad/cad_body_to_neck_m.stl" />
     <mesh name="cad_body_to_neck_m_hull" file="cad/cad_body_to_neck_m.stl" maxhullvert="64" />
     <mesh name="cad_pitch_m_holder" file="cad/cad_pitch_m_holder.stl" />

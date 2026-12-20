@@ -64,20 +64,49 @@ positions are relative to HOME. No action filter between policy and servos.
 | 51-52 | gait phase (sin, cos); (0, 0) at zero command | 2, phase-walk and stand tasks only |
 
 Velocity walk and get-up: 51 inputs. Phase walk and stand: 53. There are no head /
-body pose command inputs any more (they were always fed zeros); the head holds HOME.
+body pose command inputs any more (they were always fed zeros); the head holds the
+standing pose. The stand task's last two inputs are always zero.
 
-## 3. Standing pose (HOME)
+## 3. Standing pose (the default pose)
 
-| Joint | HOME, rad (deg) | Status |
+The friend's standing pose, read off the robot on 2026-12-20 (the pose solved on the CAD
+model is gone). `robot/microduck_constants.py` `STAND_POSE_RAD`; facts file
+`standing_pose_rad`. The sim spawns in it.
+
+| Joint | left, rad | right, rad |
 |---|---|---|
-| left / right hip_pitch | +0.7658 / -0.7658 (43.9) | CAD: solved on the model, CoM over the feet; rests on the UNMEASURED mass split |
-| left / right knee | +1.0716 / -1.0716 (61.4) | CAD: 30 deg backward bend |
-| left / right ankle | +0.3058 / -0.3058 (17.5) | knee - hip_pitch: feet flat |
-| hip yaw, hip roll, head_yaw, head_roll | 0 | |
-| neck_pitch, head_pitch | +0.3491 (20.0) | UNMEASURED: the original's head pose |
+| hip_yaw | +0.0123 | -0.0015 |
+| hip_roll | -0.0414 | -0.0245 |
+| hip_pitch | +0.6446 | -0.6814 |
+| knee | +0.9543 | -0.9730 |
+| ankle | +0.3663 | -0.3660 |
+| neck_pitch, head_pitch | +0.3491 | |
+| head_yaw, head_roll | 0 | |
 
-Trunk origin 0.1469 m above the soles. Lives in `robot/microduck_constants.py`
-(`NOBATT_HOME_FRAME`).
+The robot stands in it with the trunk pitched -3.39 deg and rolled -1.48 deg (IMU,
+MEASURED). The sim spawns at -3.3 deg pitch (left sole flat), trunk origin 0.1513 m up,
+and settles at -2.8 / -1.2 deg.
+
+## 3b. What the sim must reproduce (the gate for any training run)
+
+`scripts/robot_regression.py`, `tests/test_robot_regression.py`, and the first check of
+`pretrain_gate.py` for every task. Robot numbers are in the facts file.
+
+| Measurement | Robot | Sim 2026-12-20 | Allowed |
+|---|---|---|---|
+| Tip points, back / forward, neck -15 deg | 9.5 / -4.5 | 10.0 / -6.0 | 1.5 deg |
+| neck 0 | 6.5 / -7.5 | 7.5 / -9.0 | 1.5 deg |
+| neck +15 | 4.0 / -10.0 | 4.5 / **-12.0** | 1.5 deg (KNOWN GAP, 2.0) |
+| Still pitch / roll | -3.39 / -1.48 | -2.82 / -1.17 | 1.5 deg |
+| Trunk roll per hip roll | 0.70 | 0.61 | 0.15 |
+| Servo held-out RMS, per joint | - | 0.40 to 1.99 deg (all 1.10) | under 2 deg |
+
+The model behind it (`cad/measured_model.py`, stage 2 of `cad/build_mjcf.py`): CAD
+footprint sole with fore-aft relief under 1 mm flattened; head 210 g (weighed) at 122 mm
+from the neck axis; and the total CoM moved 12.6 mm forward by moving the trunk mass.
+That last one is PROVISIONAL: the total CoM is measured by the tip windows, the
+attribution to the trunk is assumed and is non-physical (it lands outside the trunk
+shell). Every task randomises trunk CoM x by +-13 mm because of it.
 
 ## 4. Joint limits
 
@@ -104,24 +133,31 @@ the facts file (`joint_limits_deg`), the rest are `null` there.
 | Current limit (reg 28) | 230 (~1.5 A), MEASURED | n/a |
 | Acceleration limit | 0 (no ramp) | n/a |
 | Goal speed on the floor | 0 (no cap) | 0 |
-| Supply | 12 V tether. **UNMEASURED** under load; sim uses 11.4-12.6 V | 6 V regulator, UNMEASURED |
+| Supply | 12 V tether. MEASURED 2026-12-20 at the servos: median 12.1 V, 11.8-12.2 V (p1-p99), 11.3 V lowest; sim uses 12.1 V, randomised 11.8-12.2 V | 6 V regulator, UNMEASURED |
 
 Write P gain at every power-up and read it back. For bring-up use a slow goal
 speed (800-1000) so a wrong sign or offset moves slowly; a cap during policy runs
 is lag the policy never saw.
 
-The ST3215-HS model (`motors/st3215hs.json`) was fitted on this robot on
-2026-12-19 from 8 deg in-air moves and small squats at P16 and P32. Not covered:
-currents near the limit, walking loads, the neck servo. The SCS0009 model is
+The ST3215-HS model (`motors/st3215hs.json`) was refitted on this robot on
+2026-12-20 from the full characterisation log (steps, sweeps and loaded moves on
+every leg joint and the neck): held-out RMS 8.3 -> 1.07 deg. Top speed MEASURED
+7.68 rad/s unloaded; the model's no-load speed is 7.28 rad/s at 12.1 V, so the walk
+gate's joint-speed cap (half of it) is **3.6 rad/s** (was 5.55). Not covered: walking
+loads. The SCS0009 model is
 datasheet numbers.
 
 ## 6. Timing
 
 - Policy at 50 Hz (5 ms physics step, 4 per policy step).
-- Command delay, observation to servo acting: the sim randomises **20-50 ms**
-  (`motors.DELAY_MIN_LAG/MAX_LAG`). MEASURED 2026-12-19: servo dead time 17-25 ms
-  plus 11-20 ms of harness work per tick; 46 ms logged in the air. Keep the harness
-  tick short; do not tune anything to rely on a long delay.
+- Command delay, observation to servo acting: the sim randomises **15-45 ms**
+  (`motors.DELAY_MIN_LAG/MAX_LAG` = 3-9 physics steps). MEASURED 2026-12-20: servo
+  dead time 12.8 ms plus 12.5 ms (median) from the harness reading the sensors to
+  writing the targets = 25 ms. Keep the harness tick short; do not tune anything to
+  rely on a long delay.
+- At every reset the sim commands the default pose (`mdp.reset_joint_targets_to_default`).
+  Without it the servos were driven towards joint zero for the length of the delay
+  and the robot fell within 0.6 s of zero actions.
 - USB-serial latency timer 1 ms, 1 Mbaud, one sync-write for all leg targets.
 
 ## 7. IMU

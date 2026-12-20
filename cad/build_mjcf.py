@@ -60,6 +60,9 @@ No-battery variant (tethered robot, no 240 g pack):
 
     python -I cad/build_mjcf.py <assembly-stl-dir> --no-battery --head-dir <designer-head-stl-dir>
 
+THE ROBOT. Two stages: this file writes the CAD model (geometry, CAD masses), then
+cad/measured_model.py puts the robot's measurements on it (sole, head mass, total-CoM
+shift; read its header). It
 writes a parallel set robot_{walk,groundcontact,allcollisions}{,_backlash}_nobatt.xml,
 each rewritten from its battery twin (run the battery build first; the twin is
 the template). The pack is dropped entirely: its mass and inertia (trunk_base
@@ -1106,6 +1109,9 @@ def main() -> int:
         src = args.robot_dir / v
         dst = src.with_name(src.stem + NOBATT_SUFFIX + src.suffix) if args.no_battery else src
         rewrite(src, bodies, geoms, sites, ranges, out=dst, no_battery=args.no_battery)
+        if args.no_battery:      # stage 2: the robot's measurements (sole, head mass, CoM)
+            import measured_model
+            print(json.dumps(measured_model.apply(dst)))
         m = mujoco.MjModel.from_xml_path(str(dst))
         print(f"{dst.name:40s} compiles: nbody {m.nbody} ngeom {m.ngeom} nmesh {m.nmesh} "
               f"mass {m.body_subtreemass[1]:.4f} kg")

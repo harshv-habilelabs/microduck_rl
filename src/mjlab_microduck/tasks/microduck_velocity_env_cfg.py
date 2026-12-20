@@ -59,6 +59,7 @@ COM_RANDOMIZATION_RANGE = 0.003  # ±3mm initial, ramped to ±8mm via curriculum
 # it is the right-hip-yaw link (child of trunk_base). It was listed here by
 # mistake (moving only the RIGHT leg's CoM) and is removed for the CAD-built model.
 HEAD_COM_RANDOMIZATION_RANGE = 0.003  # ±3mm initial, ramped via curriculum
+TRUNK_COM_X_RANDOMIZATION = 0.013  # m, trunk CoM x, every task, never ramped or halved (see randomize_trunk_com_x)
 HEAD_BODY_NAMES = (
     "neck",
     "neck_pitch",
@@ -137,6 +138,7 @@ from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
 from mjlab_microduck.robot.microduck_constants import (
     MICRODUCK_WALK_NOBATT_ROBOT_CFG,
+    NOBATT_HOME_BASE_PITCH,
     NOBATT_HOME_TRUNK_Z,
     TRUNK_FLOOR_GEOM,
 )
@@ -448,6 +450,12 @@ def make_microduck_velocity_env_cfg(
         func=microduck_mdp.reset_action_history,
         mode="reset",
     )
+    # Start every episode holding the default pose, not driving to joint zero for the
+    # length of the command delay (see the function).
+    cfg.events["reset_joint_targets"] = EventTermCfg(
+        func=microduck_mdp.reset_joint_targets_to_default,
+        mode="reset",
+    )
 
     cfg.events["foot_friction"].params[
         "asset_cfg"
@@ -472,6 +480,8 @@ def make_microduck_velocity_env_cfg(
 
     # Absolute trunk height (init_state.pos is 0): spawn 0-5 mm above flat feet.
     cfg.events["reset_base"].params["pose_range"]["z"] = (NOBATT_HOME_TRUNK_Z, NOBATT_HOME_TRUNK_Z + 0.005)
+    # The standing pose has flat feet with the trunk pitched (see microduck_constants).
+    cfg.events["reset_base"].params["pose_range"]["pitch"] = (NOBATT_HOME_BASE_PITCH, NOBATT_HOME_BASE_PITCH)
 
     # Velocity-based pushes for robustness training
     if ENABLE_VELOCITY_PUSHES:
@@ -506,6 +516,23 @@ def make_microduck_velocity_env_cfg(
                 "ranges": (-COM_RANDOMIZATION_RANGE, COM_RANDOMIZATION_RANGE),
             },
         )
+
+    # Trunk CoM along x: at least +-13 mm in EVERY task (chief ruling 2026-12-20). The
+    # model's trunk CoM carries the whole "total CoM measured by tip windows 2026-12-20;
+    # attribution to trunk assumed" shift (12.6 mm of total CoM, cad/measured_model.py),
+    # which is provisional and non-physical. This event comes AFTER randomize_com and
+    # writes only the x axis (default + offset), so no curriculum, LightDR halving or
+    # per-task CoM range can make x narrower. y and z stay with randomize_com.
+    cfg.events["randomize_trunk_com_x"] = EventTermCfg(
+        func=dr.body_ipos,
+        mode="reset",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names=("trunk_base",)),
+            "operation": "add",
+            "axes": [0],
+            "ranges": (-TRUNK_COM_X_RANDOMIZATION, TRUNK_COM_X_RANDOMIZATION),
+        },
+    )
 
     if ENABLE_HEAD_COM_RANDOMIZATION:
         # Randomize the CoM of the head assembly bodies (per-body fresh offset each reset).

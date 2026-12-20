@@ -1,523 +1,648 @@
 {
-  "_doc": "THE ONE FACTS FILE for the robot (11 ST3215-HS + SCS0009 head, no battery, tethered, backward knees). Roles: the CAD gives geometry only; the ROBOT gives every other number; the sim is a copy that must reproduce the robot; the original Microduck is a recipe, never a source of numbers. Every physical number used by the code is listed here with status, source and date. status: MEASURED = measured on this robot; UNMEASURED = not measured, 'placeholder' says what the code uses meanwhile and where it came from; CAD = geometry taken or solved from the user's CAD; SETTING = a value we choose and write to the robot (the robot must be set to it). tests/test_facts_sources.py fails when a physical constant in robot/microduck_constants.py, robot/servo_specs.py or motors/ is not listed under 'constants' with the same value. The pre-training gate (pretrain_gate.py) reads the top-level entries.",
-  "robot": "nobatt",
-  "mass_g": {
-    "value": 1120,
-    "source": "weighed robot, Dec 18 2026 (approximate, '~1120 g')",
-    "status": "MEASURED",
-    "date": "2026-12-18"
+ "_doc": "THE ONE FACTS FILE for the robot (11 ST3215-HS + SCS0009 head, no battery, tethered, backward knees). Roles: the CAD gives geometry only; the ROBOT gives every other number; the sim is a copy that must reproduce the robot; the original Microduck is a recipe, never a source of numbers. Every physical number used by the code is listed here with status, source and date. status: MEASURED = measured on this robot; UNMEASURED = not measured, 'placeholder' says what the code uses meanwhile and where it came from; CAD = geometry taken or solved from the user's CAD; SETTING = a value we choose and write to the robot (the robot must be set to it). tests/test_facts_sources.py fails when a physical constant in robot/microduck_constants.py, robot/servo_specs.py or motors/ is not listed under 'constants' with the same value. The pre-training gate (pretrain_gate.py) reads the top-level entries.",
+ "robot": "nobatt",
+ "mass_g": {
+  "value": 1120,
+  "source": "weighed robot, Dec 18 2026 (approximate, '~1120 g')",
+  "status": "MEASURED",
+  "date": "2026-12-18"
+ },
+ "command_delay_ms": {
+  "value": 25,
+  "status": "MEASURED",
+  "source": "servo dead time 12.8 ms (refit bench_params/st3215hs/m6_robot_fit_20261220_char.json) + harness joints-read to goals-written 12.5 ms median (p10 11.8, p90 13.3; robot_logs/char_20261220_144029 and _152615, no policy in the loop). With a policy on 2026-12-19 the harness took 11-20 ms, worst 29 ms. The harness part is to be cut.",
+  "date": "2026-12-20"
+ },
+ "tip_over_deg": {
+  "back": 8,
+  "forward": 8.7,
+  "source": "Dec 19 2026 open-loop ankle-lean probe at HOME (balance_probe_131358/131943/132117 csv): body pitch where it tipped. Back: held at ankle +5 deg = body -8 deg, tipped just past. Forward: held at ankle -6 deg = body +6.3, tipped at ankle -7 deg = body +8.7 deg. Values are BODY pitch change, not ankle angle. Sideways: stable at hip roll +-8 deg (body roll +-5), not tipped.",
+  "status": "MEASURED",
+  "date": "2026-12-19"
+ },
+ "st3215_kp_fw_on_robot": {
+  "value": 16,
+  "source": "harness --set-kp writes P=16 (register 21) at every run, and the robot policy_constants say 16 (Dec 19 2026). NOTE: after a power cycle the register reads 32 (factory, read Dec 19 15:11), so any program that does not write it runs at P=32. 2026-12-20: the characterisation run and the tip tests ran at P32.",
+  "status": "MEASURED",
+  "date": "2026-12-19"
+ },
+ "st3215_no_load_speed_rad_s": {
+  "value": 7.28,
+  "status": "MEASURED",
+  "source": "no-load speed of the refitted servo model at 12.1 V (vin / kt = 12.1 / 1.663). The robot itself reaches 440 deg/s = 7.68 rad/s in 30 deg full-speed moves at goal speed 0 (316 deg/s at goal speed 3400, 148 at 1500; robot_logs/char_20261220_144029); the model tops out at 385 deg/s, 12 % slow. The gate uses this, the lower of the two. Was the datasheet 11.1 rad/s.",
+  "date": "2026-12-20"
+ },
+ "supply_voltage_v": {
+  "value": 12.1,
+  "status": "MEASURED",
+  "source": "servo voltage register of the 11 ST3215 over robot_logs/char_20261220_144029 (air) and _152615 (standing, tip tests): median 12.1 V, 1st-99th percentile 11.8-12.2 V, lowest 11.3 V. Tether, no battery. Sag per N.m is still not fitted (motors.ST3215_VIN_DROP_GAIN_RANGE).",
+  "date": "2026-12-20"
+ },
+ "joint_limits_deg": {
+  "_doc": "Real travel, [low, high] deg in the sim's joint frame, motors off, joint moved by hand to each stop (deploy/joint_limits_20261220_111634.json via cad/joint_limits_measured.json), in the joint zeros of that day. null = no trusted measurement; the gate then demands a wider margin from the model limit. See joint_limits_status for why each null is null.",
+  "left_hip_yaw": null,
+  "left_hip_roll": [
+   -25.3,
+   22.9
+  ],
+  "left_hip_pitch": null,
+  "left_knee": null,
+  "left_ankle": [
+   -68.4,
+   57.2
+  ],
+  "right_hip_yaw": null,
+  "right_hip_roll": [
+   -29.9,
+   19.2
+  ],
+  "right_hip_pitch": null,
+  "right_knee": [
+   -140.7,
+   64.7
+  ],
+  "right_ankle": [
+   -64.8,
+   64.1
+  ]
+ },
+ "joint_limits_status": {
+  "hip_roll, ankle (both sides), right_knee": {
+   "status": "MEASURED",
+   "date": "2026-12-20",
+   "source": "motors-off hand test, deploy/joint_limits_20261220_111634.json"
   },
-  "command_delay_ms": {
-    "value": 40,
-    "source": "Dec 19 2026 robot logs: leg-in-air step dead time 46 ms; servo refit fits 17.4 ms servo-side + harness loop 11-20 ms (worst 29 ms) = about 30-45 ms total. 40 is the middle of that, not a single measurement.",
-    "status": "MEASURED",
-    "date": "2026-12-19"
+  "left_knee": {
+   "status": "UNMEASURED",
+   "date": "2026-12-20",
+   "placeholder": "mirror of the right knee (cad/build_mjcf.py MEASURED_KNEE_SIDES)",
+   "source": "hand test read [-80.6, 130.9] but the left knee zero is not confirmed on the robot"
   },
-  "tip_over_deg": {
-    "back": 8,
-    "forward": 8.7,
-    "source": "Dec 19 2026 open-loop ankle-lean probe at HOME (balance_probe_131358/131943/132117 csv): body pitch where it tipped. Back: held at ankle +5 deg = body -8 deg, tipped just past. Forward: held at ankle -6 deg = body +6.3, tipped at ankle -7 deg = body +8.7 deg. Values are BODY pitch change, not ankle angle. Sideways: stable at hip roll +-8 deg (body roll +-5), not tipped.",
-    "status": "MEASURED",
-    "date": "2026-12-19"
+  "hip_pitch": {
+   "status": "UNMEASURED",
+   "date": "2026-12-20",
+   "placeholder": "CAD sweep limits",
+   "source": "no stop within reach; the logged numbers are only how far it was turned"
   },
-  "st3215_kp_fw_on_robot": {
-    "value": 16,
-    "source": "harness --set-kp writes P=16 (register 21) at every run, and the robot policy_constants say 16 (Dec 19 2026). NOTE: after a power cycle the register reads 32 (factory, read Dec 19 15:11), so any program that does not write it runs at P=32.",
-    "status": "MEASURED",
-    "date": "2026-12-19"
-  },
-  "st3215_no_load_speed_rad_s": {
-    "value": null,
-    "status": "UNMEASURED",
-    "date": "2026-12-20",
-    "placeholder": "datasheet 106 rpm at 12 V = 11.1 rad/s (servo_specs.ST3215_HS.no_load_rpm)",
-    "source": "not measured; the gate falls back to the datasheet"
-  },
-  "supply_voltage_v": {
-    "value": null,
-    "status": "UNMEASURED",
-    "date": "2026-12-20",
-    "placeholder": "12 V tether; the sim draws 11.4-12.6 V (12 V +-5 %) per env, sag gain 0-0.2 V/N.m, floor 9.0 V",
-    "source": "not logged under load. Only reading: servo voltage register 12.1-12.3 V, unloaded, during the 2026-12-19 servo fit (docs/robot_settings.md). Log the register while standing and stepping."
-  },
-  "joint_limits_deg": {
-    "_doc": "Real travel, [low, high] deg in the sim's joint frame, motors off, joint moved by hand to each stop (deploy/joint_limits_20261220_111634.json via cad/joint_limits_measured.json), in the joint zeros of that day. null = no trusted measurement; the gate then demands a wider margin from the model limit. See joint_limits_status for why each null is null.",
-    "left_hip_yaw": null,
-    "left_hip_roll": [
-      -25.3,
-      22.9
-    ],
-    "left_hip_pitch": null,
-    "left_knee": null,
-    "left_ankle": [
-      -68.4,
-      57.2
-    ],
-    "right_hip_yaw": null,
-    "right_hip_roll": [
-      -29.9,
-      19.2
-    ],
-    "right_hip_pitch": null,
-    "right_knee": [
-      -140.7,
-      64.7
-    ],
-    "right_ankle": [
-      -64.8,
-      64.1
-    ]
-  },
-  "joint_limits_status": {
-    "hip_roll, ankle (both sides), right_knee": {
-      "status": "MEASURED",
-      "date": "2026-12-20",
-      "source": "motors-off hand test, deploy/joint_limits_20261220_111634.json"
-    },
-    "left_knee": {
-      "status": "UNMEASURED",
-      "date": "2026-12-20",
-      "placeholder": "mirror of the right knee (cad/build_mjcf.py MEASURED_KNEE_SIDES)",
-      "source": "hand test read [-80.6, 130.9] but the left knee zero is not confirmed on the robot"
-    },
-    "hip_pitch": {
-      "status": "UNMEASURED",
-      "date": "2026-12-20",
-      "placeholder": "CAD sweep limits",
-      "source": "no stop within reach; the logged numbers are only how far it was turned"
-    },
-    "hip_yaw": {
-      "status": "UNMEASURED",
-      "date": "2026-12-20",
-      "placeholder": "the friend's powered stops (limits.py, raw steps; ~/robot_scripts/joint_limits.json on the robot). The model currently uses the 2026-12-20 hand readings left [-44.6, 31.8], right [-20.8, 50.6] minus 2 deg",
-      "source": "hand readings are not symmetric left/right and not confirmed; re-measure powered"
-    }
-  },
-  "backlash_deg": {
-    "value": null,
-    "status": "UNMEASURED",
-    "date": "2026-12-20",
-    "placeholder": "2.0 deg total play per leg joint in the *_backlash models (add_backlash.py --backlash-deg 2.0), a value carried over from the original's servos",
-    "source": "not measured on the ST3215-HS"
-  },
-  "joint_friction": {
-    "value": null,
-    "status": "UNMEASURED",
-    "date": "2026-12-20",
-    "placeholder": "motors/st3215hs.json friction terms from the 2026-12-19 fit; SCS0009 friction estimated",
-    "source": "fit covers only 8 deg in-air moves and small squats at P16/P32; not checked near the 1.5 A limit or under walking loads"
-  },
-  "sole_friction": {
-    "value": null,
-    "status": "UNMEASURED",
-    "date": "2026-12-20",
-    "placeholder": "1.0 (randomised 0.6-1.3), tuned for a different foot pad",
-    "source": "not measured"
-  },
-  "mass_split": {
-    "value": null,
-    "status": "UNMEASURED",
-    "date": "2026-12-20",
-    "placeholder": "non-servo parts scaled x0.70 uniformly to hit the weighed total; electronics placed by assumption (cad/build_mjcf.py MASS_CALIBRATION, BODY_ELEC, LUMP_G). HOME was solved on this CoM",
-    "source": "only the total was weighed"
-  },
-  "head_mass_g": {
-    "value": null,
-    "status": "UNMEASURED",
-    "date": "2026-12-20",
-    "placeholder": "237 g head subtree (cad/build_mjcf.py MASS_CALIBRATION head_subtree_g, user's estimate)",
-    "source": "head not weighed"
-  },
-  "joint_zeros": {
-    "value": null,
-    "status": "UNMEASURED",
-    "date": "2026-12-20",
-    "placeholder": "2026-12-19 hand-held pose (the left knee was 15 deg off); hip-pitch zero has no stop to check",
-    "source": "calibration is the next step of the plan"
-  },
-  "constants": {
-    "motors.ST3215_KP_FW": {
-      "value": 32.0,
-      "status": "SETTING",
-      "source": "servo P register 21; factory value, read 32 after a power cycle 2026-12-19; user chose P=32 for the sim (halves lag vs 16). The harness must write 32 (it wrote 16 on 2026-12-19)",
-      "date": "2026-12-19"
-    },
-    "motors.SCS0009_KP_FW": {
-      "value": 15.0,
-      "status": "UNMEASURED",
-      "source": "not read from the head servos",
-      "date": "2026-12-20",
-      "placeholder": "assumed factory value 15"
-    },
-    "motors.ST3215_VIN_RANGE": {
-      "value": [
-        11.4,
-        12.6
-      ],
-      "status": "UNMEASURED",
-      "source": "see supply_voltage_v",
-      "date": "2026-12-20",
-      "placeholder": "12 V tether +-5 %"
-    },
-    "motors.ST3215_VIN_DROP_GAIN_RANGE": {
-      "value": [
-        0.0,
-        0.2
-      ],
-      "status": "UNMEASURED",
-      "source": "supply sag under load never logged",
-      "date": "2026-12-20",
-      "placeholder": "0-0.2 V per N.m of summed torque, carried over from the original recipe"
-    },
-    "motors.ST3215_VIN_MIN": {
-      "value": 9.0,
-      "status": "UNMEASURED",
-      "source": "see supply_voltage_v",
-      "date": "2026-12-20",
-      "placeholder": "floor on the sagged voltage, chosen for the old 3S pack"
-    },
-    "motors.SCS0009_VIN_RANGE": {
-      "value": [
-        5.8,
-        6.2
-      ],
-      "status": "UNMEASURED",
-      "source": "6 V regulator output not measured",
-      "date": "2026-12-20",
-      "placeholder": "6 V +-3 %"
-    },
-    "motors.ST3215_CURRENT_LIMIT_A": {
-      "value": 1.5,
-      "status": "MEASURED",
-      "source": "firmware register 28 = 230 (~1.5 A), read on the robot; behaviour near the limit not covered by the fit",
-      "date": "2026-12-19"
-    },
-    "motors.ST3215_DUTY_SLEW": {
-      "value": 4.57,
-      "status": "MEASURED",
-      "source": "servo fit on the robot: 'load' register after steps (measured 5.7 /s, fitted 4.57 /s)",
-      "date": "2026-12-19"
-    },
-    "motors.DELAY_MIN_LAG": {
-      "value": 4,
-      "status": "MEASURED",
-      "source": "20 ms = lower end of servo dead time 17-25 ms + harness tick 11-20 ms (robot logs)",
-      "date": "2026-12-19"
-    },
-    "motors.DELAY_MAX_LAG": {
-      "value": 10,
-      "status": "MEASURED",
-      "source": "50 ms = above the 46 ms in-air dead time logged on the robot",
-      "date": "2026-12-20"
-    },
-    "motors._STS3215_ERROR_GAIN": {
-      "value": 0.17823420000000004,
-      "status": "UNMEASURED",
-      "source": "Rhoban oscilloscope measurement on an STS3215, not this servo; only used as the base of the two gains below",
-      "date": "2026-12-20",
-      "placeholder": "0.166 x 1.0737"
-    },
-    "motors._ST_ERROR_GAIN": {
-      "value": 0.13456682100000003,
-      "status": "MEASURED",
-      "source": "robot, in the air at P16, 0.5-1 Hz sines, all leg joints: duty = 2.15 x error [rad], R^2 0.99",
-      "date": "2026-12-19"
-    },
-    "motors._SC_ERROR_GAIN": {
-      "value": 0.38023296000000006,
-      "status": "UNMEASURED",
-      "source": "head servo firmware gain never measured",
-      "date": "2026-12-20",
-      "placeholder": "STS3215 gain scaled by 32/15"
-    },
-    "microduck_constants.HOME_KNEE": {
-      "value": 1.0716,
-      "status": "CAD",
-      "source": "HOME solved on the CAD model (cad/build_mjcf.py): backward knee 30 deg; depends on the UNMEASURED mass split",
-      "date": "2026-12-18"
-    },
-    "microduck_constants.NOBATT_HOME_HIP_PITCH": {
-      "value": 0.7658,
-      "status": "CAD",
-      "source": "HOME solved on the CAD model, CoM over the feet; depends on the UNMEASURED mass split",
-      "date": "2026-12-18"
-    },
-    "microduck_constants.NOBATT_HOME_ANKLE": {
-      "value": 0.3058,
-      "status": "CAD",
-      "source": "knee - hip_pitch: feet flat",
-      "date": "2026-12-18"
-    },
-    "microduck_constants.NOBATT_HOME_TRUNK_Z": {
-      "value": 0.1469,
-      "status": "CAD",
-      "source": "trunk origin above the flat soles at HOME, measured on the CAD model (tests/test_flat_sole.py)",
-      "date": "2026-12-20"
-    },
-    "microduck_constants.HOME_NECK_PITCH": {
-      "value": 0.3491,
-      "status": "UNMEASURED",
-      "source": "never checked on this head",
-      "date": "2026-12-20",
-      "placeholder": "20 deg, the original Microduck's head pose"
-    },
-    "microduck_constants.HOME_HEAD_PITCH": {
-      "value": 0.3491,
-      "status": "UNMEASURED",
-      "source": "never checked on this head",
-      "date": "2026-12-20",
-      "placeholder": "20 deg, the original Microduck's head pose"
-    },
-    "microduck_constants.NON_FOOT_FRICTION": {
-      "value": 0.5,
-      "status": "UNMEASURED",
-      "source": "PLA shell on the floor, not measured",
-      "date": "2026-12-20",
-      "placeholder": "0.5 (get-up randomises 0.3-0.8)"
-    },
-    "microduck_constants.NOBATT_VIN_RANGE": {
-      "value": [
-        11.4,
-        12.6
-      ],
-      "status": "UNMEASURED",
-      "source": "= motors.ST3215_VIN_RANGE",
-      "date": "2026-12-20",
-      "placeholder": "12 V tether +-5 %"
-    },
-    "microduck_constants.NOBATT_VIN_DROP_GAIN_RANGE": {
-      "value": [
-        0.0,
-        0.2
-      ],
-      "status": "UNMEASURED",
-      "source": "= motors.ST3215_VIN_DROP_GAIN_RANGE",
-      "date": "2026-12-20",
-      "placeholder": "0-0.2 V per N.m"
-    },
-    "servo_specs.MEASURED_ROBOT_MASS_KG": {
-      "value": 1.12,
-      "status": "MEASURED",
-      "source": "= mass_g: robot weighed tethered, 1087-1150 g, target 1120",
-      "date": "2026-12-18"
-    },
-    "servo_specs.st3215hs.stall_torque_nm": {
-      "value": 1.96133,
-      "status": "UNMEASURED",
-      "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.st3215hs.stall_torque_at_v": {
-      "value": 12.0,
-      "status": "UNMEASURED",
-      "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.st3215hs.no_load_rpm": {
-      "value": 106.0,
-      "status": "UNMEASURED",
-      "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.st3215hs.voltage_min": {
-      "value": 6.0,
-      "status": "UNMEASURED",
-      "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.st3215hs.voltage_max": {
-      "value": 12.6,
-      "status": "UNMEASURED",
-      "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.st3215hs.voltage_nominal": {
-      "value": 11.1,
-      "status": "UNMEASURED",
-      "source": "the voltage the XML force limits were scaled at (old 3S nominal); not the supply",
-      "date": "2026-12-20",
-      "placeholder": "11.1 V"
-    },
-    "servo_specs.st3215hs.mass_kg": {
-      "value": 0.068,
-      "status": "UNMEASURED",
-      "source": "not weighed; one spec sheet says 55 g",
-      "date": "2026-12-20",
-      "placeholder": "68 g from the Waveshare table"
-    },
-    "servo_specs.st3215hs.stall_current_a": {
-      "value": 2.4,
-      "status": "UNMEASURED",
-      "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.st3215hs.no_load_current_a": {
-      "value": 0.24,
-      "status": "UNMEASURED",
-      "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.st3215hs.travel_deg": {
-      "value": 360.0,
-      "status": "UNMEASURED",
-      "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.st3215hs.encoder_steps": {
-      "value": 4096,
-      "status": "UNMEASURED",
-      "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.st3215hs.rated_torque_nm": {
-      "value": 0.392266,
-      "status": "UNMEASURED",
-      "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.st3215hs.kt_nm_per_a": {
-      "value": 0.8139519500000001,
-      "status": "UNMEASURED",
-      "source": "datasheet-derived; the robot fit's kt is in motors/st3215hs.json",
-      "date": "2026-12-20",
-      "placeholder": "8.3 kg.cm/A"
-    },
-    "servo_specs.st3215hs.armature": {
-      "value": 0.0051,
-      "status": "UNMEASURED",
-      "source": "robot fit 2026-12-19 gave 0.0050; this field is the pre-fit scaling and is not what training uses (motors/st3215hs.json is)",
-      "date": "2026-12-20",
-      "placeholder": "0.0051 scaled from the BAM sts3215 fit"
-    },
-    "servo_specs.st3215hs.dims_mm": {
-      "value": [
-        45.2,
-        24.7,
-        35.0
-      ],
-      "status": "UNMEASURED",
-      "source": "servodatabase estimate; the CAD has the real envelope",
-      "date": "2026-12-20",
-      "placeholder": "45.2 x 24.7 x 35.0 mm"
-    },
-    "servo_specs.scs0009.stall_torque_nm": {
-      "value": 0.22555294999999997,
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.scs0009.stall_torque_at_v": {
-      "value": 6.0,
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.scs0009.no_load_rpm": {
-      "value": 100.0,
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.scs0009.voltage_min": {
-      "value": 4.0,
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.scs0009.voltage_max": {
-      "value": 7.4,
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.scs0009.voltage_nominal": {
-      "value": 6.0,
-      "status": "UNMEASURED",
-      "source": "regulator output not measured",
-      "date": "2026-12-20",
-      "placeholder": "6 V"
-    },
-    "servo_specs.scs0009.mass_kg": {
-      "value": 0.0132,
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.scs0009.stall_current_a": {
-      "value": 1.0,
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.scs0009.no_load_current_a": {
-      "value": 0.15,
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.scs0009.travel_deg": {
-      "value": 300.0,
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.scs0009.encoder_steps": {
-      "value": 1024,
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.scs0009.rated_torque_nm": {
-      "value": 0.06864655,
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.scs0009.kt_nm_per_a": {
-      "value": 0.22555294999999997,
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    },
-    "servo_specs.scs0009.armature": {
-      "value": 0.00022,
-      "status": "UNMEASURED",
-      "source": "estimated from a rotor-inertia back-calculation; never fitted",
-      "date": "2026-12-20",
-      "placeholder": "0.00022"
-    },
-    "servo_specs.scs0009.dims_mm": {
-      "value": [
-        23.2,
-        12.1,
-        25.25
-      ],
-      "status": "UNMEASURED",
-      "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
-      "date": "2026-12-20",
-      "placeholder": "datasheet value"
-    }
+  "hip_yaw": {
+   "status": "UNMEASURED",
+   "date": "2026-12-20",
+   "placeholder": "the friend's powered stops (limits.py, raw steps; ~/robot_scripts/joint_limits.json on the robot). The model currently uses the 2026-12-20 hand readings left [-44.6, 31.8], right [-20.8, 50.6] minus 2 deg",
+   "source": "hand readings are not symmetric left/right and not confirmed; re-measure powered"
   }
+ },
+ "backlash_deg": {
+  "value": null,
+  "status": "UNMEASURED",
+  "date": "2026-12-20",
+  "placeholder": "2.0 deg total play per leg joint in the *_backlash models (add_backlash.py --backlash-deg 2.0), a value carried over from the original's servos",
+  "source": "not measured on the ST3215-HS"
+ },
+ "joint_friction": {
+  "value": null,
+  "status": "UNMEASURED",
+  "date": "2026-12-20",
+  "placeholder": "motors/st3215hs.json friction terms from the 2026-12-19 fit; SCS0009 friction estimated",
+  "source": "fit covers only 8 deg in-air moves and small squats at P16/P32; not checked near the 1.5 A limit or under walking loads"
+ },
+ "sole_friction": {
+  "value": null,
+  "status": "UNMEASURED",
+  "date": "2026-12-20",
+  "placeholder": "1.0 (randomised 0.6-1.3), tuned for a different foot pad",
+  "source": "not measured"
+ },
+ "mass_split": {
+  "value": null,
+  "status": "UNMEASURED",
+  "source": "only the total (1120 g) and the head (210 g) were weighed. Power parts: no buck in the head; the trunk holds the leg servos, the IMU board, wires and two bucks next to the IMU. The bill of materials was not found.",
+  "date": "2026-12-20",
+  "placeholder": "non-servo parts scaled x0.70 uniformly to hit the weighed total; trunk electronics lumps are the old estimates (300 W buck 65 g, 2 x UBEC 21 g, wiring 30 g at an assumed centroid; effect about -0.5 mm of CoM); the head's extra 58.1 g is taken out of trunk_base; see total_com_shift_mm"
+ },
+ "head_mass_g": {
+  "value": 210,
+  "status": "MEASURED",
+  "source": "the user weighed the head with its boards on 2026-12-20: 200-220 g. The model: bodies past the neck link (neck_pitch, yaw_roll_motion, jaw_soft) = 210 g; the neck link stays 85.1 g. cad/measured_model.py HEAD_G",
+  "date": "2026-12-20"
+ },
+ "joint_zeros": {
+  "value": null,
+  "status": "UNMEASURED",
+  "date": "2026-12-20",
+  "placeholder": "2026-12-19 hand-held pose (the left knee was 15 deg off); hip-pitch zero has no stop to check",
+  "source": "calibration is the next step of the plan"
+ },
+ "constants": {
+  "motors.ST3215_KP_FW": {
+   "value": 32.0,
+   "status": "SETTING",
+   "source": "servo P register 21; factory value, read 32 after a power cycle 2026-12-19; user chose P=32 for the sim (halves lag vs 16). The harness must write 32 (it wrote 16 on 2026-12-19)",
+   "date": "2026-12-19"
+  },
+  "motors.SCS0009_KP_FW": {
+   "value": 15.0,
+   "status": "UNMEASURED",
+   "source": "not read from the head servos",
+   "date": "2026-12-20",
+   "placeholder": "assumed factory value 15"
+  },
+  "motors.ST3215_VIN_RANGE": {
+   "value": [
+    11.8,
+    12.2
+   ],
+   "status": "MEASURED",
+   "source": "1st-99th percentile of the servo voltage register, see supply_voltage_v",
+   "date": "2026-12-20"
+  },
+  "motors.ST3215_VIN_DROP_GAIN_RANGE": {
+   "value": [
+    0.0,
+    0.2
+   ],
+   "status": "UNMEASURED",
+   "source": "supply sag under load never logged",
+   "date": "2026-12-20",
+   "placeholder": "0-0.2 V per N.m of summed torque, carried over from the original recipe"
+  },
+  "motors.ST3215_VIN_MIN": {
+   "value": 9.0,
+   "status": "UNMEASURED",
+   "source": "see supply_voltage_v",
+   "date": "2026-12-20",
+   "placeholder": "floor on the sagged voltage, 9.0 V; the lowest reading on the robot is 11.3 V"
+  },
+  "motors.SCS0009_VIN_RANGE": {
+   "value": [
+    5.8,
+    6.2
+   ],
+   "status": "UNMEASURED",
+   "source": "6 V regulator output not measured",
+   "date": "2026-12-20",
+   "placeholder": "6 V +-3 %"
+  },
+  "motors.ST3215_CURRENT_LIMIT_A": {
+   "value": 1.5,
+   "status": "MEASURED",
+   "source": "firmware register 28 = 230 (~1.5 A), read on the robot; behaviour near the limit not covered by the fit",
+   "date": "2026-12-19"
+  },
+  "motors.ST3215_DUTY_SLEW": {
+   "value": 7.705,
+   "status": "MEASURED",
+   "source": "refit bench_params/st3215hs/m6_robot_fit_20261220_char.json (scripts/servo_char_fit.py, robot_logs/char_20261220_144029): 7.71 duty/s (was 4.57)",
+   "date": "2026-12-20"
+  },
+  "motors.DELAY_MIN_LAG": {
+   "value": 3,
+   "status": "MEASURED",
+   "source": "15 ms: a little above the servo dead time alone (12.8 ms), i.e. the robot once the harness delay is cut; see command_delay_ms",
+   "date": "2026-12-20"
+  },
+  "motors.DELAY_MAX_LAG": {
+   "value": 9,
+   "status": "MEASURED",
+   "source": "45 ms: above servo 12.8 ms + the worst harness tick logged (29 ms, 2026-12-19); see command_delay_ms",
+   "date": "2026-12-20"
+  },
+  "motors._STS3215_ERROR_GAIN": {
+   "value": 0.17823420000000004,
+   "status": "UNMEASURED",
+   "source": "Rhoban oscilloscope measurement on an STS3215, not this servo; only used as the base of the two gains below",
+   "date": "2026-12-20",
+   "placeholder": "0.166 x 1.0737"
+  },
+  "motors._ST_ERROR_GAIN": {
+   "value": 0.11331871996410002,
+   "status": "MEASURED",
+   "source": "duty per rad of error measured in the air at P16 on 2026-12-19 (2.15 /rad, R^2 0.99) x ST3215_KP_SCALE from the 2026-12-20 refit",
+   "date": "2026-12-20"
+  },
+  "motors._SC_ERROR_GAIN": {
+   "value": 0.38023296000000006,
+   "status": "UNMEASURED",
+   "source": "head servo firmware gain never measured",
+   "date": "2026-12-20",
+   "placeholder": "STS3215 gain scaled by 32/15"
+  },
+  "microduck_constants.NOBATT_HOME_TRUNK_Z": {
+   "value": 0.1513,
+   "status": "CAD",
+   "source": "trunk origin above the floor in the standing pose with the soles on the floor, read off the model (tests/test_robot_regression.py)",
+   "date": "2026-12-20"
+  },
+  "microduck_constants.HOME_NECK_PITCH": {
+   "value": 0.3491,
+   "status": "SETTING",
+   "source": "20 deg: the neck and head angle of the standing pose (standing_pose_rad); the tip windows were measured with it",
+   "date": "2026-12-20"
+  },
+  "microduck_constants.HOME_HEAD_PITCH": {
+   "value": 0.3491,
+   "status": "SETTING",
+   "source": "20 deg: the neck and head angle of the standing pose (standing_pose_rad); the tip windows were measured with it",
+   "date": "2026-12-20"
+  },
+  "microduck_constants.NON_FOOT_FRICTION": {
+   "value": 0.5,
+   "status": "UNMEASURED",
+   "source": "PLA shell on the floor, not measured",
+   "date": "2026-12-20",
+   "placeholder": "0.5 (get-up randomises 0.3-0.8)"
+  },
+  "microduck_constants.NOBATT_VIN_RANGE": {
+   "value": [
+    11.8,
+    12.2
+   ],
+   "status": "MEASURED",
+   "source": "= motors.ST3215_VIN_RANGE",
+   "date": "2026-12-20"
+  },
+  "microduck_constants.NOBATT_VIN_DROP_GAIN_RANGE": {
+   "value": [
+    0.0,
+    0.2
+   ],
+   "status": "UNMEASURED",
+   "source": "= motors.ST3215_VIN_DROP_GAIN_RANGE",
+   "date": "2026-12-20",
+   "placeholder": "0-0.2 V per N.m"
+  },
+  "servo_specs.MEASURED_ROBOT_MASS_KG": {
+   "value": 1.12,
+   "status": "MEASURED",
+   "source": "= mass_g: robot weighed tethered, 1087-1150 g, target 1120",
+   "date": "2026-12-18"
+  },
+  "servo_specs.st3215hs.stall_torque_nm": {
+   "value": 1.96133,
+   "status": "UNMEASURED",
+   "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.st3215hs.stall_torque_at_v": {
+   "value": 12.0,
+   "status": "UNMEASURED",
+   "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.st3215hs.no_load_rpm": {
+   "value": 106.0,
+   "status": "UNMEASURED",
+   "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.st3215hs.voltage_min": {
+   "value": 6.0,
+   "status": "UNMEASURED",
+   "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.st3215hs.voltage_max": {
+   "value": 12.6,
+   "status": "UNMEASURED",
+   "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.st3215hs.voltage_nominal": {
+   "value": 11.1,
+   "status": "UNMEASURED",
+   "source": "the voltage the XML force limits were scaled at (old 3S nominal); not the supply",
+   "date": "2026-12-20",
+   "placeholder": "11.1 V"
+  },
+  "servo_specs.st3215hs.mass_kg": {
+   "value": 0.068,
+   "status": "UNMEASURED",
+   "source": "not weighed; one spec sheet says 55 g",
+   "date": "2026-12-20",
+   "placeholder": "68 g from the Waveshare table"
+  },
+  "servo_specs.st3215hs.stall_current_a": {
+   "value": 2.4,
+   "status": "UNMEASURED",
+   "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.st3215hs.no_load_current_a": {
+   "value": 0.24,
+   "status": "UNMEASURED",
+   "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.st3215hs.travel_deg": {
+   "value": 360.0,
+   "status": "UNMEASURED",
+   "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.st3215hs.encoder_steps": {
+   "value": 4096,
+   "status": "UNMEASURED",
+   "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.st3215hs.rated_torque_nm": {
+   "value": 0.392266,
+   "status": "UNMEASURED",
+   "source": "Waveshare ST3215-HS spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.st3215hs.kt_nm_per_a": {
+   "value": 0.8139519500000001,
+   "status": "UNMEASURED",
+   "source": "datasheet-derived; the robot fit's kt is in motors/st3215hs.json",
+   "date": "2026-12-20",
+   "placeholder": "8.3 kg.cm/A"
+  },
+  "servo_specs.st3215hs.armature": {
+   "value": 0.0051,
+   "status": "UNMEASURED",
+   "source": "robot fit 2026-12-19 gave 0.0050; this field is the pre-fit scaling and is not what training uses (motors/st3215hs.json is)",
+   "date": "2026-12-20",
+   "placeholder": "0.0051 scaled from the BAM sts3215 fit"
+  },
+  "servo_specs.st3215hs.dims_mm": {
+   "value": [
+    45.2,
+    24.7,
+    35.0
+   ],
+   "status": "UNMEASURED",
+   "source": "servodatabase estimate; the CAD has the real envelope",
+   "date": "2026-12-20",
+   "placeholder": "45.2 x 24.7 x 35.0 mm"
+  },
+  "servo_specs.scs0009.stall_torque_nm": {
+   "value": 0.22555294999999997,
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.scs0009.stall_torque_at_v": {
+   "value": 6.0,
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.scs0009.no_load_rpm": {
+   "value": 100.0,
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.scs0009.voltage_min": {
+   "value": 4.0,
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.scs0009.voltage_max": {
+   "value": 7.4,
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.scs0009.voltage_nominal": {
+   "value": 6.0,
+   "status": "UNMEASURED",
+   "source": "regulator output not measured",
+   "date": "2026-12-20",
+   "placeholder": "6 V"
+  },
+  "servo_specs.scs0009.mass_kg": {
+   "value": 0.0132,
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.scs0009.stall_current_a": {
+   "value": 1.0,
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.scs0009.no_load_current_a": {
+   "value": 0.15,
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.scs0009.travel_deg": {
+   "value": 300.0,
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.scs0009.encoder_steps": {
+   "value": 1024,
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.scs0009.rated_torque_nm": {
+   "value": 0.06864655,
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.scs0009.kt_nm_per_a": {
+   "value": 0.22555294999999997,
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "servo_specs.scs0009.armature": {
+   "value": 0.00022,
+   "status": "UNMEASURED",
+   "source": "estimated from a rotor-inertia back-calculation; never fitted",
+   "date": "2026-12-20",
+   "placeholder": "0.00022"
+  },
+  "servo_specs.scs0009.dims_mm": {
+   "value": [
+    23.2,
+    12.1,
+    25.25
+   ],
+   "status": "UNMEASURED",
+   "source": "Feetech SCS0009 spec table (datasheet), not measured on this robot",
+   "date": "2026-12-20",
+   "placeholder": "datasheet value"
+  },
+  "motors.ST3215_VIN": {
+   "value": 12.1,
+   "status": "MEASURED",
+   "source": "see supply_voltage_v",
+   "date": "2026-12-20"
+  },
+  "motors.ST3215_KP_SCALE": {
+   "value": 0.8421,
+   "status": "MEASURED",
+   "source": "refit bench_params/st3215hs/m6_robot_fit_20261220_char.json (scripts/servo_char_fit.py, robot_logs/char_20261220_144029): model gain = P register x 0.842 at P32. Does not carry to P16 (open_items)",
+   "date": "2026-12-20"
+  },
+  "motors.ST3215_TOP_SPEED_MEASURED_RAD_S": {
+   "value": 7.68,
+   "status": "MEASURED",
+   "source": "440 deg/s, see st3215_top_speed_deg_s",
+   "date": "2026-12-20"
+  },
+  "microduck_constants.NOBATT_HOME_BASE_PITCH": {
+   "value": -0.0576,
+   "status": "CAD",
+   "source": "trunk pitch at which the left sole is flat in the standing pose, read off the model (-3.3 deg; right sole -4.3). The robot stands at IMU pitch -3.39 deg (still_pose_deg)",
+   "date": "2026-12-20"
+  }
+ },
+ "tip_windows_deg": {
+  "value": {
+   "neck_-15": {
+    "back": 9.5,
+    "forward": -4.5
+   },
+   "neck_0": {
+    "back": 6.5,
+    "forward": -7.5
+   },
+   "neck_+15": {
+    "back": 4.0,
+    "forward": -10.0
+   }
+  },
+  "status": "MEASURED",
+  "date": "2026-12-20",
+  "source": "robot_logs/char_20261220_152615 (harness char --char-parts tipwin): friend steps, final map md5 eb560ae0, P32; symmetric ankle lean in 1 deg steps to 3 then 0.5 deg (0.5 s glide, 2 s hold), value = first ANKLE angle that tipped (gyro runaway > 0.6 rad/s, or pitch change > 20 deg). Still pose in the friend steps: IMU pitch -3.39, roll -1.48 (char_20261220_151135). Width 14 deg at every neck angle; centre moves -2.75 deg per +15 deg of neck."
+ },
+ "open_items": {
+  "status": "UNMEASURED",
+  "date": "2026-12-20",
+  "source": "chief session ruling 2026-12-20; servo refit bench_params/st3215hs/m6_robot_fit_20261220_char.json (scripts/servo_char_fit.py) on robot_logs/char_20261220_144029",
+  "placeholder": "each item says what the sim uses meanwhile",
+  "value": {
+   "p16_gain_scaling": "kp_scale 0.842 fitted at P32 does not carry to P16 (held-out P16 step RMS 0.55 -> 0.84 deg, chirp 0.80 -> 1.21): gain is not linear in the P register. Sim: kp = register x 0.842. Train at P32 only until fitted.",
+   "servo_dead_band": "refit under-predicts the static dead band by 0.3-0.9 deg (real backlash+dead band half-width 0.44-0.69 deg per joint, char air triangles).",
+   "backlash_band": "sim *_backlash models: 2.0 deg total play, but the sim encoder shows only 0.6 deg of reversal band (gravity keeps the play loaded); real reversal band 0.9-1.5 deg total (char air triangles). Not fitted.",
+   "com_attribution": "total CoM in the friend steps measured by the tip windows (about +5.8 mm ahead of the ankle axis on the flattened CAD sole; CAD model -7.1 mm). The sim model v5 carries the 12.9 mm difference as a trunk_base CoM shift: 'total CoM measured by tip windows 2026-12-20; attribution to trunk assumed'. A crouch cannot tell trunk from legs (gap 0.08 deg at knee +25); needs a large-rotation test (e.g. hung robot, legs straight vs folded)."
+  }
+ },
+ "st3215_top_speed_deg_s": {
+  "value": {
+   "goal_speed_0": 440,
+   "goal_speed_3400": 316,
+   "goal_speed_1500": 148,
+   "model_goal_speed_0": 385
+  },
+  "status": "MEASURED",
+  "source": "robot_logs/char_20261220_144029, 30 deg full-speed moves in the air (docs/handoff_v5_model_20261220.md)",
+  "date": "2026-12-20"
+ },
+ "head_moment_scale": {
+  "value": 1.57,
+  "status": "MEASURED",
+  "source": "tip windows 2026-12-20: the window centre moves 2.75 deg per 15 deg of neck, 1.57 x what the CAD head gives. With 210 g this puts the head CoM 122.3 mm from the neck-pitch axis (CAD 103.5 mm). cad/measured_model.py HEAD_MOMENT_SCALE",
+  "date": "2026-12-20"
+ },
+ "total_com_shift_mm": {
+  "value": 12.6,
+  "status": "UNMEASURED",
+  "source": "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed",
+  "date": "2026-12-20",
+  "placeholder": "the whole 12.6 mm of total CoM is carried by trunk_base: its CoM is at +61.2 mm in the trunk frame, OUTSIDE the trunk shell (-61.8 to +41.2 mm). NON-PHYSICAL and PROVISIONAL. The 12.6 mm was derived with the 2026-12-19 servo model. Every task randomises the trunk CoM x by +-13 mm (randomize_trunk_com_x). cad/measured_model.py TOTAL_COM_SHIFT_MM"
+ },
+ "sole": {
+  "value": {
+   "flatten_below_mm": 1.0,
+   "flat_span_foot_x_mm": [
+    -18.9,
+    32.1
+   ],
+   "band_mm": 6.0
+  },
+  "status": "CAD",
+  "source": "CAD foot, lowest 6 mm, convex hull; fore-aft relief under 1 mm removed, lateral shape kept (outer edge 2.2 mm above the inner rail). The printed part is the CAD. Chosen against the measured tip-window width (robot 14 deg; raw CAD rocker 9, 2.5 mm flat cut 21, this sole 16.5). cad/measured_model.py",
+  "date": "2026-12-20"
+ },
+ "standing_pose_rad": {
+  "value": {
+   "left_hip_yaw": 0.012272,
+   "left_hip_roll": -0.041417,
+   "left_hip_pitch": 0.644579,
+   "left_knee": 0.954289,
+   "left_ankle": 0.366315,
+   "neck_pitch": 0.3491,
+   "head_pitch": 0.3491,
+   "head_yaw": 0.0,
+   "head_roll": 0.0,
+   "right_hip_yaw": -0.001534,
+   "right_hip_roll": -0.024544,
+   "right_hip_pitch": -0.681394,
+   "right_knee": -0.973004,
+   "right_ankle": -0.366008,
+   "base_pitch": -0.0576,
+   "trunk_z_m": 0.1513
+  },
+  "status": "MEASURED",
+  "source": "the friend's hand-set standing pose: his leg servo steps read on the robot and converted with the calibrated robot map (md5 eb560ae0), deploy/pose_friend_steps.json. Neck 20 deg, head 20/0/0. Chief ruling 2026-12-20: THE default pose; the HOME solved on the CAD model is gone. base_pitch (left sole flat) and trunk_z_m (soles on the floor) are read off the model in this pose.",
+  "date": "2026-12-20"
+ },
+ "still_pose_deg": {
+  "value": {
+   "pitch": -3.39,
+   "roll": -1.48
+  },
+  "status": "MEASURED",
+  "source": "IMU, robot standing still in the standing pose, robot_logs/char_20261220_151135",
+  "date": "2026-12-20"
+ },
+ "trunk_roll_per_hip_roll": {
+  "value": 0.7,
+  "status": "MEASURED",
+  "source": "deg of IMU roll per deg of hip roll (both hip rolls together), linear to +-10 deg, robot_logs/char_20261220_151135",
+  "date": "2026-12-20"
+ },
+ "servo_heldout_rms_deg": {
+  "value": {
+   "left_hip_yaw": 0.95,
+   "right_hip_yaw": 0.72,
+   "left_hip_roll": 0.4,
+   "right_hip_roll": 0.56,
+   "left_hip_pitch": 1.19,
+   "right_hip_pitch": 1.18,
+   "left_knee": 1.13,
+   "right_knee": 0.88,
+   "left_ankle": 1.17,
+   "right_ankle": 1.04,
+   "neck_pitch": 1.82,
+   "all": 1.07,
+   "all_with_20261219_fit": 8.34
+  },
+  "status": "MEASURED",
+  "source": "scripts/servo_char_fit.py: the refit against the held-out blocks of robot_logs/char_20261220_144029 (right leg, full-speed moves, backlash triangles, P16 blocks), on the model of that day. tests/test_robot_regression.py replays them on the shipped model (fixture tests/data/char_20261220_heldout.npz).",
+  "date": "2026-12-20"
+ }
 }

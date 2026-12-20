@@ -59,7 +59,7 @@ class DualSupplyController:
             act.kp = act.base_kp * factor
 
 
-def load_mujoco_with_feetech(xml_path: str, timestep: float, vin: float = 12.0,
+def load_mujoco_with_feetech(xml_path: str, timestep: float, vin: float = 12.1,
                              vin_drop_gain: float | None = 0.1):
     """Like :func:`load_mujoco_with_bam`, for the motors training now uses."""
     import re

@@ -111,13 +111,13 @@ def test_swing_target_fits_the_knee():
     leg, l1, l2, knee_room, _, _ = _leg_geometry()
     reach = lambda bend: math.sqrt(l1**2 + l2**2 + 2 * l1 * l2 * math.cos(bend))  # noqa: E731
     bend0 = math.acos((leg**2 - l1**2 - l2**2) / (2 * l1 * l2))
-    assert math.degrees(bend0) == pytest.approx(30.0, abs=0.5)
+    assert math.degrees(bend0) == pytest.approx(23.3, abs=0.5)   # the standing pose: left knee 54.7 deg, straight at 31.4
     usable = reach(bend0) - reach(bend0 + knee_room - va.LIMIT_MARGIN_RAD)
     cfg = _load(TASK)
     for k in ("foot_clearance", "foot_swing_height"):
         t = cfg.rewards[k].params["target_height"]
         stretch = (l1 + l2) - leg
-        assert stretch == pytest.approx(0.0037, abs=3e-4)
+        assert stretch == pytest.approx(0.0023, abs=3e-4)   # was 3.7 mm at the old HOME (30 deg knee bend)
         assert t == va.SWING_TARGET_HEIGHT and 0.004 <= t <= usable + stretch, (k, t, usable, stretch)
 
 

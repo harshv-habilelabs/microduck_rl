@@ -5,23 +5,16 @@ real parts -- ``mjlab_microduck.bench`` is for that, and its output should repla
 the JSON files here.
 
 ``st3215hs.json`` (BAM m6)
-    FITTED ON THE ROBOT (2026-12-19) by ``scripts/servo_kpcmp_fit.py``; the full
-    result, losses and data split are in
-    ``bench_params/st3215hs/m6_robot_fit_20261219.json``. ONE physical parameter set
-    for both firmware gains (only the P register differs): trained on the robot
-    standing at P32 (deploy/balance_probe_135812.csv) and P16 (140205) plus the left
-    leg hung in the air at P16 (calibrate_20261219_110540.csv); validated on the
-    P16/P32/P16 squat comparison (134222), the P16 squat sines (131135), the right
-    leg in the air and the P32 stand-policy oscillation (servo_stand_osc_check.py).
-    Free: kt, R, armature, Coulomb/viscous friction, one scale on all load-friction
-    terms, the PWM slew rate and the command dead time. Fixed from measurements:
-    the duty per radian of error (the servos' 'load' register = PWM duty: 2.15 /rad
-    at P16 in the air, ``_ST_ERROR_GAIN``) and the 1.5 A current limit (register 28
-    = 230). kt and R no longer follow the datasheet: the fit gives a stall torque
-    of 12 V x kt / R = 4.8 N.m (never reached: the 1.5 A limit caps it at
-    kt x 1.5 = 1.6 N.m) and a no-load speed of 12 / kt = 10.9 rad/s (104 rpm,
-    datasheet 106). The remaining stand/squat friction terms are the scaled
-    STS3215 (standard gear, Rhoban/bam PR 20) m6 terms x the fitted scale.
+    FITTED ON THE ROBOT (2026-12-20) by ``scripts/servo_char_fit.py``: the "bam" block
+    of ``bench_params/st3215hs/m6_robot_fit_20261220_char.json`` (result, losses and
+    data split are in that file). ONE parameter set for the 11 ST3215-HS, fitted to
+    the robot hung in the air at P32: steps and 2 / 6 deg chirps of the left leg and
+    neck_pitch. Held out: the right leg, every full-speed move, the backlash
+    triangles, the P16 blocks. Held-out RMS 1.07 deg (the 2026-12-19 fit: 8.34).
+    Stall torque 12.1 V x kt / R = 7.4 N.m (never reached: the 1.5 A limit caps it at
+    kt x 1.5 = 2.5 N.m); no-load speed 12.1 / kt = 7.28 rad/s (the robot reaches
+    7.68). Known gaps (facts file, open_items): the gain does not carry to P16, and
+    the static dead band is under-predicted by 0.3-0.9 deg.
 
 ``scs0009.json`` (BAM m1)
     No published measurement exists. kt and R from the datasheet (2.3 kg.cm and
@@ -48,52 +41,55 @@ SCS0009_JSON = str(_HERE / "scs0009.json")
 LEG_JOINTS_EXPR = r"(left|right)_(hip_yaw|hip_roll|hip_pitch|knee|ankle)|neck_pitch"
 HEAD_JOINTS_EXPR = r"head_(pitch|yaw|roll)"
 
-# Firmware P gain = the servo's P register. The ST3215 ships with 32; 16 is what
-# every policy so far was trained with. With the 2026-12-19 fit the holding
-# stiffness is about kp x 0.64 N.m/rad at 12 V (16: 10.3, 32: 20.6), before the
-# current limit and the PWM slew. THE ROBOT'S SERVOS MUST BE SET TO THE SAME VALUE.
+# Firmware P gain = the servo's P register. The ST3215 ships with 32. The sim trains at
+# 32 and THE ROBOT'S SERVOS MUST BE SET TO THE SAME VALUE. The refit below holds at P32
+# only: the gain is not linear in the register (P16 is an open item in the facts file).
 ST3215_KP_FW = 32.0
 SCS0009_KP_FW = 15.0
 
-# Legs and neck_pitch run off the 12 V tether; the head off a 6 V regulator. The supply
-# at the servos has NOT been logged: 12 V +-5 % is a placeholder (robot_facts_nobatt.json
-# supply_voltage_v). Was the 3S pack's 9.9-12.6 V until 2026-12-20.
-ST3215_VIN_RANGE = (11.4, 12.6)
+# Servo model = bench_params/st3215hs/m6_robot_fit_20261220_char.json: ONE parameter set
+# for the 11 ST3215-HS, fitted by scripts/servo_char_fit.py to the robot hung in the air
+# (robot_logs/char_20261220_144029, 2026-12-20). Held-out RMS 8.3 -> 1.07 deg against the
+# 2026-12-19 fit. st3215hs.json is that file's "bam" block; the numbers below are the rest.
+# tests/test_robot_regression.py replays the held-out blocks against this model.
+
+# Legs and neck_pitch run off the 12.1 V tether (no battery, so no pack range). The servo
+# voltage register over the 2026-12-20 logs (air tests and standing tip tests, 54k rows x
+# 11 servos): median 12.1 V, 1st-99th percentile 11.8-12.2 V, lowest 11.3 V.
+ST3215_VIN = 12.1
+ST3215_VIN_RANGE = (11.8, 12.2)
 ST3215_VIN_DROP_GAIN_RANGE = (0.0, 0.2)
 ST3215_VIN_MIN = 9.0
 SCS0009_VIN_RANGE = (5.8, 6.2)
 
 # Firmware current limit (register 28 = 230, ~1.5 A; stall is 2.4 A), modelled by
-# BAM's duty-window limiter, and the PWM slew limit [duty/s] the 'load' register
-# shows after every step (measured 5.7 /s, fitted 4.57 /s). See FeetechActuator.
+# BAM's duty-window limiter, and the PWM slew limit [duty/s] (refit: 7.71 /s).
 ST3215_CURRENT_LIMIT_A = 1.5
-ST3215_DUTY_SLEW = 4.57
+ST3215_DUTY_SLEW = 7.705
+# Model P gain = P register x this (refit, at P32).
+ST3215_KP_SCALE = 0.8421
+# Top speed, 30 deg full-speed moves in the air at goal speed 0 (2026-12-20): the robot
+# reaches 440 deg/s; this model 385 deg/s (12 % slow). Its no-load speed is vin / kt.
+ST3215_TOP_SPEED_MEASURED_RAD_S = 7.68
 
-# Command delay in physics steps (5 ms): 20-50 ms from the policy's observation
-# to the servo's PWM reacting. Measured on the robot (2026-12-19):
-#   - servo: the PWM duty starts to change 20 ms after a position command is
-#     written (median of 25 steps, p10 17 ms, p90 25 ms; the servo fit puts the
-#     dead time at 17.4 ms);
-#   - harness: 11-20 ms of work per tick between reading the joints/IMU and
-#     writing the targets (loop_ms p10 / p90 of deploy/stand_kp32_*.csv), which
-#     training does not otherwise model (its observation has no latency).
-# Was 10-30 ms. With 35-40 ms the CPU rehearsal reproduces the stand policy
-# (trained at P16, 10-30 ms) going into bursts at P32 and staying calm at P16, as
-# on the robot (scripts/servo_stand_osc_check.py). Keep the FTDI latency timer at
-# 1 ms (the 16 ms Linux default alone would eat most of this).
-# Top widened 40 -> 50 ms (2026-12-20): servo 17-25 ms + harness tick 11-20 ms (worst
-# 29 ms) puts the robot at ~30-45 ms, and a 46 ms in-air dead time was logged; the
-# real delay must sit inside the trained range, not on its edge (pretrain gate).
-DELAY_MIN_LAG = 4
-DELAY_MAX_LAG = 10
+# Command delay in physics steps (5 ms), from the policy's observation to the servo's
+# PWM reacting. Measured on the robot 2026-12-20:
+#   - servo dead time 12.8 ms (refit; was 17.4 ms on 2026-12-19);
+#   - harness: joints read -> goals written 12.5 ms (p10 11.8, p90 13.3; the char runs,
+#     no policy in the loop). 2026-12-19 logs with a policy: 11-20 ms, worst 29 ms.
+# So the robot sits at about 25 ms today, up to ~42 ms on a bad tick, and at ~13-18 ms
+# once the harness delay is cut (it is to be cut: nothing may rely on a long delay).
+# 15-45 ms brackets all three. Was 20-50 ms. Keep the FTDI latency timer at 1 ms.
+DELAY_MIN_LAG = 3
+DELAY_MAX_LAG = 9
 
 # Firmware position error -> PWM duty, per unit of kp. MEASURED on this robot's
 # ST3215-HS (2026-12-19, in the air at P16, 0.5-1 Hz sines, all leg joints): the
 # 'load' register (PWM duty) = 2.15 x (target - position) [rad], R^2 0.99, i.e.
 # 0.134 per kp unit. That is 0.755 x the STS3215 value Rhoban measured with an
-# oscilloscope (0.166 x 1.0737).
+# oscilloscope (0.166 x 1.0737). The 2026-12-20 refit scales it by ST3215_KP_SCALE.
 _STS3215_ERROR_GAIN = 0.166 * 1.0737
-_ST_ERROR_GAIN = _STS3215_ERROR_GAIN * 0.755
+_ST_ERROR_GAIN = _STS3215_ERROR_GAIN * 0.755 * ST3215_KP_SCALE
 # ESTIMATE: SCS0009 saturates at the same position error as an STS3215 at kp 32.
 _SC_ERROR_GAIN = _STS3215_ERROR_GAIN * 32.0 / SCS0009_KP_FW
 
@@ -192,7 +188,7 @@ class FeetechActuator(VoltageControlledActuator):
 def register() -> None:
     """Add the two models to BAM's registry (idempotent)."""
     actuators["st3215hs_sim"] = lambda: FeetechActuator(
-        _ST_ERROR_GAIN, vin=12.0, kp=ST3215_KP_FW, max_pwm=0.97,
+        _ST_ERROR_GAIN, vin=ST3215_VIN, kp=ST3215_KP_FW, max_pwm=0.97,
         max_current=ST3215_CURRENT_LIMIT_A, duty_slew=ST3215_DUTY_SLEW)
     actuators["scs0009_sim"] = lambda: FeetechActuator(
         _SC_ERROR_GAIN, vin=6.0, kp=SCS0009_KP_FW, max_pwm=1.0)

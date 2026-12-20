@@ -42,7 +42,7 @@ import mujoco  # noqa: E402
 
 CSV = os.path.join(ROOT, "deploy", "calibrate_20261219_110540.csv")
 CONSTANTS = os.path.join(ROOT, "deploy", "policy_constants_nobatt.json")
-SCENE = os.path.join(os.path.dirname(ROOT), "phase_probe", "nobatt_sim", "scene_walk_backlash_nobatt.xml")
+SCENE = os.path.join(ROOT, "src", "mjlab_microduck", "robot", "microduck", "scene_walk_backlash_nobatt.xml")
 DT = 0.005
 TRAIN_SEGS = ("sine_0.5Hz", "sine_1Hz", "sine_3Hz", "sine_4Hz", "step_+", "step_0", "step_-")
 VALID_SEGS = ("sine_2Hz",)

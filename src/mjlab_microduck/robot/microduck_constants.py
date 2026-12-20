@@ -17,6 +17,8 @@ no other robot in this repo.
 import os
 from pathlib import Path
 
+import math
+
 import mujoco
 from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
 from mjlab.utils.spec_config import CollisionCfg
@@ -75,42 +77,39 @@ def get_allcollisions_backlash_nobatt_spec() -> mujoco.MjSpec:
     return mujoco.MjSpec.from_file(str(MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_XML))
 
 
-# HOME (standing pose), SOLVED ON THE MODEL, 2026-12-18/20. Joint zero = the CAD
-# assembly pose. Backward (bird-style) knees (user decision 2026-12-18): at knee 0 the
-# CAD leg is bent 31.4 deg forward, it is straight at left knee +0.548 rad, and left
-# knee POSITIVE bends it backward (right mirrored). Foot pitch = hip_pitch - knee +
-# ankle (left), so the foot is flat with ankle = knee - hip_pitch.
-#   knee: +1.0716 rad = a 30.0 deg backward bend;
-#   hip pitch: CoM over the middle of the feet (0.8058 on the 1120 g model) minus
-#     0.04 rad, the middle of the window in which 8 of 8 noisy 3 s holds stand on the
-#     plain and backlash models (max tilt 5.4 / 10.2 deg);
-#   trunk z: lowest sole point at z = 0 with the flat sole.
-# Re-solve after any mass or geometry change.
-HOME_KNEE = 1.0716               # rad, left (right is negated)
-NOBATT_HOME_HIP_PITCH = 0.7658   # rad, left (right is negated)
-NOBATT_HOME_ANKLE = round(HOME_KNEE - NOBATT_HOME_HIP_PITCH, 4)   # 0.3058, left: foot flat
-NOBATT_HOME_TRUNK_Z = 0.1469     # m, trunk_base origin above the floor
-HOME_NECK_PITCH = 0.3491         # rad
-HOME_HEAD_PITCH = 0.3491         # rad
+# THE STANDING POSE = the friend's hand-set standing pose, read off the robot
+# (2026-12-20): his leg servo steps converted to joint angles with the calibrated
+# robot map (md5 eb560ae0), deploy/pose_friend_steps.json. Chief ruling 2026-12-20: this
+# is the default pose; the HOME that was solved on the CAD model is gone. The tip
+# windows and the still pose were measured in it. It is NOT mirrored (the robot's own
+# zeros). Neck 20 deg, head 20 / 0 / 0. Policy joint order.
+# Joint zero = the CAD assembly pose; backward (bird-style) knees: left knee POSITIVE
+# bends the leg backward (right mirrored).
+STAND_POSE_RAD = {
+    "left_hip_yaw": 0.012272, "left_hip_roll": -0.041417, "left_hip_pitch": 0.644579,
+    "left_knee": 0.954289, "left_ankle": 0.366315,
+    "neck_pitch": 0.3491, "head_pitch": 0.3491, "head_yaw": 0.0, "head_roll": 0.0,
+    "right_hip_yaw": -0.001534, "right_hip_roll": -0.024544, "right_hip_pitch": -0.681394,
+    "right_knee": -0.973004, "right_ankle": -0.366008,
+}
+HOME_NECK_PITCH = STAND_POSE_RAD["neck_pitch"]   # rad
+HOME_HEAD_PITCH = STAND_POSE_RAD["head_pitch"]   # rad
+# Spawn: the pose with the feet flat on the floor, measured on the model
+# (tests/test_robot_regression.py). The left sole is flat with the trunk pitched
+# -3.3 deg (nose up; the right one at -4.3: the pose is not mirrored), and the lowest
+# sole point is then on the floor with the trunk origin 151.3 mm up.
+# The pitch is applied by each task's reset event (reset_base pose_range "pitch", the
+# get-up reset's standing_pitch_rad), NOT by init_state.rot: mjlab's reset multiplies the
+# default rotation by the random yaw on the wrong side, which turns a default pitch into
+# a roll for a robot facing sideways (measured: spawn pitch -2.7..+3.2 deg, every env on
+# its face within 0.6 s of zero actions).
+NOBATT_HOME_BASE_PITCH = -0.0576   # rad (-3.3 deg), about +y
+NOBATT_HOME_TRUNK_Z = 0.1513       # m, trunk_base origin above the floor
 NOBATT_HOME_FRAME = EntityCfg.InitialStateCfg(
-    joint_pos={
-        r".*hip_yaw.*": 0.0,
-        r".*hip_roll.*": 0.0,
-        r".*left_hip_pitch.*": NOBATT_HOME_HIP_PITCH,
-        r".*right_hip_pitch.*": -NOBATT_HOME_HIP_PITCH,
-        r".*left_knee.*": HOME_KNEE,
-        r".*right_knee.*": -HOME_KNEE,
-        r".*left_ankle.*": NOBATT_HOME_ANKLE,
-        r".*right_ankle.*": -NOBATT_HOME_ANKLE,
-        r".*neck_pitch.*": HOME_NECK_PITCH,
-        r".*head_pitch.*": HOME_HEAD_PITCH,
-        r".*head_yaw.*": 0.0,
-        r".*head_roll.*": 0.0,
-    },
+    joint_pos={rf"^{name}$": value for name, value in STAND_POSE_RAD.items()},
     joint_vel={".*": 0.0},
 )
-# The unanchored patterns above would also match passive_<joint>_backlash and start it
-# outside its +-1 deg range. First match wins, so the backlash rule goes first.
+# The backlash joints (passive_<joint>_backlash) start at 0.
 NOBATT_BACKLASH_HOME_FRAME = EntityCfg.InitialStateCfg(
     joint_pos={r".*_backlash$": 0.0, **NOBATT_HOME_FRAME.joint_pos},
     joint_vel={".*": 0.0},

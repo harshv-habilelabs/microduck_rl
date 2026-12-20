@@ -16,7 +16,7 @@ is just this robot's name in the code.
 
 | Source | Role |
 |---|---|
-| **CAD** | geometry only (shapes, joint axes, positions). `cad/build_mjcf.py` writes the robot XMLs from it. Never hand-edit the XMLs |
+| **CAD** | geometry only (shapes, joint axes, positions). `cad/build_mjcf.py` writes the robot XMLs from it, then its stage 2 (`cad/measured_model.py`) applies what was measured on the robot (sole, head mass and lever, CoM). Never hand-edit the XMLs |
 | **The robot** | every other number: joint zeros, limits, servo behaviour, delay, supply, IMU, mass. Measured on the robot, never estimated |
 | **The sim** | a copy that must reproduce the robot. When they disagree, the sim is wrong |
 | **The original Microduck** | the training recipe, and later its reference motions re-solved on our model. Never a source of numbers |
@@ -36,6 +36,15 @@ together. An `UNMEASURED` number gates deployment, not training.
 4. a stand policy, and a push, on the robot;
 5. walking, with the original's reference motions generated on our model.
 
+**The gate for any training run** is the robot regression: `scripts/robot_regression.py`
+replays the robot's own measurements in the sim (six tip points and the still pitch /
+roll within 1.5 deg, trunk roll per hip roll 0.70, per-joint held-out servo RMS under
+2 deg). It is the first check of the pre-training gate for every task and
+`tests/test_robot_regression.py`. One known gap is listed there (forward tip at neck
++15: sim -12.0, robot -10.0); a new miss refuses training. The default pose is the
+standing pose read off the robot (`STAND_POSE_RAD`); the trunk CoM placement is
+provisional, so every task randomises trunk CoM x by +-13 mm.
+
 Also read `docs/robot_settings.md` (what the robot and sim must agree on) and
 `docs/phase_walk.md`. `docs/ROADMAP.md`, `docs/servo_retarget.md`,
 `docs/run4_recipe.md`, `docs/bracket_design.md`, `docs/bam_bench.md` and
@@ -46,7 +55,8 @@ plans, and their numbers are not to be used.
 
 ```bash
 uv run list-envs                                    # live task registry
-uv run python scripts/pretrain_gate.py --task <TASK_ID>   # model/reference vs the robot facts; train runs it too
+uv run python scripts/pretrain_gate.py --task <TASK_ID>   # robot regression + model/reference vs the robot facts; train runs it too
+uv run python scripts/robot_regression.py --servo         # the sim against the robot's measurements, number by number
 uv run train <TASK_ID> --env.scene.num-envs 64 --agent.max-iterations 5 --gpu-ids None   # SMOKE TEST, always first
 uv run train <TASK_ID> --env.scene.num-envs 4096    # train (add --hf-jobs for Hugging Face Jobs)
 uv run play <TASK_ID> --wandb-run-path <entity/project/run_id>
@@ -58,8 +68,9 @@ uv run --with pytest python -m pytest tests/ -q
 
 Tasks (each also as `-LightDR`, half-width randomisation):
 `Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt` (reference-free walk),
-`Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt` (gait clock + reference),
-`Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt`,
+`Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt` (gait clock + reference; does
+not build until its reference is re-baked on the standing pose, path step 5),
+`Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt` (reference-free; kill criterion in its cfg),
 `Mjlab-GetUp-Flat[-Backlash]-MicroDuck-NoBatt`.
 
 ## Repo map
@@ -69,8 +80,8 @@ Tasks (each also as `-LightDR`, half-width randomisation):
 - `src/mjlab_microduck/robot/microduck/` — robot XMLs **written by `cad/build_mjcf.py`**
   (`*_nobatt.xml` is the robot; `_backlash` twins from `add_backlash.py`). Collision
   families: `walk` (feet + trunk-floor box), `groundcontact`, `allcollisions`.
-- `src/mjlab_microduck/motors/` — the servo models (`st3215hs.json` fitted on the
-  robot 2026-12-19; `scs0009.json` datasheet) and the command delay.
+- `src/mjlab_microduck/motors/` — the servo models (`st3215hs.json` refitted on the
+  robot 2026-12-20; `scs0009.json` datasheet) and the command delay.
 - `src/mjlab_microduck/tasks/mdp.py` — all custom MDP functions.
 - `src/mjlab_microduck/tasks/microduck_velocity_env_cfg.py` — the shared base
   (robot, randomisation, observations, noise, delays). The registered tasks are
@@ -78,7 +89,8 @@ Tasks (each also as `-LightDR`, half-width randomisation):
   `microduck_stand_nobatt_env_cfg.py`, `microduck_getup_env_cfg.py`.
 - `src/mjlab_microduck/tasks/__init__.py` — task registration; `backlash.py` wraps a cfg onto the backlash model.
 - `src/mjlab_microduck/phase_walk/` — gait clock rule and the reference table.
-- `src/mjlab_microduck/pretrain_gate.py` — checks run before every walk training.
+- `src/mjlab_microduck/pretrain_gate.py` — checks run before every training run.
+- `scripts/robot_regression.py`, `cad/measured_model.py` — the sim-vs-robot regression and the measured model stage.
 - `src/mjlab_microduck/export.py` — the ONNX export (normalizer baked in).
 - `deploy/` — the robot-side harness (owned by the robot session).
 - `tests/` — cfg-invariant and mdp regression tests (CPU).
@@ -88,7 +100,8 @@ Tasks (each also as `-LightDR`, half-width randomisation):
 - **Observation layout** (retrain everything if it changes; the harness must match):
   `base_ang_vel 3, projected_gravity 3, joint_pos 14, joint_vel 14, last action 14,
   twist command 3` = **51**. Phase-walk and stand tasks append
-  `gait phase [sin, cos] 2` = **53** (`[0, 0]` at zero command). Action: 14.
+  `gait phase [sin, cos] 2` = **53** (`[0, 0]` at zero command; always `[0, 0]` for
+  the stand, which has no gait clock). Action: 14, offsets from the standing pose.
 - **Joint layout** (14 servos): 0–4 left leg (hip_yaw, hip_roll, hip_pitch, knee,
   ankle), 5–8 neck_pitch, head_pitch, head_yaw, head_roll, 9–13 right leg. On
   backlash models passive joints INTERLEAVE — never hardcode joint indices in mdp
@@ -268,8 +281,8 @@ Tasks (each also as `-LightDR`, half-width randomisation):
 - IMU DR is zero-centered — it trains tolerance to misalignment magnitude, and
   CANNOT compensate a systematic mounting bias (that's a runtime calibration).
 - **The command delay is part of the policy's world.** Training delays the
-  position target 4–10 PHYSICS steps (20–50 ms, `motors.DELAY_MIN_LAG/MAX_LAG`,
-  measured on the robot 2026-12-19). `scripts/infer_policy.py` and
+  position target 3–9 PHYSICS steps (15–45 ms, `motors.DELAY_MIN_LAG/MAX_LAG`;
+  the robot measured 25 ms on 2026-12-20). `scripts/infer_policy.py` and
   `scripts/phase_walk_rehearsal.py` apply it by default (`BamCommandDelay`); the
   `--delay` flag is a different thing (policy actions, in 20 ms policy steps).
   Do not tune anything to rely on a long delay: the harness delay is to be cut.

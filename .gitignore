@@ -40,3 +40,4 @@ logdir/.claude/
 logdir/
 logdir/.claude/worktrees/
 cad/out/
+.robot_regression_cache.json

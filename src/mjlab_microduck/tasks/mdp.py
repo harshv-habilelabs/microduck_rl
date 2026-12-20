@@ -271,6 +271,28 @@ def reset_with_forward_velocity(
         asset.write_joint_state_to_sim(joint_pos, joint_vel, env_ids=warmstart_ids)
 
 
+def reset_joint_targets_to_default(
+    env: ManagerBasedRlEnv,
+    env_ids: torch.Tensor,
+    asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
+):
+    """At reset, command the default pose instead of joint zero.
+
+    mjlab's Entity.reset zeroes the joint position targets, and the reset then writes
+    them to the actuators once before the policy's first action. With a command delay
+    the delay buffer is back-filled with that zero target, so for the length of the
+    delay (15-45 ms) every servo is driven at full duty towards joint zero (the CAD
+    pose, 37-55 deg away at hip pitch and knee) and, because of the PWM slew limit,
+    keeps going for ~100 ms: measured 2026-12-20, hip pitch and knee swing 15-22 deg
+    after every reset and the robot is on its face within 0.6 s of zero actions. The
+    robot does nothing like this: it starts holding its pose.
+    """
+    asset: Entity = env.scene[asset_cfg.name]
+    if env_ids is None:
+        env_ids = torch.arange(env.num_envs, device=env.device, dtype=torch.long)
+    asset.set_joint_position_target(asset.data.default_joint_pos[env_ids], env_ids=env_ids)
+
+
 def reset_action_history(
     env: ManagerBasedRlEnv,
     env_ids: torch.Tensor,
@@ -8273,8 +8295,12 @@ def getup_reset_state(
     joint_random_spawn_z: tuple[float, float] | None = None,
     home_joint_noise: float = 0.0,
     asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
+    standing_pitch_rad: float = 0.0,
 ) -> None:
     """Reset each env into one start kind of the get-up task, random yaw.
+
+    ``standing_pitch_rad``: trunk pitch of the standing start (the standing pose has
+    flat feet with the trunk pitched, microduck_constants.NOBATT_HOME_BASE_PITCH).
 
     Kinds (``probs`` keys, normalised; see GETUP_START_KINDS):
       face_down  belly on the floor: +90 deg about body y (body x points down)
@@ -8316,7 +8342,7 @@ def getup_reset_state(
     half_pi = torch.full((n,), 0.5 * math.pi, device=dev)
     zero = torch.zeros(n, device=dev)
     sign = torch.where(torch.rand(n, device=dev) < 0.5, 1.0, -1.0)
-    base = _axis_quat(1, zero)  # identity
+    base = _axis_quat(1, zero + standing_pitch_rad)  # upright kinds: the standing pose's trunk pitch
     base = torch.where((kind == K["face_down"]).unsqueeze(1), _axis_quat(1, half_pi), base)
     face_up = _axis_quat(1, -half_pi)
     if face_up_roll_max_rad > 0.0:
