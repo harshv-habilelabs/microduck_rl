@@ -126,7 +126,7 @@ def get_rollers_backlash_spec() -> mujoco.MjSpec:
 # knee mirrored, negative). Foot pitch = hip_pitch - knee + ankle (left), so the
 # foot stays flat with ankle = knee - hip_pitch.
 # HOME: knee +1.0716 rad = a 30.0 deg BACKWARD bend (knee point 14.2 mm behind the
-# hip-ankle line; trunk z 0.1492, i.e. the mirror image of the CAD forward bend);
+# hip-ankle line; trunk z 0.1467 with the flat sole, i.e. the mirror image of the CAD forward bend);
 # trunk upright; feet flat; hip pitch = the CoM-over-the-middle-of-the-feet
 # solution (0.9025, same rule as before, neck/head at HOME) MINUS 0.04 rad (CoM
 # 3.5 mm behind the feet' middle). Why the offset: held 3 s on the Feetech BAM model
@@ -143,7 +143,10 @@ def get_rollers_backlash_spec() -> mujoco.MjSpec:
 HOME_KNEE = 1.0716        # rad, left (right is negated): 30 deg backward bend
 HOME_HIP_PITCH = 0.8625   # rad, left (right is negated)
 HOME_ANKLE = round(HOME_KNEE - HOME_HIP_PITCH, 4)   # 0.2091, left: foot flat
-HOME_TRUNK_Z = 0.1492     # m, trunk_base origin above the floor: lowest sole point at z=0
+HOME_TRUNK_Z = 0.1467     # m, trunk_base origin above the floor: lowest sole point at z=0
+# (0.1492 before 2026-12-20; the flat collision sole, cad/build_mjcf.py
+# FOOT_SOLE_CUT_MM, takes 2.5 mm off the hull's lowest point. Hip pitch kept:
+# the sole outline, and so the feet' middle, is unchanged.)
 HOME_FRAME = EntityCfg.InitialStateCfg(
     joint_pos={
         r".*hip_yaw.*": 0.0,
@@ -496,7 +499,7 @@ def get_allcollisions_backlash_nobatt_spec() -> mujoco.MjSpec:
 # (History: knee-0 HOME 0.2369 for the 1257 g model, 2026-12-16.)
 NOBATT_HOME_HIP_PITCH = 0.7658   # rad, left (right is negated)
 NOBATT_HOME_ANKLE = round(HOME_KNEE - NOBATT_HOME_HIP_PITCH, 4)   # 0.3058, left: foot flat
-NOBATT_HOME_TRUNK_Z = 0.1494     # m, lowest sole point at z=0
+NOBATT_HOME_TRUNK_Z = 0.1469     # m, lowest sole point at z=0 (0.1494 before the flat sole, 2026-12-20)
 NOBATT_HOME_FRAME = EntityCfg.InitialStateCfg(
     joint_pos={
         **HOME_FRAME.joint_pos,
