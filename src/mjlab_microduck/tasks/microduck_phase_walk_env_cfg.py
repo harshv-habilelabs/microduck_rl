@@ -1,8 +1,9 @@
 """Microduck phase-walk environment: gait clock + imitation of a reference gait.
 
-Task ids: Mjlab-Velocity-Flat-MicroDuck-Phase (+ -Backlash- twin), and the
--LightDR variants of both (same task, physical randomization ranges halved: an
-A/B of "is the inherited DR too wide to learn under"; see apply_light_dr).
+Task ids: Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt and its -LightDR twin
+(same task, physical randomization ranges halved: an A/B of "is the inherited DR too
+wide to learn under"; see apply_light_dr). Registered through
+microduck_phase_walk_nobatt_env_cfg.py.
 
 Why (2026-12-11): five from-scratch runs of the velocity task on the Feetech build
 gave stand / sit / shuffle / shuffle / a 9 Hz one-foot flick; each reward patch
@@ -15,8 +16,8 @@ table: docs/phase_walk.md.
 Built on make_microduck_velocity_env_cfg, so robot, actuators, DR, obs noise,
 delays, terminations and NaN guards are the velocity task's. Differences:
 
-  - actor/critic obs: the 61-D vector unchanged, plus [sin, cos] of the gait
-    phase APPENDED (63-D actor). Zero twist command -> [0, 0].
+  - actor/critic obs: the velocity task's 51-D vector unchanged, plus [sin, cos] of
+    the gait phase APPENDED (53-D actor). Zero twist command -> [0, 0].
   - rewards: replaced by the small set in REWARD_WEIGHTS below.
   - commands: forward only for bring-up; no pushes; no clock-driven curricula.
 """
@@ -45,7 +46,6 @@ from mjlab_microduck.tasks.microduck_velocity_env_cfg import (
 ENABLE_PUSHES = False            # velocity kicks +-0.3 m/s every 3-6 s
 ENABLE_LATERAL_YAW_COMMANDS = False  # vy +-0.3 m/s, wz +-1.0 rad/s (reference stays the forward gait)
 ENABLE_BACKWARD_COMMANDS = False     # vx down to -0.4 m/s (needs a backward reference row first)
-ENABLE_HEAD_COMMANDS = False     # head_pose ranges +-1.10 / +-1.10 / +-1.40 / +-0.31 rad
 ENABLE_FULL_COM_DR = False       # trunk CoM +-15 mm, head CoM +-10 mm (bring-up: +-5 mm both)
 
 # Commands (bring-up). vy / wz ranges are tiny but non-zero so those inputs stay alive.
@@ -78,7 +78,7 @@ ENCODER_BIAS_RANGE = (-0.04, 0.04)
 #   alive                 1.0
 #   imitation             1.5   leg joints vs reference at (phase, commanded vx)
 #   contact_match         1.0   feet in the air only when the reference swings them
-#   head_pose_tracking    0.5   the 4 head joints have no other target
+#   head_home             0.5   the 4 head joints held at HOME (no other target)
 #   action_rate_l2       -0.5   fixed from step 0 (Open Duck's value; no ramp)
 #   dof_pos_limits       -1.0
 #   foot_slip            -0.1
@@ -95,7 +95,7 @@ REWARD_WEIGHTS = {
     "alive": 1.0,
     "imitation": 1.5,
     "contact_match": 1.0,
-    "head_pose_tracking": 0.5,
+    "head_home": 0.5,
     "action_rate_l2": -0.5,
     "dof_pos_limits": -1.0,
     "foot_slip": -0.1,
@@ -145,7 +145,7 @@ def light_dr_robot_cfg(robot_cfg):
     Separate from apply_light_dr because make_backlash_variant REPLACES the robot
     entity: the backlash twin is registered with light_dr_robot_cfg(<backlash robot>).
     Note: BAM sets each servo's MuJoCo forcerange from max(vin_range), so that
-    ceiling moves with the range (legs 12.6 V -> 11.925 V, head 6.2 -> 6.1 V).
+    ceiling moves with the range (legs 12.6 V -> 12.3 V, head 6.2 -> 6.1 V).
     """
     robot_cfg = deepcopy(robot_cfg)
     for act in robot_cfg.articulation.actuators:
@@ -193,7 +193,7 @@ def make_microduck_phase_walk_env_cfg(
 ) -> ManagerBasedRlEnvCfg:
     cfg = make_microduck_velocity_env_cfg(play=play, rough=rough)
 
-    # === Observations: 61-D + [sin, cos] phase appended LAST (actor and critic) ===
+    # === Observations: 51-D + [sin, cos] phase appended LAST (actor and critic) ===
     for group in ("actor", "critic"):
         cfg.observations[group].terms["gait_phase"] = ObservationTermCfg(
             func=microduck_mdp.phase_walk_obs,
@@ -232,10 +232,9 @@ def make_microduck_phase_walk_env_cfg(
         params={"sensor_name": "feet_ground_contact", "command_name": "twist"},
     )
     # Head: nothing else gives the 4 neck/head joints a target (imitation is legs
-    # only), so the velocity task's head tracking stays, at low weight and with the
-    # tiny stage-0 command ranges. No head_pose_bias, no range curriculum.
-    rewards["head_pose_tracking"] = base["head_pose_tracking"]
-    rewards["head_pose_tracking"].weight = REWARD_WEIGHTS["head_pose_tracking"]
+    # only), so the velocity task's hold-at-HOME term stays, at low weight.
+    rewards["head_home"] = base["head_home"]
+    rewards["head_home"].weight = REWARD_WEIGHTS["head_home"]
 
     rewards["action_rate_l2"] = base["action_rate_l2"]
     rewards["action_rate_l2"].weight = REWARD_WEIGHTS["action_rate_l2"]
@@ -265,8 +264,6 @@ def make_microduck_phase_walk_env_cfg(
     twist.rel_world_envs = 0.0
     twist.init_velocity_prob = 0.0
     twist.rel_turn_in_place_envs = _vel.TURN_IN_PLACE_FRACTION if ENABLE_LATERAL_YAW_COMMANDS else 0.0
-    if ENABLE_HEAD_COMMANDS:
-        cfg.commands["head_pose"].ranges = ((-1.10, 1.10), (-1.10, 1.10), (-1.40, 1.40), (-0.31, 0.31))
 
     # === Events ===
     if not ENABLE_PUSHES:
@@ -280,7 +277,7 @@ def make_microduck_phase_walk_env_cfg(
     cfg.events["encoder_bias"] = replace(term, params={**term.params, "bias_range": ENCODER_BIAS_RANGE})
 
     # === Curricula: none. Every schedule of the velocity task (action-rate ramp,
-    # standing fraction, head-pose range, head_pose_bias weight, CoM DR ranges) is
+    # standing fraction, CoM DR ranges) is
     # replaced by the fixed values above. Rough terrain keeps its terrain levels.
     cfg.curriculum = {k: v for k, v in cfg.curriculum.items() if k == "terrain_levels"}
 

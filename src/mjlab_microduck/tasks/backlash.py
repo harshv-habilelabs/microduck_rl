@@ -33,7 +33,7 @@ from mjlab.managers.scene_entity_config import SceneEntityCfg
 
 from mjlab.entity import EntityCfg
 
-from mjlab_microduck.robot.microduck_constants import MICRODUCK_BACKLASH_ROBOT_CFG
+from mjlab_microduck.robot.microduck_constants import MICRODUCK_WALK_BACKLASH_NOBATT_ROBOT_CFG
 from mjlab_microduck.tasks import mdp as microduck_mdp
 
 _SERVO_JOINTS_ONLY = (r"^(?!passive_).*",)
@@ -41,7 +41,7 @@ _SERVO_JOINTS_ONLY = (r"^(?!passive_).*",)
 
 def make_backlash_variant(
     cfg: ManagerBasedRlEnvCfg,
-    robot_cfg: EntityCfg = MICRODUCK_BACKLASH_ROBOT_CFG,
+    robot_cfg: EntityCfg = MICRODUCK_WALK_BACKLASH_NOBATT_ROBOT_CFG,
 ) -> ManagerBasedRlEnvCfg:
     """Convert a microduck env cfg (velocity/velstand/standup/...) to backlash."""
     cfg.scene.entities = {**cfg.scene.entities, "robot": robot_cfg}

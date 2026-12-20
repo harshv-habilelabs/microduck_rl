@@ -33,71 +33,12 @@ class MicroduckOnPolicyRunner(VelocityOnPolicyRunner):
             alg["symmetry_cfg"] = {k: v for k, v in sym.items() if k != "_env"}
 
 
-from .microduck_velocity_env_cfg import (
-    make_microduck_velocity_env_cfg,
-    MicroduckRlCfg,
-)
-from .microduck_standup_env_cfg import (
-    make_microduck_standup_env_cfg,
-    MicroduckStandUpRlCfg,
-)
-from .microduck_velstand_env_cfg import (
-    make_microduck_velstand_env_cfg,
-    MicroduckVelStandRlCfg,
-)
-from .microduck_ground_pick_env_cfg import (
-    make_microduck_ground_pick_env_cfg,
-    MicroduckGroundPickRlCfg,
-)
-from .microduck_ball_kick_env_cfg import (
-    make_microduck_ball_kick_env_cfg,
-    MicroduckBallKickRlCfg,
-)
-from .microduck_sitstand_env_cfg import (
-    make_microduck_sitstand_env_cfg,
-    MicroduckSitStandRlCfg,
-)
-from .microduck_velocity_rollers_env_cfg import (
-    make_microduck_velocity_rollers_env_cfg,
-    MicroduckRollersRlCfg,
-)
-from .microduck_velocity_swizzle_env_cfg import (
-    make_microduck_velocity_swizzle_env_cfg,
-    MicroduckSwizzleRlCfg,
-)
-from .microduck_roller_crouch_env_cfg import (
-    make_microduck_roller_crouch_env_cfg,
-    MicroduckRollerCrouchRlCfg,
-)
-from .microduck_roller_slope_env_cfg import (
-    make_microduck_roller_slope_env_cfg,
-    MicroduckRollerSlopeRlCfg,
-)
-from .microduck_roller_standup_env_cfg import (
-    make_microduck_roller_standup_env_cfg,
-    MicroduckRollerStandUpRlCfg,
-)
-from .microduck_spin_env_cfg import (
-    make_microduck_spin_env_cfg,
-    MicroduckSpinRlCfg,
-)
-from .microduck_roulade_env_cfg import (
-    make_microduck_roulade_env_cfg,
-    MicroduckRouladeRlCfg,
-)
-from .microduck_phase_walk_env_cfg import (
-    light_dr_robot_cfg,
-    make_microduck_phase_walk_env_cfg,
-    MicroduckPhaseWalkLightDrRlCfg,
-    MicroduckPhaseWalkRlCfg,
-)
 from .microduck_getup_env_cfg import (
     make_microduck_getup_env_cfg,
-    MicroduckGetUpLightDrRlCfg,
     MicroduckGetUpNoBattLightDrRlCfg,
     MicroduckGetUpNoBattRlCfg,
-    MicroduckGetUpRlCfg,
 )
+from .microduck_phase_walk_env_cfg import light_dr_robot_cfg
 from .microduck_phase_walk_nobatt_env_cfg import (
     make_microduck_phase_walk_nobatt_env_cfg,
     nobatt_robot_cfg,
@@ -116,272 +57,42 @@ from .microduck_stand_nobatt_env_cfg import (
     MicroduckStandNoBattRlCfg,
 )
 from .backlash import make_backlash_variant
+from mjlab_microduck.robot.microduck_constants import MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG
 
-# Standard velocity task
-register_mjlab_task(
-    task_id="Mjlab-Velocity-Flat-MicroDuck",
-    env_cfg=make_microduck_velocity_env_cfg(),
-    play_env_cfg=make_microduck_velocity_env_cfg(play=True),
-    rl_cfg=MicroduckRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
+# ONE ROBOT: every task here is for the rebuilt, tethered (no battery pack) Microduck.
+# "NoBatt" stays in the ids because deploy/ and the notebooks refer to them.
 
-# Phase-walk: gait clock in the obs (63-D actor) + imitation of a baked reference
-# gait (docs/phase_walk.md).
-register_mjlab_task(
-    task_id="Mjlab-Velocity-Flat-MicroDuck-Phase",
-    env_cfg=make_microduck_phase_walk_env_cfg(),
-    play_env_cfg=make_microduck_phase_walk_env_cfg(play=True),
-    rl_cfg=MicroduckPhaseWalkRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# Phase-walk A/B variant: physical-parameter randomization ranges halved, nothing
-# else (docs/phase_walk.md, "LightDR A/B").
-register_mjlab_task(
-    task_id="Mjlab-Velocity-Flat-MicroDuck-Phase-LightDR",
-    env_cfg=make_microduck_phase_walk_env_cfg(light_dr=True),
-    play_env_cfg=make_microduck_phase_walk_env_cfg(play=True, light_dr=True),
-    rl_cfg=MicroduckPhaseWalkLightDrRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# Get-up: from face-down / face-up / side to the phase-walk HOME stance, one
-# policy (docs/getup.md). 61-D actor like velocity.
-register_mjlab_task(
-    task_id="Mjlab-GetUp-Flat-MicroDuck",
-    env_cfg=make_microduck_getup_env_cfg(),
-    play_env_cfg=make_microduck_getup_env_cfg(play=True),
-    rl_cfg=MicroduckGetUpRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-register_mjlab_task(
-    task_id="Mjlab-GetUp-Flat-MicroDuck-LightDR",
-    env_cfg=make_microduck_getup_env_cfg(light_dr=True),
-    play_env_cfg=make_microduck_getup_env_cfg(play=True, light_dr=True),
-    rl_cfg=MicroduckGetUpLightDrRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-# No-battery (tethered) get-up: robot_allcollisions_nobatt.xml, NOBATT HOME, face-down-first starts.
+# Get-up without the backlash model (docs/getup.md).
 register_mjlab_task(
     task_id="Mjlab-GetUp-Flat-MicroDuck-NoBatt",
-    env_cfg=make_microduck_getup_env_cfg(nobatt=True),
-    play_env_cfg=make_microduck_getup_env_cfg(play=True, nobatt=True),
+    env_cfg=make_microduck_getup_env_cfg(),
+    play_env_cfg=make_microduck_getup_env_cfg(play=True),
     rl_cfg=MicroduckGetUpNoBattRlCfg,
     runner_cls=MicroduckOnPolicyRunner,
 )
 register_mjlab_task(
     task_id="Mjlab-GetUp-Flat-MicroDuck-NoBatt-LightDR",
-    env_cfg=make_microduck_getup_env_cfg(light_dr=True, nobatt=True),
-    play_env_cfg=make_microduck_getup_env_cfg(play=True, light_dr=True, nobatt=True),
+    env_cfg=make_microduck_getup_env_cfg(light_dr=True),
+    play_env_cfg=make_microduck_getup_env_cfg(play=True, light_dr=True),
     rl_cfg=MicroduckGetUpNoBattLightDrRlCfg,
     runner_cls=MicroduckOnPolicyRunner,
 )
 
-register_mjlab_task(
-    task_id="Mjlab-Velocity-Rough-MicroDuck",
-    env_cfg=make_microduck_velocity_env_cfg(rough=True),
-    play_env_cfg=make_microduck_velocity_env_cfg(play=True, rough=True),
-    rl_cfg=MicroduckRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# VelStand — walking + fall recovery + body pose control in one policy.
-register_mjlab_task(
-    task_id="Mjlab-VelStand-Flat-MicroDuck",
-    env_cfg=make_microduck_velstand_env_cfg(),
-    play_env_cfg=make_microduck_velstand_env_cfg(play=True),
-    rl_cfg=MicroduckVelStandRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-register_mjlab_task(
-    task_id="Mjlab-VelStand-Rough-MicroDuck",
-    env_cfg=make_microduck_velstand_env_cfg(rough=True),
-    play_env_cfg=make_microduck_velstand_env_cfg(play=True, rough=True),
-    rl_cfg=MicroduckVelStandRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# Stand-up task — robot starts inverted (lying on back) and must stand up
-register_mjlab_task(
-    task_id="Mjlab-StandUp-Flat-MicroDuck",
-    env_cfg=make_microduck_standup_env_cfg(),
-    play_env_cfg=make_microduck_standup_env_cfg(play=True),
-    rl_cfg=MicroduckStandUpRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-register_mjlab_task(
-    task_id="Mjlab-StandUp-Rough-MicroDuck",
-    env_cfg=make_microduck_standup_env_cfg(rough=True),
-    play_env_cfg=make_microduck_standup_env_cfg(play=True, rough=True),
-    rl_cfg=MicroduckStandUpRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# SitStand task — commanded sit ↔ stand in one policy, gently, head commandable
-register_mjlab_task(
-    task_id="Mjlab-SitStand-Flat-MicroDuck",
-    env_cfg=make_microduck_sitstand_env_cfg(),
-    play_env_cfg=make_microduck_sitstand_env_cfg(play=True),
-    rl_cfg=MicroduckSitStandRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-register_mjlab_task(
-    task_id="Mjlab-SitStand-Rough-MicroDuck",
-    env_cfg=make_microduck_sitstand_env_cfg(rough=True),
-    play_env_cfg=make_microduck_sitstand_env_cfg(play=True, rough=True),
-    rl_cfg=MicroduckSitStandRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# Ground-pick task — crouch, touch the ground with the mouth tip, return to stand
-register_mjlab_task(
-    task_id="Mjlab-GroundPick-Flat-MicroDuck",
-    env_cfg=make_microduck_ground_pick_env_cfg(),
-    play_env_cfg=make_microduck_ground_pick_env_cfg(play=True),
-    rl_cfg=MicroduckGroundPickRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# BallKick task — kick a 70mm/15g ball forward hard with the right foot from a
-# standing start (flat terrain only — a ball on rough terrain is another task).
-register_mjlab_task(
-    task_id="Mjlab-BallKick-Flat-MicroDuck",
-    env_cfg=make_microduck_ball_kick_env_cfg(),
-    play_env_cfg=make_microduck_ball_kick_env_cfg(play=True),
-    rl_cfg=MicroduckBallKickRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-register_mjlab_task(
-    task_id="Mjlab-GroundPick-Rough-MicroDuck",
-    env_cfg=make_microduck_ground_pick_env_cfg(rough=True),
-    play_env_cfg=make_microduck_ground_pick_env_cfg(play=True, rough=True),
-    rl_cfg=MicroduckGroundPickRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# Roller skate velocity task (passive-wheel model; historical task id kept)
-register_mjlab_task(
-    task_id="Mjlab-Velocity-Flat-MicroDuck-Rollers",
-    env_cfg=make_microduck_velocity_rollers_env_cfg(),
-    play_env_cfg=make_microduck_velocity_rollers_env_cfg(play=True),
-    rl_cfg=MicroduckRollersRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# Roller SWIZZLE task — clean classic swizzle (symmetric, feet grounded).
-register_mjlab_task(
-    task_id="Mjlab-Velocity-Swizzle-MicroDuck",
-    env_cfg=make_microduck_velocity_swizzle_env_cfg(),
-    play_env_cfg=make_microduck_velocity_swizzle_env_cfg(play=True),
-    rl_cfg=MicroduckSwizzleRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-register_mjlab_task(
-    task_id="Mjlab-RollerCrouch-Flat-MicroDuck",
-    env_cfg=make_microduck_roller_crouch_env_cfg(),
-    play_env_cfg=make_microduck_roller_crouch_env_cfg(play=True),
-    rl_cfg=MicroduckRollerCrouchRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-register_mjlab_task(
-    task_id="Mjlab-RollerSlope-Flat-MicroDuck",
-    env_cfg=make_microduck_roller_slope_env_cfg(),
-    play_env_cfg=make_microduck_roller_slope_env_cfg(play=True),
-    rl_cfg=MicroduckRollerSlopeRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# Roller STANDUP — se relever sur rollers (policy dédiée, départ au sol).
-register_mjlab_task(
-    task_id="Mjlab-RollerStandUp-Flat-MicroDuck",
-    env_cfg=make_microduck_roller_standup_env_cfg(),
-    play_env_cfg=make_microduck_roller_standup_env_cfg(play=True),
-    rl_cfg=MicroduckRollerStandUpRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# Spin task — rotation rapide sur place, sur rollers (slot ground-pick).
-register_mjlab_task(
-    task_id="Mjlab-Spin-Flat-MicroDuck",
-    env_cfg=make_microduck_spin_env_cfg(),
-    play_env_cfg=make_microduck_spin_env_cfg(play=True),
-    rl_cfg=MicroduckSpinRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# Roulade — forward roll over the flat head top, land back on the feet.
-register_mjlab_task(
-    task_id="Mjlab-Roulade-Flat-MicroDuck",
-    env_cfg=make_microduck_roulade_env_cfg(),
-    play_env_cfg=make_microduck_roulade_env_cfg(play=True),
-    rl_cfg=MicroduckRouladeRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-
-# Backlash variants — ±1° serial gear play per servo + encoder-through-backlash
-# actuator feedback and joint obs (see tasks/backlash.py). Each family keeps its
-# base task's collision model: Velocity → robot_walk_backlash.xml,
-# VelStand → robot_allcollisions_backlash.xml, StandUp → robot_groundcontact_backlash.xml. Obs/action dims are
-# unchanged vs the base tasks.
-from mjlab_microduck.robot.microduck_constants import (
-    MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG,
-    MICRODUCK_GETUP_BACKLASH_ROBOT_CFG,
-    MICRODUCK_ALLCOLLISIONS_BACKLASH_ROBOT_CFG,
-    MICRODUCK_BACKLASH_ROBOT_CFG,
-    MICRODUCK_ROLLERS_BACKLASH_ROBOT_CFG,
-    MICRODUCK_WALK_BACKLASH_ROBOT_CFG,
-)
-
-# (task_id, make_fn, make_kwargs, rl_cfg, backlash robot cfg). Task ids mirror
-# the base ids with "-Backlash" inserted. Walk-model tasks get the walk
-# backlash robot, roller tasks the wheels+backlash robot, the rest the
-# groundcontact backlash robot — same model as their base task in each case.
-_BL_GROUNDCONTACT = MICRODUCK_BACKLASH_ROBOT_CFG
-_BL_WALK = MICRODUCK_WALK_BACKLASH_ROBOT_CFG
-_BL_ROLLERS = MICRODUCK_ROLLERS_BACKLASH_ROBOT_CFG
-_BL_ALLCOLLISIONS = MICRODUCK_ALLCOLLISIONS_BACKLASH_ROBOT_CFG
+# Backlash tasks: +-1 deg serial gear play per servo + encoder-through-backlash actuator
+# feedback and joint obs (tasks/backlash.py).
+# (task_id, make_fn, make_kwargs, rl_cfg, backlash robot cfg)
 _BACKLASH_TASKS = (
-    ("Mjlab-Velocity-Flat-Backlash-MicroDuck", make_microduck_velocity_env_cfg, {}, MicroduckRlCfg, _BL_WALK),
-    ("Mjlab-Velocity-Rough-Backlash-MicroDuck", make_microduck_velocity_env_cfg, {"rough": True}, MicroduckRlCfg, _BL_WALK),
-    ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase", make_microduck_phase_walk_env_cfg, {}, MicroduckPhaseWalkRlCfg, _BL_WALK),
-    # The backlash wrapper replaces the robot entity, so the narrowed supply-voltage ranges go in with it.
-    ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-LightDR", make_microduck_phase_walk_env_cfg, {"light_dr": True}, MicroduckPhaseWalkLightDrRlCfg, light_dr_robot_cfg(_BL_WALK)),
-    # No-battery (tethered) robot: robot_walk_backlash_nobatt.xml, NOBATT_HOME_FRAME, floor
-    # detector batteryholder_collision (microduck_phase_walk_nobatt_env_cfg.py).
+    # Gait clock + imitation of a baked reference (docs/phase_walk.md).
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt", make_microduck_phase_walk_nobatt_env_cfg, {}, MicroduckPhaseWalkNoBattRlCfg, nobatt_robot_cfg()),
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR", make_microduck_phase_walk_nobatt_env_cfg, {"light_dr": True}, MicroduckPhaseWalkNoBattLightDrRlCfg, nobatt_robot_cfg(light_dr=True)),
-    # Arm A of the walk A/B: the original's reference-free recipe on the no-battery robot
-    # (microduck_velocity_nobatt_env_cfg.py). 61-D actor.
+    # Reference-free velocity recipe (microduck_velocity_nobatt_env_cfg.py).
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt", make_microduck_velocity_nobatt_env_cfg, {}, MicroduckVelocityNoBattRlCfg, nobatt_robot_cfg()),
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_velocity_nobatt_env_cfg, {"light_dr": True}, MicroduckVelocityNoBattLightDrRlCfg, nobatt_robot_cfg(light_dr=True)),
-    # No-battery standing balance (stand still + push/lean recovery), the walk's 63-D obs
-    # contract, zero twist + [0, 0] phase (microduck_stand_nobatt_env_cfg.py).
+    # Standing balance (microduck_stand_nobatt_env_cfg.py).
     ("Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt", make_microduck_stand_nobatt_env_cfg, {}, MicroduckStandNoBattRlCfg, stand_robot_cfg()),
     ("Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_stand_nobatt_env_cfg, {"light_dr": True}, MicroduckStandNoBattLightDrRlCfg, stand_robot_cfg(light_dr=True)),
-    ("Mjlab-GetUp-Flat-Backlash-MicroDuck", make_microduck_getup_env_cfg, {}, MicroduckGetUpRlCfg, MICRODUCK_GETUP_BACKLASH_ROBOT_CFG),
-    ("Mjlab-GetUp-Flat-Backlash-MicroDuck-LightDR", make_microduck_getup_env_cfg, {"light_dr": True}, MicroduckGetUpLightDrRlCfg, light_dr_robot_cfg(MICRODUCK_GETUP_BACKLASH_ROBOT_CFG)),
-    ("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt", make_microduck_getup_env_cfg, {"nobatt": True}, MicroduckGetUpNoBattRlCfg, MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG),
-    ("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_getup_env_cfg, {"nobatt": True, "light_dr": True}, MicroduckGetUpNoBattLightDrRlCfg, light_dr_robot_cfg(MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG)),
-    ("Mjlab-VelStand-Flat-Backlash-MicroDuck", make_microduck_velstand_env_cfg, {}, MicroduckVelStandRlCfg, _BL_ALLCOLLISIONS),
-    ("Mjlab-VelStand-Rough-Backlash-MicroDuck", make_microduck_velstand_env_cfg, {"rough": True}, MicroduckVelStandRlCfg, _BL_ALLCOLLISIONS),
-    ("Mjlab-StandUp-Flat-Backlash-MicroDuck", make_microduck_standup_env_cfg, {}, MicroduckStandUpRlCfg, _BL_GROUNDCONTACT),
-    ("Mjlab-StandUp-Rough-Backlash-MicroDuck", make_microduck_standup_env_cfg, {"rough": True}, MicroduckStandUpRlCfg, _BL_GROUNDCONTACT),
-    ("Mjlab-SitStand-Flat-Backlash-MicroDuck", make_microduck_sitstand_env_cfg, {}, MicroduckSitStandRlCfg, _BL_GROUNDCONTACT),
-    ("Mjlab-SitStand-Rough-Backlash-MicroDuck", make_microduck_sitstand_env_cfg, {"rough": True}, MicroduckSitStandRlCfg, _BL_GROUNDCONTACT),
-    ("Mjlab-GroundPick-Flat-Backlash-MicroDuck", make_microduck_ground_pick_env_cfg, {}, MicroduckGroundPickRlCfg, _BL_GROUNDCONTACT),
-    ("Mjlab-GroundPick-Rough-Backlash-MicroDuck", make_microduck_ground_pick_env_cfg, {"rough": True}, MicroduckGroundPickRlCfg, _BL_GROUNDCONTACT),
-    ("Mjlab-BallKick-Flat-Backlash-MicroDuck", make_microduck_ball_kick_env_cfg, {}, MicroduckBallKickRlCfg, _BL_GROUNDCONTACT),
-    ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Rollers", make_microduck_velocity_rollers_env_cfg, {}, MicroduckRollersRlCfg, _BL_ROLLERS),
-    ("Mjlab-Velocity-Swizzle-Backlash-MicroDuck", make_microduck_velocity_swizzle_env_cfg, {}, MicroduckSwizzleRlCfg, _BL_ROLLERS),
-    ("Mjlab-RollerCrouch-Flat-Backlash-MicroDuck", make_microduck_roller_crouch_env_cfg, {}, MicroduckRollerCrouchRlCfg, _BL_ROLLERS),
-    ("Mjlab-RollerSlope-Flat-Backlash-MicroDuck", make_microduck_roller_slope_env_cfg, {}, MicroduckRollerSlopeRlCfg, _BL_ROLLERS),
+    ("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt", make_microduck_getup_env_cfg, {}, MicroduckGetUpNoBattRlCfg, MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG),
+    ("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_getup_env_cfg, {"light_dr": True}, MicroduckGetUpNoBattLightDrRlCfg, light_dr_robot_cfg(MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG)),
 )
 for _task_id, _make_cfg, _kw, _rl_cfg, _robot_cfg in _BACKLASH_TASKS:
     register_mjlab_task(

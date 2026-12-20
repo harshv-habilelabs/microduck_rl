@@ -11,12 +11,6 @@ from mjlab_microduck.robot import microduck_constants as mc
 from mjlab_microduck.tasks import mdp
 from mjlab_microduck.tasks import microduck_getup_env_cfg as gu
 
-TASKS = (
-    "Mjlab-GetUp-Flat-MicroDuck",
-    "Mjlab-GetUp-Flat-MicroDuck-LightDR",
-    "Mjlab-GetUp-Flat-Backlash-MicroDuck",
-    "Mjlab-GetUp-Flat-Backlash-MicroDuck-LightDR",
-)
 NOBATT_TASKS = (
     "Mjlab-GetUp-Flat-MicroDuck-NoBatt",
     "Mjlab-GetUp-Flat-MicroDuck-NoBatt-LightDR",
@@ -26,18 +20,12 @@ NOBATT_TASKS = (
 # Measured spawn needs (docs/getup.md): face-down, face-up, side incl. joint + tilt
 # noise; random joints on a lying start; random orientation + random joints.
 NEEDS = {
-    False: {"face_down": 0.074, "face_up": 0.117, "side": 0.086, "joint_random": 0.141},
     True: {"face_down": 0.134, "face_up": 0.128, "side": 0.134, "joint_random": 0.206, "random": 0.213,
            "standing": mc.NOBATT_HOME_TRUNK_Z + 0.0115},
 }
 
 
 def test_registered_with_own_experiments():
-    for t in TASKS:
-        assert t in list_tasks()
-    assert load_rl_cfg(TASKS[0]).experiment_name == "getup"
-    assert load_rl_cfg(TASKS[1]).experiment_name == "getup_lightdr"
-    assert load_rl_cfg(TASKS[0]).actor.distribution_cfg["init_std"] == 0.3
     for t in NOBATT_TASKS:
         assert t in list_tasks()
         assert load_rl_cfg(t).experiment_name == ("getup_nobatt_lightdr" if t.endswith("LightDR") else "getup_nobatt")
@@ -61,18 +49,18 @@ def test_nobatt_robot_and_home(task):
 
 def test_every_hull_is_named_and_collides_with_friction():
     """The collision bug: unnamed hulls were switched off by CollisionCfg."""
-    for xml in (mc.MICRODUCK_ALLCOLLISIONS_XML, mc.MICRODUCK_ALLCOLLISIONS_BACKLASH_XML):
+    for xml in (mc.MICRODUCK_ALLCOLLISIONS_NOBATT_XML, mc.MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_XML):
         spec = mujoco.MjSpec.from_file(str(xml))
         hulls = [g for g in spec.geoms if g.classname.name == "collision" or g.meshname.endswith("_hull")]
-        assert len(hulls) >= 45
+        assert len(hulls) >= 44
         assert all(g.name.endswith("_collision") for g in hulls), [g.meshname for g in hulls if not g.name]
         names = [g.name for g in hulls]
         assert len(names) == len(set(names))
-    spec = mc.get_allcollisions_spec()
+    spec = mc.get_allcollisions_nobatt_spec()
     mc.GETUP_COLLISION.edit_spec(spec)
     m = spec.compile()
     on = [i for i in range(m.ngeom) if m.geom_contype[i] and m.geom(i).name.endswith("_collision")]
-    assert len(on) >= 45
+    assert len(on) >= 44
     for i in on:
         foot = m.geom(i).name in ("left_foot_collision", "right_foot_collision")
         assert m.geom_condim[i] == 3 and m.geom_priority[i] == 1
@@ -81,12 +69,12 @@ def test_every_hull_is_named_and_collides_with_friction():
 
 def test_walk_model_unchanged_by_the_fix():
     """Phase-walk uses the walk model: feet only, nothing else named *_collision."""
-    spec = mujoco.MjSpec.from_file(str(mc.MICRODUCK_WALK_XML))
+    spec = mujoco.MjSpec.from_file(str(mc.MICRODUCK_WALK_NOBATT_XML))
     named = sorted(g.name for g in spec.geoms if g.name.endswith("_collision"))
-    assert named == ["battery_collision", "left_foot_collision", "right_foot_collision"]
+    assert named == ["batteryholder_collision", "left_foot_collision", "right_foot_collision"]
 
 
-@pytest.mark.parametrize("task", TASKS + NOBATT_TASKS)
+@pytest.mark.parametrize("task", NOBATT_TASKS)
 def test_cfg_invariants(task):
     cfg = load_env_cfg(task)
     assert cfg.sim.mujoco.timestep * cfg.decimation == pytest.approx(gu.STEP_DT)
@@ -107,8 +95,8 @@ def test_cfg_invariants(task):
         assert stages[0] == {"step": 0, "weight": 0.0} and stages[-1]["weight"] == final
     # Shaping sized so one full rise pays SHAPING_TOTAL per potential.
     assert w["upright_progress"] * gu.STEP_DT == pytest.approx(gu.SHAPING_TOTAL)
-    nobatt = "NoBatt" in task
-    home_z, lying_z = (mc.NOBATT_HOME_TRUNK_Z, gu.NOBATT_LYING_Z) if nobatt else (mc.HOME_TRUNK_Z, gu.FACE_UP_Z)
+    nobatt = True
+    home_z, lying_z = mc.NOBATT_HOME_TRUNK_Z, gu.NOBATT_LYING_Z
     assert w["height_progress"] * gu.STEP_DT * (home_z - lying_z) == pytest.approx(gu.SHAPING_TOTAL)
     # Every HOME-derived height is this robot's HOME.
     assert cfg.rewards["height_progress"].params["ceiling"] == home_z
@@ -126,13 +114,10 @@ def test_cfg_invariants(task):
     assert ev["joint_random_spawn_z"][0] >= need["joint_random"]
     assert sz["standing"][0] >= home_z and sz["standing"][1] <= home_z + 0.02
     # Random-joint range: 50 % on the no-battery robot (self-penetration, see the cfg).
-    assert ev["joint_range_frac"] == (gu.NOBATT_JOINT_RANGE_FRAC if nobatt else gu.JOINT_RANGE_FRAC)
-    if nobatt:
-        assert ev["probs"] == gu.NOBATT_START_PROBS
-        assert max(ev["probs"], key=ev["probs"].get) == "face_down"
-        assert ev["probs"]["face_up"] > 0 and ev["probs"]["side"] > 0  # roll-over stays discoverable
-    else:
-        assert ev["probs"] == gu.START_PROBS and sz["standing"][0] == mc.HOME_TRUNK_Z
+    assert ev["joint_range_frac"] == gu.NOBATT_JOINT_RANGE_FRAC
+    assert ev["probs"] == gu.NOBATT_START_PROBS
+    assert max(ev["probs"], key=ev["probs"].get) == "face_down"
+    assert ev["probs"]["face_up"] > 0 and ev["probs"]["side"] > 0  # roll-over stays discoverable
 
 
 def _env(task, n=8, probs=None):
@@ -145,12 +130,12 @@ def _env(task, n=8, probs=None):
     return ManagerBasedRlEnv(cfg, device="cpu")
 
 
-@pytest.mark.parametrize("task", (TASKS[0], TASKS[3], NOBATT_TASKS[3]))
-def test_env_builds_61d_and_steps(task):
+@pytest.mark.parametrize("task", (NOBATT_TASKS[0], NOBATT_TASKS[3]))
+def test_env_builds_51d_and_steps(task):
     env = _env(task)
     try:
         obs, _ = env.reset(seed=0)
-        assert obs["actor"].shape == (8, 61)
+        assert obs["actor"].shape == (8, 51)
         if "NoBatt" in task:  # the HOME the actions offset from and the goal scores against
             robot = env.scene["robot"]
             q0 = mdp._servo_default_joint_pos(env, robot)[0]
@@ -164,7 +149,7 @@ def test_env_builds_61d_and_steps(task):
         env.close()
 
 
-@pytest.mark.parametrize("task", (TASKS[0], NOBATT_TASKS[0], NOBATT_TASKS[3]))
+@pytest.mark.parametrize("task", (NOBATT_TASKS[0], NOBATT_TASKS[3]))
 def test_lying_earns_nothing_standing_earns_the_goal(task):
     """Audit against flops: lying face-down / face-up at HOME joints scores ~0 on
     the goal terms; standing at HOME scores most of them."""
@@ -192,23 +177,23 @@ def test_lying_earns_nothing_standing_earns_the_goal(task):
 
 
 def test_potential_shaping_pays_nothing_for_holding():
-    env = _env(TASKS[0], n=4)
+    env = _env(NOBATT_TASKS[0], n=4)
     try:
         env.reset(seed=1)
         for _ in range(60):
             env.step(torch.zeros(4, 14))
         trunk = env.reward_manager.get_term_cfg("upright_progress").params["asset_cfg"]
         mdp.upright_progress(env, trunk)
-        mdp.height_progress(env, trunk, ceiling=mc.HOME_TRUNK_Z)
+        mdp.height_progress(env, trunk, ceiling=mc.NOBATT_HOME_TRUNK_Z)
         d_up = mdp.upright_progress(env, trunk)
-        d_h = mdp.height_progress(env, trunk, ceiling=mc.HOME_TRUNK_Z)
+        d_h = mdp.height_progress(env, trunk, ceiling=mc.NOBATT_HOME_TRUNK_Z)
         assert d_up.abs().max() < 1e-6 and d_h.abs().max() < 1e-6  # nothing moved between calls
     finally:
         env.close()
 
 
 def test_safety_costs_are_nonnegative_and_effort_sees_saturation():
-    env = _env(TASKS[0], n=4)
+    env = _env(NOBATT_TASKS[0], n=4)
     try:
         env.reset(seed=2)
         for _ in range(30):

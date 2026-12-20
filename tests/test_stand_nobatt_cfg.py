@@ -129,7 +129,7 @@ def test_lightdr_env_builds_and_steps():
     env = ManagerBasedRlEnv(cfg, device="cpu")
     try:
         obs, _ = env.reset(seed=1)
-        assert obs["actor"].shape == (4, 63)
+        assert obs["actor"].shape == (4, 53)
         assert env.action_manager.total_action_dim == 14
         for _ in range(10):
             obs, rew, term, *_ = env.step(torch.zeros(4, 14))

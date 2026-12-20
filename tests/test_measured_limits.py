@@ -68,7 +68,7 @@ def test_skipped_joints_keep_the_cad_sweep():
 def test_home_inside_every_leg_range():
     from mjlab_microduck.robot import microduck_constants as mc
     rng = bm.leg_joint_ranges()
-    for hip in (mc.HOME_HIP_PITCH, mc.NOBATT_HOME_HIP_PITCH):
+    for hip in (mc.NOBATT_HOME_HIP_PITCH,):
         home = {"hip_yaw": 0.0, "hip_roll": 0.0, "hip_pitch": hip, "knee": mc.HOME_KNEE,
                 "ankle": round(mc.HOME_KNEE - hip, 4)}
         for j, v in home.items():

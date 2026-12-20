@@ -1,5 +1,9 @@
 # Bracket design for the ST3215-HS / SCS0009 build
 
+> **HISTORY (marked 2026-12-20).** This file describes earlier builds and plans (battery pack, XL330 servos, old
+> masses, delays and gait periods). Do not take numbers from it: the robot's numbers are in
+> `src/mjlab_microduck/robot/robot_facts_nobatt.json`, the roles and the plan in `AGENTS.md`.
+
 Companion to `docs/servo_retarget.md`, which covers the model side. This one
 answers: **does the new servo fit the existing skeleton, and what has to be
 redrawn?**

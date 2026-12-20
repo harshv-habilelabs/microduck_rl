@@ -1,6 +1,8 @@
 """Microduck velocity (walking) environment.
 
-The main locomotion task: velocity-command tracking + head-pose commands.
+The walking base every task of this repo builds on: velocity-command tracking on
+the one robot (robot/microduck_constants.py). No head or body pose commands: the
+head joints are held at HOME by the head_home reward.
 The reward/regularization recipe is locomotion-focused (lean tracking +
 gait/feet terms, curriculum-ramped action-rate smoothing), with:
 
@@ -10,10 +12,6 @@ gait/feet terms, curriculum-ramped action-rate smoothing), with:
     a widening curriculum that outpaced the robot's capability
   - turn-in-place: 15% of envs get lin=0 + |ang| ∈ [0.4, 1.0] (2026-07 audit:
     independent uniform sampling makes spin-on-the-spot ~2% of data → untrained)
-  - head_pose_tracking as a primary objective, plus an EMA-based head_pose_bias
-    penalty that prices only the escapable DC head droop (see below)
-  - body_pose tracking infra kept intact but DISABLED (weight 0) so the obs
-    slot stays alive for envs that use it
 """
 
 import math
@@ -26,9 +24,6 @@ SWING_TARGET_HEIGHT = 0.02
 
 # Fraction of envs commanded to spin on the spot (lin=0, |ang| ∈ [0.4·max, max]).
 TURN_IN_PLACE_FRACTION = 0.15
-
-# Symmetry
-ENABLE_SYMMETRY = False
 
 # Domain randomization toggles
 ENABLE_COM_RANDOMIZATION = True
@@ -43,25 +38,12 @@ ENABLE_VELOCITY_PUSHES = True  # Velocity-based pushes for robustness training
 ENABLE_IMU_ORIENTATION_RANDOMIZATION = True  # Simulates mounting errors
 ENABLE_ENCODER_BIAS = True  # Per-env joint encoder calibration offset (actor obs sees joint_pos + bias)
 ENABLE_BASE_ORIENTATION_RANDOMIZATION = False  # Randomize initial tilt to force reactive behavior
-# End the episode when the battery touches the ground. The pack hangs 102 mm
-# below the trunk origin (47 mm above the floor at HOME, Dec 9 CAD), so a 47 mm
-# crouch puts it on the floor. Run 1 on this robot (Kaggle, 2026-12-08, 6000 iters) learned
-# exactly that: it sat with 2/3 of its weight on the battery and waved its feet
-# to farm air_time, never walking (it fell in 0.25 s once the battery could not
-# touch). Nothing else ends or penalises the contact: fell_over checks tilt only.
-ENABLE_BATTERY_GROUND_TERMINATION = True
-# Keep sampled (neck_pitch, head_pitch) commands inside the CAD collision-free map
-# (cad/head_pose_map.json), so the policy is never asked for a pose where the head
-# would hit the body.
-ENABLE_HEAD_POSE_MAP = True
-
-# Head/body pose command tracking (replaces the old neck-offset disturbance scheme).
-# Head pose: 4D deltas-from-HOME on neck/head joints; vel env tracks these as a
-# primary objective. Body pose: 6D delta in [x, y, z, roll, pitch, yaw]; vel env
-# samples small ranges + tiny reward weight so input neurons stay alive but
-# tracking isn't the priority (standup env raises the weight).
-HEAD_POSE_CMD_RESAMPLE_S = (2.0, 5.0)
-BODY_POSE_CMD_RESAMPLE_S = (2.0, 5.0)
+# End the episode when the trunk reaches the floor: the lowest trunk part (the empty
+# battery holder's box, TRUNK_FLOOR_GEOM) touches it. fell_over checks tilt only, so
+# without this a robot that sinks or sits with the trunk under 70 deg keeps collecting
+# reward (run 1, 2026-12-08, sat on the floor and waved its feet to farm air_time).
+ENABLE_TRUNK_GROUND_TERMINATION = True
+TRUNK_GROUND_SENSOR = "trunk_ground_contact"
 
 # Observation configuration
 USE_PROJECTED_GRAVITY = True  # If True, use projected gravity instead of raw accelerometer
@@ -138,6 +120,7 @@ from mjlab.managers import (
 from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.rl import (
     RslRlOnPolicyRunnerCfg,
+    RslRlPpoAlgorithmCfg,
     RslRlModelCfg,
 )
 from mjlab.sensor import (
@@ -152,9 +135,12 @@ from mjlab.tasks.velocity.mdp import UniformVelocityCommandCfg
 from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
-from mjlab_microduck.robot.microduck_constants import HOME_TRUNK_Z, MICRODUCK_WALK_ROBOT_CFG
+from mjlab_microduck.robot.microduck_constants import (
+    MICRODUCK_WALK_NOBATT_ROBOT_CFG,
+    NOBATT_HOME_TRUNK_Z,
+    TRUNK_FLOOR_GEOM,
+)
 from mjlab_microduck.tasks import mdp as microduck_mdp
-from mjlab_microduck.tasks.symmetry import PpoWithSymmetryCfg, SYMMETRY_CFG
 
 
 # Microduck-specific rough terrain: much gentler than the default ROUGH_TERRAINS_CFG.
@@ -279,10 +265,10 @@ def make_microduck_velocity_env_cfg(
         num_slots=1,
     )
 
-    # Battery pack (box geom battery_collision on trunk_base) touching the ground.
-    battery_ground_cfg = ContactSensorCfg(
-        name="battery_ground_contact",
-        primary=ContactMatch(mode="geom", pattern=r"^battery_collision$", entity="robot"),
+    # The trunk's lowest part touching the ground.
+    trunk_ground_cfg = ContactSensorCfg(
+        name=TRUNK_GROUND_SENSOR,
+        primary=ContactMatch(mode="geom", pattern=rf"^{TRUNK_FLOOR_GEOM}$", entity="robot"),
         secondary=ContactMatch(mode="body", pattern="terrain"),
         fields=("found",),
         reduce="none",
@@ -312,10 +298,10 @@ def make_microduck_velocity_env_cfg(
     cfg = make_velocity_env_cfg()
 
     # Robot setup
-    cfg.scene.entities = {"robot": MICRODUCK_WALK_ROBOT_CFG}
+    cfg.scene.entities = {"robot": MICRODUCK_WALK_NOBATT_ROBOT_CFG}
     cfg.scene.sensors = (feet_ground_cfg, self_collision_cfg, foot_height_scan_cfg)
-    if ENABLE_BATTERY_GROUND_TERMINATION:
-        cfg.scene.sensors += (battery_ground_cfg,)
+    if ENABLE_TRUNK_GROUND_TERMINATION:
+        cfg.scene.sensors += (trunk_ground_cfg,)
     cfg.viewer.body_name = "trunk_base"
 
     # Action configuration
@@ -328,11 +314,8 @@ def make_microduck_velocity_env_cfg(
     cfg.rewards["pose"].params["std_standing"] = std_standing  # tight when command=0
     cfg.rewards["pose"].params["std_walking"] = std_walking
     cfg.rewards["pose"].params["std_running"] = std_walking
-    # Pose reward operates on LEG joints only. Head/neck are command-driven
-    # (head_pose_tracking) — if they were in this reward too, it would pull
-    # them to HOME while head_pose_tracking pulls them to the command, and the
-    # policy converges to "ignore the command" because pose reward dominates
-    # once head_pose_tracking's gradient dies at large commands.
+    # Pose reward operates on LEG joints only; the 4 neck/head joints are held at
+    # HOME by head_home below.
     cfg.rewards["pose"].params["asset_cfg"] = SceneEntityCfg(
         "robot", joint_names=(r"^(?!passive_|.*neck.*|.*head.*).*",)
     )
@@ -450,7 +433,7 @@ def make_microduck_velocity_env_cfg(
     cfg.rewards["foot_swing_height"].params["target_height"] = SWING_TARGET_HEIGHT
 
     # NOTE: no neck-only action-rate term — the shared action_rate_l2 sums over
-    # ALL action dims (neck included), and head_pose_tracking below gives the
+    # ALL action dims (neck included), and head_home below gives the
     # 4 neck/head DOFs a position objective, so the neck is fully shaped.
 
     # Events
@@ -480,15 +463,15 @@ def make_microduck_velocity_env_cfg(
         params={"sensor_names": (feet_ground_cfg.name,)},
     )
 
-    if ENABLE_BATTERY_GROUND_TERMINATION:
-        cfg.terminations["battery_ground"] = TerminationTermCfg(
+    if ENABLE_TRUNK_GROUND_TERMINATION:
+        cfg.terminations["trunk_ground"] = TerminationTermCfg(
             func=mdp.illegal_contact,
             time_out=False,
-            params={"sensor_name": battery_ground_cfg.name},
+            params={"sensor_name": trunk_ground_cfg.name},
         )
 
     # Absolute trunk height (init_state.pos is 0): spawn 0-5 mm above flat feet.
-    cfg.events["reset_base"].params["pose_range"]["z"] = (HOME_TRUNK_Z, HOME_TRUNK_Z + 0.005)
+    cfg.events["reset_base"].params["pose_range"]["z"] = (NOBATT_HOME_TRUNK_Z, NOBATT_HOME_TRUNK_Z + 0.005)
 
     # Velocity-based pushes for robustness training
     if ENABLE_VELOCITY_PUSHES:
@@ -769,98 +752,12 @@ def make_microduck_velocity_env_cfg(
     # Explicit turn-in-place bucket (see TURN_IN_PLACE_FRACTION above).
     cfg.commands["twist"].rel_turn_in_place_envs = TURN_IN_PLACE_FRACTION
 
-    # Head pose command (4D deltas from HOME, in joint order:
-    #   neck_pitch, head_pitch, head_yaw, head_roll). Tracked as a primary
-    # reward — see "head_pose_tracking" added below. Initial ranges are small
-    # non-zero so input neurons stay alive from step 0; curriculum widens them.
-    # Final caps: neck/head pitch ±1.10 rad, head_yaw ±1.40, head_roll ±0.31.
-    # On the CAD-built robot these boxes include poses where the head hits the
-    # body (and pitch deltas past the joint limits), so with ENABLE_HEAD_POSE_MAP
-    # every (neck_pitch, head_pitch) sample is kept inside the collision-free map
-    # cad/head_pose_map.json (made by cad/head_pose_map.py; worst case over
-    # head_yaw/head_roll, with a clearance margin). The runtime must apply the
-    # same map to user head commands.
-    # Initial ranges are small non-zero so input neurons stay alive from step 0.
-    cfg.commands["head_pose"] = microduck_mdp.UniformPoseCommandCfg(
-        resampling_time_range=HEAD_POSE_CMD_RESAMPLE_S,
-        ranges=(
-            (-0.05, 0.05),    # neck_pitch
-            (-0.05, 0.05),    # head_pitch
-            (-0.07, 0.07),    # head_yaw
-            (-0.015, 0.015),  # head_roll (tighter — much smaller mechanical range)
-        ),
-        pair_map=microduck_mdp.PairMapCfg() if ENABLE_HEAD_POSE_MAP else None,
-    )
-    # Body pose command (6D delta from nominal standing: [x, y, z, roll, pitch, yaw]).
-    # Vel env carries this slot for runtime obs-shape parity; tracked at a tiny
-    # weight to keep the input neurons alive but not steer the policy. The
-    # standup env raises the weight + widens the ranges.
-    cfg.commands["body_pose"] = microduck_mdp.UniformPoseCommandCfg(
-        resampling_time_range=BODY_POSE_CMD_RESAMPLE_S,
-        ranges=(
-            (-0.005, 0.005),  # x (m)
-            (-0.005, 0.005),  # y (m)
-            (-0.005, 0.005),  # z (m)
-            (-0.05, 0.05),    # roll (rad)
-            (-0.05, 0.05),    # pitch (rad)
-            (-0.05, 0.05),    # yaw (rad)
-        ),
-    )
-
-    # Append head + body command obs terms to both policy and critic groups.
-    # Order matters for the runtime obs layout: [twist(3), head_pose(4), body_pose(6)].
-    for group in ("actor", "critic"):
-        cfg.observations[group].terms["head_command"] = ObservationTermCfg(
-            func=mdp.generated_commands,
-            params={"command_name": "head_pose"},
-        )
-        cfg.observations[group].terms["body_command"] = ObservationTermCfg(
-            func=mdp.generated_commands,
-            params={"command_name": "body_pose"},
-        )
-
-    # === Pose tracking rewards ===
-    # head_pose: primary objective in vel env — the whole point of the rewrite.
-    # std=0.5 with per-joint Gaussian (see head_pose_tracking in mdp.py): at the
-    # full ±1.0 rad command, a non-tracking policy still sees per-joint reward
-    # exp(-(1/0.5)²)=exp(-4)≈0.018 — a small but non-zero gradient — so the
-    # curriculum widening doesn't kill the signal. Final reward is the mean
-    # over 4 joints, so partial tracking is partial reward (no all-or-nothing).
-    cfg.rewards["head_pose_tracking"] = RewardTermCfg(
+    # Head: no command. The 4 neck/head joints are held at HOME: mean over the joints
+    # of exp(-(err/0.5)^2), measured on the output side of the backlash.
+    cfg.rewards["head_home"] = RewardTermCfg(
         func=microduck_mdp.head_pose_tracking,
         weight=2.0,
-        params={"command_name": "head_pose", "std": 0.5},
-    )
-    # body_pose: infra kept intact but DISABLED (weight 0) — the obs slot and
-    # command stay alive for envs that raise the weight (standup).
-    cfg.rewards["body_pose_tracking"] = RewardTermCfg(
-        func=microduck_mdp.body_pose_tracking_6d,
-        weight=0.0,
-        params={
-            "command_name": "body_pose",
-            "nominal_height": 0.095,
-            "xy_std": 0.05,
-            "z_std": 0.02,
-            "angle_std": math.radians(15),
-        },
-    )
-
-    # Head droop fix (2026-08-20). The head walks pitched ~15° down (measured:
-    # run ww1g2198 head_pose_tracking 1.544/2.0 → 14.6° mean joint error).
-    # DO NOT fix this by tightening head_pose_tracking's std: run 5yay13u4 tried
-    # fine_std=0.1 and the policy stopped walking entirely by iter 300 (air_time
-    # 1.01 → 0.02, peak foot height 15 mm → 2 mm, entropy collapsed 10.9 → 1.9).
-    # An instantaneous tight tolerance taxes walking 0.77/step — 76% of the whole
-    # air_time reward — and is UNESCAPABLE, since a 280 g head (38% of robot
-    # mass) must oscillate while stepping. Standing still scored higher, so it
-    # stood still.
-    # The DC bias, unlike the oscillation, IS escapable (bias the neck command up
-    # to cancel gravity sag), so price only that: L1 on a 1 s EMA of the error.
-    # At the optimum this costs a walking policy nothing.
-    cfg.rewards["head_pose_bias"] = RewardTermCfg(
-        func=microduck_mdp.head_pose_bias_penalty,
-        weight=0.0,  # ramped by the head_pose_bias_weight curriculum below
-        params={"command_name": "head_pose", "tau_s": 1.0},
+        params={"command_name": None, "std": 0.5},
     )
 
     # Terrain
@@ -930,43 +827,6 @@ def make_microduck_velocity_env_cfg(
     # NOTE: no velocity-command-range curriculum — ranges are fixed (see the
     # command section above).
 
-    # Head pose command range curriculum — per-joint, scaled to each joint's
-    # reachable delta from HOME (with ~10% margin from XML limits). Same 5-stage
-    # shape as before (5% → 15% → 35% → 65% → 100% of each joint's final cap).
-    # neck/head pitch final ±1.10 rad, head_yaw ±1.40, head_roll ±0.31.
-    cfg.curriculum["head_pose_range"] = CurriculumTermCfg(
-        func=microduck_mdp.pose_command_range_curriculum,
-        params={
-            "command_name": "head_pose",
-            "range_stages": [
-                # step,                ranges = ((neck_pitch), (head_pitch), (head_yaw),  (head_roll))
-                {"step": 0,         "ranges": ((-0.05, 0.05),  (-0.05, 0.05),  (-0.07, 0.07),  (-0.015, 0.015))},
-                {"step": 500 * 24,  "ranges": ((-0.17, 0.17),  (-0.17, 0.17),  (-0.21, 0.21),  (-0.047, 0.047))},
-                {"step": 1000 * 24, "ranges": ((-0.39, 0.39),  (-0.39, 0.39),  (-0.49, 0.49),  (-0.11, 0.11))},
-                {"step": 1500 * 24, "ranges": ((-0.72, 0.72),  (-0.72, 0.72),  (-0.91, 0.91),  (-0.20, 0.20))},
-                {"step": 2000 * 24, "ranges": ((-1.10, 1.10),  (-1.10, 1.10),  (-1.40, 1.40),  (-0.31, 0.31))},
-            ],
-        },
-    )
-
-    # Body pose command range curriculum: stay small in vel env. Standup env
-    # overrides this curriculum with wide ranges + heavy reward weight.
-    cfg.curriculum["body_pose_range"] = CurriculumTermCfg(
-        func=microduck_mdp.pose_command_range_curriculum,
-        params={
-            "command_name": "body_pose",
-            "range_stages": [
-                {"step": 0, "ranges": (
-                    (-0.005, 0.005),  # x (m)
-                    (-0.005, 0.005),  # y (m)
-                    (-0.005, 0.005),  # z (m)
-                    (-0.05, 0.05),    # roll
-                    (-0.05, 0.05),    # pitch
-                    (-0.05, 0.05),    # yaw
-                )},
-            ],
-        },
-    )
 
     # CoM randomization range curriculum - start small, ramp up
     if ENABLE_COM_RANDOMIZATION:
@@ -1010,23 +870,6 @@ def make_microduck_velocity_env_cfg(
         del cfg.curriculum["terrain_levels"]
     del cfg.curriculum["command_vel"]
 
-    # head_pose_bias ramp: OFF until iter 600, then 1.0 → 3.0 by iter 1500.
-    # Held at 0 early because a posture-precision term is a distraction before
-    # a gait exists. At weight 3.0 a 15° residual bias costs 0.79/step and a
-    # 2° bias costs 0.10/step.
-    cfg.curriculum["head_pose_bias_weight"] = CurriculumTermCfg(
-        func=microduck_mdp.reward_weight,
-        params={
-            "reward_name": "head_pose_bias",
-            "weight_stages": [
-                {"step": 0, "weight": 0.0},
-                {"step": 600 * NUM_STEPS_PER_ENV, "weight": 1.0},
-                {"step": 1000 * NUM_STEPS_PER_ENV, "weight": 2.0},
-                {"step": 1500 * NUM_STEPS_PER_ENV, "weight": 3.0},
-            ],
-        },
-    )
-
     return cfg
 
 
@@ -1053,7 +896,7 @@ MicroduckRlCfg = RslRlOnPolicyRunnerCfg(
         activation="elu",
         obs_normalization=True,
     ),
-    algorithm=PpoWithSymmetryCfg(
+    algorithm=RslRlPpoAlgorithmCfg(
         value_loss_coef=1.0,
         use_clipped_value_loss=True,
         clip_param=0.2,
@@ -1066,7 +909,6 @@ MicroduckRlCfg = RslRlOnPolicyRunnerCfg(
         lam=0.95,
         desired_kl=0.01,
         max_grad_norm=1.0,
-        symmetry_cfg=SYMMETRY_CFG if ENABLE_SYMMETRY else None,
     ),
     wandb_project="mjlab_microduck",
     experiment_name="velocity",  # Directory name

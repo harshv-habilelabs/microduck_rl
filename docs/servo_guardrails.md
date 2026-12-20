@@ -1,5 +1,9 @@
 # Guardrails for the Waveshare/Feetech retarget
 
+> **HISTORY (marked 2026-12-20).** This file describes earlier builds and plans (battery pack, XL330 servos, old
+> masses, delays and gait periods). Do not take numbers from it: the robot's numbers are in
+> `src/mjlab_microduck/robot/robot_facts_nobatt.json`, the roles and the plan in `AGENTS.md`.
+
 What has to be true for this design to survive contact with a real robot, and
 which of those things are machine-checked.
 

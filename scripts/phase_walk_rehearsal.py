@@ -3,7 +3,7 @@
 Same sim as `scripts/infer_policy.py` (Feetech BAM servo model + 20-50 ms command
 delay, 200 Hz physics, 50 Hz control), without a viewer. Drives either
 
-  - a phase-walk ONNX (63 inputs; the two phase inputs are appended by
+  - a phase-walk ONNX (53 inputs; the two phase inputs are appended by
     infer_policy's `phase_obs=True`, i.e. the `--phase-obs` rule), or
   - the baked reference table replayed open-loop (`--reference`),
 
@@ -11,7 +11,7 @@ and prints speed, falls, per-foot lift, swing time and step rate.
 
     uv run scripts/phase_walk_rehearsal.py --onnx policy.onnx --video sim_videos/policy.mp4
     uv run scripts/phase_walk_rehearsal.py --reference --video sim_videos/reference_gait.mp4
-    uv run scripts/phase_walk_rehearsal.py --onnx old61.onnx --no-phase-obs      # a 61-input policy
+    uv run scripts/phase_walk_rehearsal.py --onnx walk51.onnx --no-phase-obs     # a 51-input policy
     uv run scripts/phase_walk_rehearsal.py --robot nobatt --reference             # the no-battery robot
 
 HOME (and the trunk height at HOME) is the robot cfg's (microduck_constants HOME_FRAME /
@@ -40,7 +40,6 @@ from mjlab_microduck.phase_walk import reference as ref  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCENES = {
-    "battery": os.path.join(ROOT, "src/mjlab_microduck/robot/microduck/scene_walk.xml"),
     "nobatt": os.path.join(ROOT, "src/mjlab_microduck/robot/microduck/scene_walk_nobatt.xml"),
 }
 FALL_COS = float(np.cos(np.radians(60)))
@@ -53,7 +52,7 @@ def robot_home(robot: str, names) -> tuple[np.ndarray, float]:
     import mjlab_microduck.tasks  # noqa: F401  (import order: constants <-> task registry)
     from mjlab_microduck.robot import microduck_constants as mc
 
-    frame, z = {"battery": (mc.HOME_FRAME, mc.HOME_TRUNK_Z), "nobatt": (mc.NOBATT_HOME_FRAME, mc.NOBATT_HOME_TRUNK_Z)}[robot]
+    frame, z = {"nobatt": (mc.NOBATT_HOME_FRAME, mc.NOBATT_HOME_TRUNK_Z)}[robot]
     home = []
     for n in names:
         hits = [v for k, v in frame.joint_pos.items() if re.fullmatch(k, n)]
@@ -68,7 +67,7 @@ class Rehearsal:
     controller(k, sim) -> 14 absolute joint targets for control tick k.
     """
 
-    def __init__(self, onnx: str | None = None, phase_obs: bool = True, robot: str = "battery"):
+    def __init__(self, onnx: str | None = None, phase_obs: bool = True, robot: str = "nobatt"):
         self.robot = robot
         with contextlib.redirect_stdout(io.StringIO()):
             self.model, self.data, self.bam, self.names = ip.load_mujoco_with_feetech(SCENES[robot], 0.005)
@@ -77,7 +76,7 @@ class Rehearsal:
             if onnx:
                 self.policy = ip.PolicyInference(
                     self.model, self.data, bam_ctrl=self.bam, walking_onnx_path=onnx,
-                    use_projected_gravity=True, new_cmd_obs=True, phase_obs=phase_obs,
+                    use_projected_gravity=True, new_cmd_obs=False, phase_obs=phase_obs,
                 )
                 self.policy.default_pose = self.home.astype(np.float32)  # training HOME, see module doc
         m = self.model
@@ -249,12 +248,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--onnx", help="policy to rehearse")
     ap.add_argument("--reference", action="store_true", help="replay the baked reference table open-loop instead")
-    ap.add_argument("--no-phase-obs", action="store_true", help="the ONNX takes the plain 61-D obs")
+    ap.add_argument("--no-phase-obs", action="store_true", help="the ONNX takes the plain 51-D obs")
     ap.add_argument("--commands", default="0,0.1,0.2,0.25", help="forward speeds to test (m/s)")
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--seconds", type=float, default=10.0)
     ap.add_argument("--video", help="write an mp4 here (one 5 s clip per command)")
-    ap.add_argument("--robot", choices=sorted(SCENES), default="battery", help="robot (and its reference table)")
+    ap.add_argument("--robot", choices=sorted(SCENES), default="nobatt", help="robot (and its reference table)")
     args = ap.parse_args()
     assert bool(args.onnx) != bool(args.reference), "give --onnx PATH or --reference"
 

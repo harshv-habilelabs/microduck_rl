@@ -94,7 +94,7 @@ def test_command_delay_covers_the_measured_latency():
     """20-50 ms: servo dead time 17-25 ms + 11-20 ms (worst 29) of harness work per tick (2026-12-19); robot ~30-45 ms."""
     assert (motors.DELAY_MIN_LAG, motors.DELAY_MAX_LAG) == (4, 10)
     from mjlab_microduck.robot import microduck_constants as c
-    for cfg in c.actuator_groups + c.backlash_actuator_groups:
+    for cfg in c.nobatt_actuator_groups + c.nobatt_backlash_actuator_groups:
         assert (cfg.delay_min_lag, cfg.delay_max_lag) == (4, 10)
 
 
@@ -108,7 +108,7 @@ def test_every_joint_has_exactly_one_motor():
 
 def test_training_uses_feetech_by_default():
     from mjlab_microduck.robot import microduck_constants as c
-    for cfg in (c.MICRODUCK_WALK_ROBOT_CFG, c.MICRODUCK_WALK_BACKLASH_ROBOT_CFG):
+    for cfg in (c.MICRODUCK_WALK_NOBATT_ROBOT_CFG, c.MICRODUCK_WALK_BACKLASH_NOBATT_ROBOT_CFG):
         assert [a.json_path for a in cfg.articulation.actuators] == [
             motors.ST3215HS_JSON, motors.SCS0009_JSON]
 

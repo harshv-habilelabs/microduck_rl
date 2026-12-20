@@ -1,17 +1,32 @@
-# Robot-side settings: what the real robot must match
+# Robot settings: what the sim and the robot must agree on
 
-The sim is built from the CAD (`cad/build_mjcf.py`). A policy trained on it
-only walks if the robot's code and servos use the **same conventions as the
-sim**. This is the list. Each item says where its value lives in this repo, so
-a change there must be copied to the robot.
+## Read this first: who owns which number
 
-Status (2026-12-09, Dec 9 CAD + estimated electronics): the sim side is set; nothing below is measured on the
-robot yet. Items marked **MEASURE** are assumptions the sim randomises around.
+There is one robot: 11 ST3215-HS (legs + neck_pitch), 3 SCS0009 in the head (+ jaw),
+no battery (12 V tether), backward (bird-style) knees, 1120 g.
 
-## 1. Joint order and zero
+| Source | What it gives | What it never gives |
+|---|---|---|
+| **CAD** (`cad/build_mjcf.py`) | geometry only: link shapes, joint axes, where things sit | masses, limits, servo behaviour |
+| **The robot** | every other number: joint zeros, joint limits, servo behaviour, delay, supply, IMU mount, mass | - |
+| **The sim** | nothing. It is a copy that must reproduce the robot | a number the robot disagrees with |
+| **The original Microduck** | the training recipe (and, later, reference motions re-solved on our model) | numbers |
 
-14 policy-driven servos, in this order (policy action/observation index = this
-index). The 15th, the jaw SCS0009, is driven by the runtime directly, not the policy:
+Every physical number the code uses is listed in **one file**,
+`src/mjlab_microduck/robot/robot_facts_nobatt.json`, with its status
+(`MEASURED`, `UNMEASURED` + the placeholder in use, `CAD`, `SETTING`), source and
+date. `tests/test_facts_sources.py` fails when a constant in
+`robot/microduck_constants.py`, `robot/servo_specs.py` or `motors/` is not listed
+there with the same value. To change a number: measure it on the robot, change the
+facts file and the code together.
+
+A training run does not wait for a measurement. A **deployment** does: an
+`UNMEASURED` number that matters for the task is measured first.
+
+## 1. Joint order and direction
+
+14 policy-driven servos, in this order (policy action / observation index). The
+jaw SCS0009 is driven by the runtime, not the policy.
 
 | # | Joint | Servo | # | Joint | Servo |
 |---|---|---|---|---|---|
@@ -23,162 +38,105 @@ index). The 15th, the jaw SCS0009, is driven by the runtime directly, not the po
 | 5 | neck_pitch | ST3215-HS | 12 | right_knee | ST3215-HS |
 | 6 | head_pitch | SCS0009 | 13 | right_ankle | ST3215-HS |
 
-- **Joint zero = the CAD assembly pose.** With every servo at its zero, the
-  robot must look exactly like the CAD assembly (legs as drawn: knee bent
-  31.4 deg, shank vertical, foot flat). Calibrate each servo's centre/offset
-  with the robot held in that pose. A few degrees of error here shift every
-  joint of every pose the policy commands.
-- **Direction:** positive angle must turn the same way as in the sim. Check
-  each joint once: command +0.2 rad on one joint in sim
-  (`scripts/infer_policy.py`) and on the robot, and compare. Left and right
-  legs are mirrored: every right-leg joint has the opposite sign of its left twin
-  for the same mirrored motion.
+Left and right legs are mirrored: a right-leg joint has the opposite sign of its
+left twin for the mirrored motion.
 
-## 2. Standing pose (HOME)
+**Joint zero** in the sim is the CAD assembly pose (knee bent 31 deg forward
+there). The robot's zeros are **UNMEASURED** (`joint_zeros` in the facts file): the
+2026-12-19 hand-held pose left the left knee 15 deg off, and hip pitch has no stop
+to check against. Calibration on the robot is the next step of the plan.
 
-The policy's actions are **offsets from HOME**: target = HOME + action
-(action scale 1.0, no clipping beyond the joint limits). Observed joint
-positions are also given to the policy **relative to HOME**.
+## 2. What the policy sees and sends
 
-| Joint | HOME (rad) |
-|---|---|
-| left_hip_pitch / right_hip_pitch | +0.3467 / -0.3467 |
-| left_ankle / right_ankle | -0.3467 / +0.3467 |
-| knees, hip yaw, hip roll, head_yaw, head_roll | 0 |
-| neck_pitch, head_pitch | +0.3491 |
+Actions are offsets from HOME: target = HOME + action (scale 1.0). Observed joint
+positions are relative to HOME. No action filter between policy and servos.
 
-**OPEN (park for the runtime harness):** on the robot, every servo reads zero
-(+-0.5 deg) when it "stands straight". In the sim, zero is the CAD assembly
-pose (knee bent 31.4 deg) and HOME is *not* all-zero: hip_pitch and ankle are
-19.9 deg off zero, neck_pitch and head_pitch 20.0 deg. Two things to settle
-before the first deploy: (a) is the robot's all-zero pose the CAD assembly
-pose (knees bent 31.4 deg, shank vertical)? If not, the difference is a fixed
-per-joint offset the harness must add. (b) The harness must use HOME above as
-the default pose (`DEFAULT_Q`), not zero: commanding zero puts the robot in
-the CAD pose, 20 deg away from where the policy expects to start.
+**Observation layout (2026-12-20; every policy is retrained on it):**
 
-Lives in `robot/microduck_constants.py` (`HOME_HIP_PITCH`, `HOME_FRAME`),
-copied in `scripts/infer_policy.py` and the scene keyframes. The trunk stands
-at 0.1489 m in this pose (Dec 9 CAD).
-
-## 3. Joint limits
-
-From the CAD collision sweep (`cad/joint_limits_sweep.json`), 3 deg short of
-first contact, the same on both legs. Set them as servo angle limits too, so a
-bad command cannot drive parts into each other.
-
-| Joint (left; right = mirrored) | Range (deg) |
-|---|---|
-| hip_yaw | -24.5 to +29.0 |
-| hip_roll | -20.5 to +23.0 |
-| hip_pitch | -130.1 to +169.9 (150 deg cap from HOME; the leg clears the body) |
-| knee | -108.5 to +89.0 |
-| ankle | -63.4 to +61.1 |
-
-| neck_pitch | -138.0 to +56.5 |
-| head_pitch | -55.0 to +76.5 |
-| head_yaw | -145 to +145 (free; SCS0009 travel) |
-| head_roll | -20.5 to +20.5 |
-
-Dec 9 CAD, swept 2026-12-09 with the corrected depth measure (ROADMAP 3h).
-
-Neck and head: same sweep over the head design (`cad/head_limits_sweep.json`),
-each joint from HOME with the others at HOME; yaw and roll made symmetric.
-
-## 4. Servo settings
-
-| Setting | ST3215-HS (legs, neck_pitch) | SCS0009 (head) | Source |
-|---|---|---|---|
-| Position P gain | **32** (factory default; 16 until 2026-12-19) | **15** | `motors/__init__.py` `ST3215_KP_FW`, `SCS0009_KP_FW` |
-| D and I gains | D 32, I 0 (as on the robot, 2026-12-19) | 0 | the fitted model absorbs the D term in its viscous friction (D is the same at P16 and P32) |
-| Current limit (reg 28) | **230** (~1.5 A of 2.4 A stall) | n/a | `motors.ST3215_CURRENT_LIMIT_A` |
-| Acceleration limit | **0** (no ramp) | n/a | a ramp would add lag the sim does not have |
-| Goal speed / acc sent with each move | ST: speed 3000, acc 0 | speed 0 (no cap) | the drivers' demo defaults (ST 800/30, SCS 600) are far slower than the sim and would cap the policy |
-| Supply | 3S pack, 9.9-12.6 V | 6 V regulator | `ST3215_VIN_RANGE`, `SCS0009_VIN_RANGE` |
-
-**Goal speed by stage.** The speed register counts steps/s (4096 per turn):
-7200 is the ST3215-HS's full no-load speed (106 rpm, ~11 rad/s); 3000 is
-~4.6 rad/s, already a cap. The sim trains with no cap, and a capped servo lags
-like extra command delay the policy never saw, so caps are for bring-up only:
-
-| Stage | ST3215 speed / acc | SCS0009 speed | Why |
-|---|---|---|---|
-| 1. Power-up, move to HOME, direction and offset checks | 800-1000 / 30 | 600 | a wrong sign or offset moves slowly enough to catch |
-| 2. First policy runs, robot hanging in a harness | 3000 / 0 | 0 | watch whether the legs keep up; walking may peak at 4-6 rad/s, so this can clip |
-| 3. On the floor | **0 (no cap) / 0** | 0 | matches the sim |
-
-From stage 2 on, safety comes from things that do not change the motion: the
-servo angle limits (section 3), the servos' overload protection and a kill
-switch that disables torque on every servo. TODO: log peak joint speeds of a
-trained walk in the sim to set the stage-2 cap just above what the policy needs.
-
-Look up the register address of each setting in the servo's memory table, and
-write P gain and acceleration **at every power-up**: some values revert.
-Read them back once to confirm.
-
-**Evidence from a servo run (2026-12-08, `demo_combined.py`, 10 ST3215 on one
-bus at 1 Mbaud, unloaded, 12.1-12.3 V, 23-29 C).** Not a bench test, but it
-pins two numbers of the leg motor model:
-
-- *P loop gain.* The load register (PWM, 0.1 % units) read exactly
-  8 x position error (counts) in all 60 readings, i.e. PWM = err x P/4 with
-  P = 32. So those servos ran at the **factory P = 32**, not the 16 the sim
-  uses: set 16 on the robot (or tell the sim). The sim's error gain gives
-  0.875 % per count at P = 32, 9 % above the firmware's 0.8 %.
-- *Unloaded static friction.* Each move stopped 1-6 counts short of the
-  target (mean 3.0 counts, 0.27 deg), always on the side it came from, at
-  1.6-4.8 % PWM: the motor's breakaway friction. The sim's ST3215-HS model
-  predicts 3.7 counts at P = 32. At P = 16 expect about twice that
-  (~7 counts, 0.6 deg) standing still unloaded.
-- *Not in the log:* timing (command delay), speed and torque under load,
-  and the SCS0009s. Only IDs 1-10 answered; the robot has 11 ST3215.
-
-## 5. Timing
-
-- Policy at **50 Hz** (sim: 5 ms physics step, 4 steps per policy step).
-- Command delay from the policy's observation to the servo acting: the sim trains with
-  **20-50 ms**, randomised (`motors.DELAY_MIN_LAG/MAX_LAG`). Measured 2026-12-19:
-  the servo's PWM reacts 17-25 ms after a target is written (median 20 ms), and the
-  harness spends 11-20 ms per tick between reading the joints/IMU and writing the
-  targets. **Keep the harness tick under ~20 ms of work**: more latency makes P32
-  oscillate (`scripts/servo_stand_osc_check.py`). On Linux, set the USB-serial adapter's latency timer to **1 ms**
-  (the 16 ms default alone uses most of this budget). Use 1 Mbaud and one
-  sync-write for all leg targets.
-- No action filtering (no low-pass, no smoothing) between policy and servos.
-
-## 6. IMU
-
-- **Position:** on the CAD's "IMU Holder" (Dec 9 export), a board-sized
-  18.0 x 25.5 mm plate screwed onto the tops of the two trunk hip-yaw servos,
-  centreline, behind the neck servo. The board lies flat on the plate's top face
-  (trunk z 35.2 mm), held by its four corner screws. Sim IMU site: trunk frame
-  (-4.3, -0.2, +37.25) mm = plate centre, + 1.6 mm GY-521 PCB, + 0.45 mm to the
-  middle of the MPU-6050 (QFN 0.9 mm). **MEASURE:** where the chip sits on your
-  GY-521 (the sim assumes the board's centre) and tell the sim if it is off by
-  more than a few mm. Model: `imu_site` in `cad/build_mjcf.py`.
-- **Orientation:** board flat, chip x forward, y left, z up (the plate is square
-  to the trunk). The chip's axes on the board are the runtime's to map onto
-  these. If the real mount is tilted, tell the sim (it trains for small random
-  misalignment, not a fixed offset).
-- **What the policy reads:** angular velocity (rad/s, body frame) and the
-  gravity direction in the body frame (unit vector, about (0, 0, -1) standing
-  upright). The robot must compute gravity from the accelerometer + gyro.
-- **Filter:** trust the gyro; give the accelerometer a small weight, and
-  ignore it when total acceleration is far from 1 g (impacts, and the IMU is
-  51 mm above the robot's centre of mass, so trunk rocking adds acceleration).
-  The sim currently gives the policy a perfect gravity vector, so filter error
-  on the robot is a sim-to-real gap: keep it small.
-- **Ranges (MPU-6050/6500 family):** gyro +-500 deg/s (GYRO_CONFIG 0x08),
-  accelerometer +-4 g (ACCEL_CONFIG 0x08). A 25 cm robot falling turns at
-  3.5-5.5 rad/s (200-315 deg/s), which +-250 deg/s would clip.
-
-## 7. Still to measure (the sim randomises around these)
-
-| What | Sim assumption | Why it matters |
+| Slice | Term | Size |
 |---|---|---|
-| Motor behaviour | ST3215-HS fitted on the robot 2026-12-19 (`motors/st3215hs.json`, docs/servo_retarget.md); SCS0009 estimated | the largest sim-to-real gap; `docs/bam_bench.md` |
-| Robot weight | 1.497 kg (Dec 9 body CAD + Dec 16 designer head CAD + estimated electronics, `BODY_ELEC`/`LUMP_G` in cad/build_mjcf.py; the two servo bus boards are now in the head); trunk mass x0.95-1.35 | balance and torque |
-| Command delay | 20-50 ms, robot ~30-45 ms (servo 17-25 ms + harness tick 11-20 ms, measured 2026-12-19) | timing of every step |
-| Gear backlash | +-1 deg (`-Backlash-` tasks) | foot placement |
-| Sole material | friction 0.4-1.3 | slipping |
-| Head | designer CAD (Dec 16, cad/designer_head.py), 200 g above head_pitch, electronics masses estimated; x0.8-1.3 | balance; head_pitch servo load (worst-case gravity moment 10.1 g.m vs 4.9 budget) |
+| 0-2 | base angular velocity, body frame, rad/s | 3 |
+| 3-5 | gravity direction, body frame, unit vector | 3 |
+| 6-19 | joint position minus HOME, joint order above | 14 |
+| 20-33 | joint velocity | 14 |
+| 34-47 | previous action | 14 |
+| 48-50 | velocity command (vx, vy, yaw rate) | 3 |
+| 51-52 | gait phase (sin, cos); (0, 0) at zero command | 2, phase-walk and stand tasks only |
+
+Velocity walk and get-up: 51 inputs. Phase walk and stand: 53. There are no head /
+body pose command inputs any more (they were always fed zeros); the head holds HOME.
+
+## 3. Standing pose (HOME)
+
+| Joint | HOME, rad (deg) | Status |
+|---|---|---|
+| left / right hip_pitch | +0.7658 / -0.7658 (43.9) | CAD: solved on the model, CoM over the feet; rests on the UNMEASURED mass split |
+| left / right knee | +1.0716 / -1.0716 (61.4) | CAD: 30 deg backward bend |
+| left / right ankle | +0.3058 / -0.3058 (17.5) | knee - hip_pitch: feet flat |
+| hip yaw, hip roll, head_yaw, head_roll | 0 | |
+| neck_pitch, head_pitch | +0.3491 (20.0) | UNMEASURED: the original's head pose |
+
+Trunk origin 0.1469 m above the soles. Lives in `robot/microduck_constants.py`
+(`NOBATT_HOME_FRAME`).
+
+## 4. Joint limits
+
+The model's ranges (deg, left leg; right = mirrored):
+
+| Joint | Model range | Where it comes from |
+|---|---|---|
+| hip_yaw | -42.6 to +18.8 | 2026-12-20 hand readings minus 2 deg. **UNMEASURED**: readings not symmetric and not confirmed; re-measure powered (friend's powered stops) |
+| hip_roll | -17.2 to +20.9 | MEASURED 2026-12-20 (motors off, by hand), minus 2 deg |
+| hip_pitch | -130.1 to +169.9 | CAD sweep. No stop within reach on the robot |
+| knee | -62.7 to +138.7 | right knee MEASURED 2026-12-20, mirrored to the left (left knee zero unconfirmed) |
+| ankle | -62.1 to +55.2 | MEASURED 2026-12-20, minus 2 deg |
+| neck_pitch / head_pitch / head_yaw / head_roll | -128 to +62 / -61 to +95.5 / +-145 / +-29.5 | CAD sweep of the designer head; not measured |
+
+Raw readings: `cad/joint_limits_measured.json`; the ones we trust are copied into
+the facts file (`joint_limits_deg`), the rest are `null` there.
+
+## 5. Servo settings
+
+| Setting | ST3215-HS (legs, neck_pitch) | SCS0009 (head) |
+|---|---|---|
+| Position P gain | **32** (SETTING; factory value; the sim trains at 32, the harness wrote 16 on 2026-12-19) | 15 (UNMEASURED) |
+| D and I gains | D 32, I 0 | 0 |
+| Current limit (reg 28) | 230 (~1.5 A), MEASURED | n/a |
+| Acceleration limit | 0 (no ramp) | n/a |
+| Goal speed on the floor | 0 (no cap) | 0 |
+| Supply | 12 V tether. **UNMEASURED** under load; sim uses 11.4-12.6 V | 6 V regulator, UNMEASURED |
+
+Write P gain at every power-up and read it back. For bring-up use a slow goal
+speed (800-1000) so a wrong sign or offset moves slowly; a cap during policy runs
+is lag the policy never saw.
+
+The ST3215-HS model (`motors/st3215hs.json`) was fitted on this robot on
+2026-12-19 from 8 deg in-air moves and small squats at P16 and P32. Not covered:
+currents near the limit, walking loads, the neck servo. The SCS0009 model is
+datasheet numbers.
+
+## 6. Timing
+
+- Policy at 50 Hz (5 ms physics step, 4 per policy step).
+- Command delay, observation to servo acting: the sim randomises **20-50 ms**
+  (`motors.DELAY_MIN_LAG/MAX_LAG`). MEASURED 2026-12-19: servo dead time 17-25 ms
+  plus 11-20 ms of harness work per tick; 46 ms logged in the air. Keep the harness
+  tick short; do not tune anything to rely on a long delay.
+- USB-serial latency timer 1 ms, 1 Mbaud, one sync-write for all leg targets.
+
+## 7. IMU
+
+- Sim IMU site: on the CAD's IMU holder, trunk frame (-4.3, -0.2, +37.25) mm (CAD).
+- The chip's axes and level trim on the robot are the robot's to measure. The
+  trim taken on 2026-12-19 (5.9 deg pitch, 7.0 deg roll) was taken while the robot
+  stood on uncalibrated zeros: **UNMEASURED** until redone after calibration.
+- The policy reads angular velocity (rad/s, body frame) and the gravity direction
+  (unit vector, about (0, 0, -1) upright).
+- Gyro +-500 deg/s, accelerometer +-4 g.
+
+## 8. Not measured yet
+
+The full list is the `UNMEASURED` entries of the facts file. The ones that decide
+whether a walk transfers: joint zeros, hip-yaw limits, supply voltage under load,
+backlash (model: 2 deg play per leg joint), joint friction under load, sole
+friction, the mass split and head mass (237 g guessed), neck / head HOME.

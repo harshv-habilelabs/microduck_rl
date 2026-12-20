@@ -1,5 +1,9 @@
 # Servo retarget: XL330 -> Waveshare ST3215-HS + Feetech SCS0009
 
+> **HISTORY (marked 2026-12-20).** This file describes earlier builds and plans (battery pack, XL330 servos, old
+> masses, delays and gait periods). Do not take numbers from it: the robot's numbers are in
+> `src/mjlab_microduck/robot/robot_facts_nobatt.json`, the roles and the plan in `AGENTS.md`.
+
 > **Motor models (2026-12-08).** Training and the viewer now simulate ST3215-HS
 > and SCS0009 by default, built from published data and datasheets, not from a
 > bench fit of these parts. Sources and scaling: `src/mjlab_microduck/motors/__init__.py`.

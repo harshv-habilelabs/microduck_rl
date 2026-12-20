@@ -1,15 +1,10 @@
 """Microduck get-up: from lying (face-down, face-up, on a side) to the phase-walk HOME stance.
 
-Task ids: Mjlab-GetUp-Flat-MicroDuck (+ -Backlash- twin) and -LightDR variants of
-both (physical randomization halved exactly as in phase-walk's LightDR).
-Experiment name `getup`. Write-up: docs/getup.md.
-
-NO-BATTERY twins (the robot runs tethered): Mjlab-GetUp-Flat[-Backlash]-MicroDuck-NoBatt
-[-LightDR], experiments getup_nobatt / getup_nobatt_lightdr, `nobatt=True` below. Same
-task; swapped: the robot (no-battery all-collisions model, NOBATT HOME), everything
-derived from HOME (goal height, height_progress ceiling and scale, standing spawn),
-the measured spawn bands and lying height, and a face-down-first start mix.
-HOME joint targets need no swap: every term reads the robot's default_joint_pos.
+Task ids: Mjlab-GetUp-Flat[-Backlash]-MicroDuck-NoBatt[-LightDR] (LightDR: physical
+randomization halved exactly as in phase-walk's LightDR). Experiments getup_nobatt /
+getup_nobatt_lightdr. Write-up: docs/getup.md. Robot: the all-collisions model with
+GETUP_COLLISION at HOME; everything derived from HOME (goal height, height_progress
+ceiling and scale, standing spawn) and the measured spawn bands are below.
 
 ONE policy for every start (user decision 2026-12-16). In sim a sit-up from the
 back is impossible (trunk + head + hips 1027 g against 480 g of legs), so a
@@ -26,12 +21,12 @@ HOME_TRUNK_Z, every servo at HOME), held still: the runtime hands over to the
 walking policy once the robot has been upright and still for ~0.5 s.
 
 Built on make_microduck_velocity_env_cfg (like phase-walk), so servos, BAM
-voltage / delay model, randomization, observation noise and delays and the 61-D
+voltage / delay model, randomization, observation noise and delays and the 51-D
 actor observation are the velocity task's. Differences:
   - robot: the all-collisions model with GETUP_COLLISION (every hull collides,
     with friction; robot/microduck_constants.py)
   - spawns: mdp.getup_reset_state (START_PROBS below); per-env non-foot friction
-  - terminations: time-out and NaN only (no tilt, no battery-on-floor)
+  - terminations: time-out and NaN only (no tilt, no trunk-on-floor)
   - rewards: the set below; commands: tiny (the slots stay alive, nothing
     tracks them)
 
@@ -58,9 +53,7 @@ from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.sensor import ContactMatch, ContactSensorCfg
 
 from mjlab_microduck.robot.microduck_constants import (
-    HOME_TRUNK_Z,
     MICRODUCK_GETUP_NOBATT_ROBOT_CFG,
-    MICRODUCK_GETUP_ROBOT_CFG,
     NOBATT_HOME_TRUNK_Z,
     NON_FOOT_FRICTION,
     SERVO_GEOM_SUFFIX,
@@ -70,6 +63,7 @@ from mjlab_microduck.tasks.microduck_phase_walk_env_cfg import apply_light_dr
 from mjlab_microduck.tasks.microduck_velocity_env_cfg import (
     HEAD_BODY_NAMES,
     NUM_STEPS_PER_ENV,
+    TRUNK_GROUND_SENSOR,
     MicroduckRlCfg,
     make_microduck_velocity_env_cfg,
 )
@@ -78,32 +72,16 @@ EPISODE_LENGTH_S = 12.0  # the slow scripted get-ups stood at 12 s (face-down) /
 STEP_DT = 0.02  # 4 x 5 ms physics steps (velocity template); test-locked
 
 # --------------------------------------------------------------------------- #
-# Starts. Probabilities are normalised. Side starts settle onto the back in
-# sim, so they are face-up starts in practice. `standing` keeps the hold in the
-# data. Spawn z bands (trunk origin above the floor) are MEASURED on this model
-# (2026-12-16, docs/getup.md "Spawn heights"): the lowest z with no colliding
-# hull under the floor, HOME joints: face-down 0.074, face-up 0.117, side 0.086,
-# standing HOME_TRUNK_Z (0.1467 with the backward-knee HOME and the flat sole, 2026-12-20; lying
-# bands re-checked then: unchanged within 0.5 mm); random joints (HOME +- 0.6 x half-range), any lying start:
-# up to 0.141. Bands start a few mm above, so the drop is short.
+# Starts. Probabilities are normalised. `standing` keeps the hold in the data.
+# Spawn bands and the start mix: the MEASURED block below.
 # --------------------------------------------------------------------------- #
-START_PROBS = {"face_down": 0.35, "face_up": 0.30, "side": 0.15, "random": 0.05, "standing": 0.15}
-SPAWN_Z = {
-    "face_down": (0.082, 0.092),
-    "face_up": (0.125, 0.135),
-    "side": (0.095, 0.105),
-    "random": (0.200, 0.220),
-    "standing": (HOME_TRUNK_Z, HOME_TRUNK_Z + 0.003),
-}
 TILT_NOISE_DEG = 15.0            # lying starts: +-15 deg about body x and y
 FACE_UP_ROLL_MAX_DEG = 60.0      # face-up starts rolled up to 60 deg toward a side
 JOINT_RANDOM_PROB = 0.5          # share of lying starts with random servo joints
-JOINT_RANGE_FRAC = 0.6           # ... uniform over the central 60 % of each range
-JOINT_RANDOM_SPAWN_Z = (0.148, 0.158)  # their spawn band (measured max need 0.141)
 HOME_JOINT_NOISE = 0.05          # rad, the other starts
 
 # --------------------------------------------------------------------------- #
-# NO-BATTERY robot (tethered). Spawn needs MEASURED 2026-12-18 on
+# Spawn needs MEASURED 2026-12-18 on
 # robot_allcollisions{,_backlash}_nobatt.xml with GETUP_COLLISION, sampled exactly
 # as getup_reset_state does (4000 samples per kind, worst case of plain/backlash):
 #   HOME joints, no tilt:            face-down 0.076, face-up 0.062, side 0.086
@@ -131,7 +109,7 @@ NOBATT_SPAWN_Z = {
     "standing": (NOBATT_HOME_TRUNK_Z + 0.012, NOBATT_HOME_TRUNK_Z + 0.015),
 }
 NOBATT_JOINT_RANDOM_SPAWN_Z = (0.214, 0.224)
-# Random-joint starts: central 50 % of each range (battery task: 60 %). At 60 % the
+# Random-joint starts: central 50 % of each range. At 60 % the
 # sampled poses intersect the robot itself (ankles / lower legs through the jaw, mostly):
 # 1.7-1.8 % of them by > 5 mm, 0.7-1.1 % by > 15 mm, up to 39 mm, so the parts spring
 # apart at reset; at 50 %: 0.1-0.2 % > 5 mm, max 24 mm (2000 samples, plain / backlash,
@@ -162,16 +140,15 @@ ENCODER_BIAS_RANGE = (-0.04, 0.04)
 #   servo_impact     per N of servo-housing-on-floor force above SERVO_IMPACT_N
 #   servo_effort     per servo at its torque ceiling (above 85 %), head_pitch x3
 # --------------------------------------------------------------------------- #
-FACE_UP_Z = 0.060                 # trunk z lying on the back (face-down ~0.07)
 SHAPING_TOTAL = 3.0
-STAND_TARGET_Z = HOME_TRUNK_Z
+STAND_TARGET_Z = NOBATT_HOME_TRUNK_Z
 LEG_JOINTS = [0, 1, 2, 3, 4, 9, 10, 11, 12, 13]
 ALL_JOINTS = list(range(14))
 REWARD_WEIGHTS = {
     "stand_wide": 2.0,
     "stand_sharp": 4.0,
     "upright_progress": SHAPING_TOTAL / STEP_DT,
-    "height_progress": SHAPING_TOTAL / (STEP_DT * (HOME_TRUNK_Z - FACE_UP_Z)),
+    "height_progress": SHAPING_TOTAL / (STEP_DT * (NOBATT_HOME_TRUNK_Z - NOBATT_LYING_Z)),
     "action_rate_l2": -0.1,
     "dof_pos_limits": -1.0,
     "trunk_az_spike": 0.0,
@@ -208,21 +185,17 @@ def _stage_weights(final: float) -> list[dict]:
     ]
 
 
-def getup_robot_params(nobatt: bool = False) -> dict:
-    """Everything that depends on which robot (battery / no-battery) is trained."""
-    if nobatt:
-        return dict(robot=MICRODUCK_GETUP_NOBATT_ROBOT_CFG, home_z=NOBATT_HOME_TRUNK_Z, lying_z=NOBATT_LYING_Z,
-                    probs=NOBATT_START_PROBS, spawn_z=NOBATT_SPAWN_Z, joint_random_spawn_z=NOBATT_JOINT_RANDOM_SPAWN_Z,
-                    joint_range_frac=NOBATT_JOINT_RANGE_FRAC)
-    return dict(robot=MICRODUCK_GETUP_ROBOT_CFG, home_z=HOME_TRUNK_Z, lying_z=FACE_UP_Z,
-                probs=START_PROBS, spawn_z=SPAWN_Z, joint_random_spawn_z=JOINT_RANDOM_SPAWN_Z,
-                joint_range_frac=JOINT_RANGE_FRAC)
+def getup_robot_params() -> dict:
+    """Everything that depends on the robot model."""
+    return dict(robot=MICRODUCK_GETUP_NOBATT_ROBOT_CFG, home_z=NOBATT_HOME_TRUNK_Z, lying_z=NOBATT_LYING_Z,
+                probs=NOBATT_START_PROBS, spawn_z=NOBATT_SPAWN_Z, joint_random_spawn_z=NOBATT_JOINT_RANDOM_SPAWN_Z,
+                joint_range_frac=NOBATT_JOINT_RANGE_FRAC)
 
 
-def make_microduck_getup_env_cfg(play: bool = False, light_dr: bool = False, nobatt: bool = False) -> ManagerBasedRlEnvCfg:
-    """`nobatt`: the no-battery robot. The backlash twins get their robot from
-    make_backlash_variant at registration (MICRODUCK_GETUP_BACKLASH[_NOBATT]_ROBOT_CFG)."""
-    rp = getup_robot_params(nobatt)
+def make_microduck_getup_env_cfg(play: bool = False, light_dr: bool = False) -> ManagerBasedRlEnvCfg:
+    """The backlash twins get their robot from make_backlash_variant at registration
+    (MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG)."""
+    rp = getup_robot_params()
     home_z = rp["home_z"]
     cfg = make_microduck_velocity_env_cfg(play=play, rough=False)
     cfg.episode_length_s = EPISODE_LENGTH_S
@@ -231,7 +204,7 @@ def make_microduck_getup_env_cfg(play: bool = False, light_dr: bool = False, nob
     cfg.scene.entities = {"robot": rp["robot"]}
     cfg.sim.nconmax = 200   # every hull can touch the floor (velstand's budget)
     head_bodies = rf"^({'|'.join(HEAD_BODY_NAMES)})$"
-    sensors = [s for s in cfg.scene.sensors if s.name != "battery_ground_contact"]
+    sensors = [s for s in cfg.scene.sensors if s.name != TRUNK_GROUND_SENSOR]
     sensors += [
         ContactSensorCfg(
             name="servo_ground_contact",
@@ -398,7 +371,6 @@ MicroduckGetUpRlCfg = replace(
     run_name="getup",
     max_iterations=3000,
 )
-MicroduckGetUpLightDrRlCfg = replace(MicroduckGetUpRlCfg, experiment_name="getup_lightdr", run_name="getup_lightdr")
 MicroduckGetUpNoBattRlCfg = replace(MicroduckGetUpRlCfg, experiment_name="getup_nobatt", run_name="getup_nobatt")
 MicroduckGetUpNoBattLightDrRlCfg = replace(
     MicroduckGetUpRlCfg, experiment_name="getup_nobatt_lightdr", run_name="getup_nobatt_lightdr"

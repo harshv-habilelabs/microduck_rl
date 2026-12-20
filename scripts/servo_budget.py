@@ -41,7 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from mjlab_microduck.robot import servo_specs as ss  # noqa: E402
 
 DEFAULT_SCENE = (Path(ss.__file__).resolve().parent
-                 / "microduck" / "scene_walk.xml")
+                 / "microduck" / "scene_walk_nobatt.xml")
 
 HOME = {
     "left_hip_yaw": 0.0, "right_hip_yaw": 0.0,

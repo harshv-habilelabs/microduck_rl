@@ -70,7 +70,7 @@ def sway_needed(n: dict, period: float, target_m: float) -> tuple[float, float]:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--robot", default="nobatt", choices=("nobatt", "battery"))
+    ap.add_argument("--robot", default="nobatt", choices=("nobatt",))
     ap.add_argument("--scene")
     a = ap.parse_args()
     n = numbers(a.robot, a.scene)

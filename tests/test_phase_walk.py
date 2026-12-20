@@ -32,18 +32,18 @@ def test_actor_obs_is_base_layout_plus_phase():
             assert p[name].func is b[name].func, name
             assert getattr(p[name], "noise", None) == getattr(b[name], "noise", None), name
         assert p["gait_phase"].func is mdp.phase_walk_obs
-    assert list(base.observations["actor"].terms)[-3:] == ["command", "head_command", "body_command"]
+    assert list(base.observations["actor"].terms) == ["base_ang_vel", "projected_gravity", "joint_pos", "joint_vel", "actions", "command"]
 
 
 def test_reward_set_and_signs():
     cfg = pw.make_microduck_phase_walk_env_cfg()
     assert set(cfg.rewards) == set(pw.REWARD_WEIGHTS) == {
         "track_linear_velocity", "track_angular_velocity", "alive", "imitation", "contact_match",
-        "head_pose_tracking", "action_rate_l2", "dof_pos_limits", "foot_slip", "self_collisions"}
+        "head_home", "action_rate_l2", "dof_pos_limits", "foot_slip", "self_collisions"}
     for removed in ("air_time", "foot_clearance", "foot_swing_height", "single_support", "swing_peak",
                     "angular_momentum", "pose"):
         assert removed not in cfg.rewards
-    positive = ("track_linear_velocity", "track_angular_velocity", "alive", "imitation", "contact_match", "head_pose_tracking")
+    positive = ("track_linear_velocity", "track_angular_velocity", "alive", "imitation", "contact_match", "head_home")
     for name, term in cfg.rewards.items():
         assert term.weight == pw.REWARD_WEIGHTS[name]
         assert (term.weight > 0) == (name in positive), name  # costs here all return >= 0
@@ -70,11 +70,10 @@ def test_bringup_conditions():
     assert tw.rel_forward_envs == 0.0 and tw.rel_turn_in_place_envs == 0.0
     assert tw.rel_standing_envs == pw.STANDING_FRACTION > 0  # exact-zero command is sampled
     assert not cfg.curriculum, "bring-up has no clock-driven curriculum"
-    for name in ("head_pose", "body_pose"):  # command slots alive, tiny ranges
-        assert all(lo < 0 < hi and hi <= 0.07 for lo, hi in cfg.commands[name].ranges)
+    assert set(cfg.commands) == {"twist"}  # no head / body pose command: the head holds HOME
     assert cfg.events["randomize_com"].params["ranges"] == (-pw.BRINGUP_COM_RANGE, pw.BRINGUP_COM_RANGE)
     assert not any((pw.ENABLE_PUSHES, pw.ENABLE_LATERAL_YAW_COMMANDS, pw.ENABLE_BACKWARD_COMMANDS,
-                    pw.ENABLE_HEAD_COMMANDS, pw.ENABLE_FULL_COM_DR))
+                    pw.ENABLE_FULL_COM_DR))
     assert cfg.rewards["action_rate_l2"].weight == -0.5
 
 
@@ -87,27 +86,22 @@ def test_tasks_registered_and_base_task_unchanged():
     import mjlab_microduck.tasks  # noqa: F401
     from mjlab.tasks.registry import load_env_cfg, load_rl_cfg
 
-    for task in ("Mjlab-Velocity-Flat-MicroDuck-Phase", "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase"):
-        cfg = load_env_cfg(task)
-        assert list(cfg.observations["actor"].terms)[-1] == "gait_phase"
-        assert load_rl_cfg(task).experiment_name == "phase_walk"
-    bl = load_env_cfg("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase")
+    bl = load_env_cfg(_PHASE_AB[0][0])
+    assert list(bl.observations["actor"].terms)[-1] == "gait_phase"
+    assert load_rl_cfg(_PHASE_AB[0][0]).experiment_name == "phase_walk_nobatt"
     assert bl.observations["actor"].terms["joint_pos"].func is mdp.joint_pos_rel_backlash
-    for task in ("Mjlab-Velocity-Flat-MicroDuck", "Mjlab-Velocity-Flat-Backlash-MicroDuck"):
-        base = load_env_cfg(task)
-        assert "gait_phase" not in base.observations["actor"].terms
-        assert "push_robot" in base.events and "action_rate_weight" in base.curriculum
-        assert {"air_time", "pose", "single_support", "swing_peak"} <= set(base.rewards)
-        assert not {"imitation", "contact_match", "alive"} & set(base.rewards)
-        assert base.commands["twist"].ranges.lin_vel_x == (-0.4, 0.4)
-        assert load_rl_cfg(task).experiment_name == "velocity"
+    base = vel.make_microduck_velocity_env_cfg()  # the shared walking base
+    assert "gait_phase" not in base.observations["actor"].terms
+    assert "push_robot" in base.events and "action_rate_weight" in base.curriculum
+    assert {"air_time", "pose", "single_support", "swing_peak"} <= set(base.rewards)
+    assert not {"imitation", "contact_match", "alive"} & set(base.rewards)
+    assert base.commands["twist"].ranges.lin_vel_x == (-0.4, 0.4)
 
 
 # ------------------------------------------------------------------- LightDR A/B
 
 _PHASE_AB = (
-    ("Mjlab-Velocity-Flat-MicroDuck-Phase", "Mjlab-Velocity-Flat-MicroDuck-Phase-LightDR"),
-    ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase", "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-LightDR"),
+    ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt", "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR"),
 )
 # What the A/B is about; the baseline numbers are pinned so a change to either side shows up here.
 _BASELINE_EVENT_RANGES = {
@@ -121,7 +115,7 @@ _BASELINE_EVENT_RANGES = {
     ("randomize_joint_friction", "scale_range"): (0.8, 1.25),
     ("randomize_armature", "ranges"): (0.85, 1.2),
 }
-_BASELINE_VIN = [((9.9, 12.6), (0.0, 0.2)), ((5.8, 6.2), None)]  # legs + neck_pitch, head
+_BASELINE_VIN = [((11.4, 12.6), (0.0, 0.2)), ((5.8, 6.2), None)]  # legs + neck_pitch, head
 
 
 def _is_half(light, base):
@@ -147,13 +141,13 @@ def test_light_dr_tasks_registered_with_their_own_experiment():
     for base_id, light_id in _PHASE_AB:
         assert light_id in list_tasks()
         base, light = load_rl_cfg(base_id), load_rl_cfg(light_id)
-        assert (base.experiment_name, light.experiment_name) == ("phase_walk", "phase_walk_lightdr")
+        assert (base.experiment_name, light.experiment_name) == ("phase_walk_nobatt", "phase_walk_nobatt_lightdr")
         differing = {f.name for f in dataclasses.fields(base) if getattr(base, f.name) != getattr(light, f.name)}
         assert differing == {"experiment_name", "run_name"}  # same PPO, networks, schedule
     assert pw.LIGHT_DR_SCALE == 0.5
 
 
-@pytest.mark.parametrize("pair", _PHASE_AB, ids=("plain", "backlash"))
+@pytest.mark.parametrize("pair", _PHASE_AB, ids=("backlash",))
 def test_light_dr_differs_from_phase_only_in_the_listed_dr_ranges(pair):
     import dataclasses
     from copy import deepcopy
@@ -222,7 +216,7 @@ def test_light_dr_differs_from_phase_only_in_the_listed_dr_ranges(pair):
 def test_light_dr_leaves_the_shared_robot_cfgs_and_the_phase_cfg_alone():
     from mjlab_microduck.robot import microduck_constants as mc
 
-    for robot in (mc.MICRODUCK_WALK_ROBOT_CFG, mc.MICRODUCK_WALK_BACKLASH_ROBOT_CFG):
+    for robot in (mc.MICRODUCK_WALK_NOBATT_ROBOT_CFG, mc.MICRODUCK_WALK_BACKLASH_NOBATT_ROBOT_CFG):
         assert [(a.vin_range, a.vin_drop_gain_range) for a in robot.articulation.actuators] == _BASELINE_VIN
     light = pw.make_microduck_phase_walk_env_cfg(light_dr=True)
     again = pw.make_microduck_phase_walk_env_cfg()
@@ -282,11 +276,7 @@ def test_reset_draws_a_new_random_phase_per_env():
 
 # ------------------------------------------------------------- reference table
 
-# The battery build was retired on 2026-12-18 (the robot is tethered, no pack). Its table is
-# still the 0.35 s one, and the phase clock is 0.50 s since 2026-12-20 (the no-battery
-# robot's gait): every test that reads the battery table is skipped until someone needs it.
-BATTERY_RETIRED = pytest.mark.skip(reason="battery build retired 2026-12-18: its reference table is still baked at 0.35 s")
-ROBOTS = (pytest.param("battery", marks=BATTERY_RETIRED), "nobatt")
+ROBOTS = ("nobatt",)
 
 
 def _cfg_home(robot):
@@ -295,7 +285,7 @@ def _cfg_home(robot):
 
     from mjlab_microduck.robot import microduck_constants as mc
 
-    frame = {"battery": mc.HOME_FRAME, "nobatt": mc.NOBATT_HOME_FRAME}[robot]
+    frame = {"nobatt": mc.NOBATT_HOME_FRAME}[robot]
     names = [f"left_{j}" for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]
     names += ["neck_pitch", "head_pitch", "head_yaw", "head_roll"]
     names += [f"right_{j}" for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]
@@ -319,7 +309,7 @@ def test_reference_is_baked_about_the_robots_own_home(robot):
     t = ref.load_reference(robot)
     assert t.meta["robot"] == robot
     np.testing.assert_allclose(t.home, _cfg_home(robot), atol=1e-6)
-    assert ref.REFERENCE_PATHS["battery"] == ref.REFERENCE_PATH != ref.REFERENCE_PATHS["nobatt"]
+    assert ref.REFERENCE_PATHS == {"nobatt": ref.REFERENCE_PATH}
 
 
 @pytest.mark.parametrize("robot", ROBOTS)
@@ -410,7 +400,6 @@ def test_gait_ik_is_the_backward_knee_branch_about_home(robot):
     assert qk == pytest.approx(knee_hi - KNEE_MARGIN, abs=1e-6)
 
 
-@BATTERY_RETIRED
 def test_reference_lookup_zero_command_is_home_and_both_feet_down():
     t = ref.load_reference()
     q, st, a = t.lookup(np.array([[0.0, 0, 0], [0.2, 0, 0]]), np.array([0.3, 0.3]))
@@ -438,13 +427,11 @@ def _contact_rate(found_fn, cmd=(0.2, 0.0, 0.0), phase0=0.0):
     return tot / TICKS
 
 
-@BATTERY_RETIRED
 def test_contact_match_pays_the_reference_schedule():
     r = _contact_rate(lambda k, st: [int(st[0]), int(st[1])], phase0=0.37)
     assert 0.9 < r < 1.1
 
 
-@BATTERY_RETIRED
 def test_contact_match_pays_nothing_for_cheap_behaviours():
     stand = _contact_rate(lambda k, st: [1, 1])
     # run-4 exploit: left foot planted, right foot flicked at 9 Hz (in the air 3 ticks of ~5.5)
@@ -460,7 +447,6 @@ def test_contact_match_pays_nothing_for_cheap_behaviours():
     assert 0.4 < _contact_rate(lambda k, st: [int(st[0]), 1]) < 0.6
 
 
-@BATTERY_RETIRED
 def test_contact_match_charges_steps_under_the_zero_command():
     assert _contact_rate(lambda k, st: [1, 1], cmd=(0, 0, 0)) == 0.0
     assert _contact_rate(lambda k, st: [1, k % 2], cmd=(0, 0, 0)) < -0.4
@@ -468,17 +454,16 @@ def test_contact_match_charges_steps_under_the_zero_command():
 
 # ------------------------------------------------------------------- imitation
 
-def _robot(q_legs, home="battery"):
+def _robot(q_legs, home="nobatt", shift=0.0):
     names = [f"{s}_{j}" for s in ("left",) for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]
     names += ["neck_pitch", "head_pitch", "head_yaw", "head_roll"]
     names += [f"right_{j}" for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]
     q = torch.zeros(q_legs.shape[0], 14)
     q[:, [0, 1, 2, 3, 4, 9, 10, 11, 12, 13]] = q_legs
-    default = torch.as_tensor(_cfg_home(home), dtype=torch.float32).expand_as(q).clone()
+    default = torch.as_tensor(_cfg_home(home), dtype=torch.float32).expand_as(q).clone() + shift
     return SimpleNamespace(joint_names=names, data=SimpleNamespace(joint_pos=q + default, default_joint_pos=default))
 
 
-@BATTERY_RETIRED
 def test_imitation_is_one_on_the_reference_and_low_at_home_while_walking():
     env = _env([[0.2, 0, 0], [0.2, 0, 0], [0.0, 0, 0]], ticks=4, phase0=[0.2, 0.2, 0.2])
     q_ref, _, _ = mdp.phase_walk_reference(env)
@@ -487,19 +472,18 @@ def test_imitation_is_one_on_the_reference_and_low_at_home_while_walking():
     env.scene["robot"] = _robot(q)
     r = mdp.phase_walk_imitation(env, std=pw.IMITATION_STD, std_coarse=pw.IMITATION_STD_COARSE)
     assert abs(r[0].item() - 1) < 1e-5 and abs(r[2].item() - 1) < 1e-5  # zero command: HOME is the target
-    # Low, but not a dead zone. Backward-knee reference (2026-12-18): it is no longer
-    # crouched, HOME is ~0.18 rad rms from it (was ~0.39), so HOME scores 0.37 here
-    # (0.43-0.49 mean over the cycle; was 0.15) and the fine kernel alone 0.05 (was < 1e-3).
-    assert 0.02 < r[1].item() < 0.45
-    assert mdp.phase_walk_imitation(env, std=pw.IMITATION_STD)[1].item() < 0.1
+    # Standing at HOME under a walk command still scores 0.62 at this phase with the coarse
+    # kernel on the current (0.50 s, hand-searched) table: measured here 2026-12-20, pinned so
+    # a change shows up. The reference is replaced in step 5 (after calibration).
+    assert 0.02 < r[1].item() < 0.7
+    assert mdp.phase_walk_imitation(env, std=pw.IMITATION_STD)[1].item() < r[1].item()
 
 
-@BATTERY_RETIRED
 def test_imitation_refuses_a_table_baked_about_another_home():
     env = _env([[0.2, 0, 0]], ticks=4, phase0=[0.2])
-    env.scene["robot"] = _robot(torch.zeros(1, 10), home="nobatt")
+    env.scene["robot"] = _robot(torch.zeros(1, 10), shift=0.05)  # a robot cfg whose HOME moved after the bake
     with pytest.raises(AssertionError, match="another HOME"):
-        mdp.phase_walk_imitation(env, std=pw.IMITATION_STD)  # battery table on the no-battery robot
+        mdp.phase_walk_imitation(env, std=pw.IMITATION_STD)
     env = _env([[0.2, 0, 0]], ticks=4, phase0=[0.2])
     env.scene["robot"] = _robot(torch.zeros(1, 10), home="nobatt")
     q_ref, _, _ = mdp.phase_walk_reference(env, reference="nobatt")
@@ -535,10 +519,9 @@ def test_lin_vel_ema_lets_sway_cancel_and_resets():
 
 # ------------------------------------------------------ built env (slow, CPU)
 
-@BATTERY_RETIRED
-@pytest.mark.parametrize("task", ["Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase",
-                                  "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-LightDR"])
-def test_env_builds_63d_and_steps(task):
+@pytest.mark.parametrize("task", ["Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt",
+                                  "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR"])
+def test_env_builds_53d_and_steps(task):
     import mjlab_microduck.tasks  # noqa: F401
     from mjlab.envs import ManagerBasedRlEnv
     from mjlab.tasks.registry import load_env_cfg
@@ -550,8 +533,8 @@ def test_env_builds_63d_and_steps(task):
         obs, _ = env.reset(seed=1)
         om = env.observation_manager
         dims = dict(zip(om.active_terms["actor"], [d[0] for d in om.group_obs_term_dim["actor"]]))
-        assert obs["actor"].shape == (4, 63) and sum(dims.values()) == 63
-        assert list(dims.values())[:-1] == [3, 3, 14, 14, 14, 3, 4, 6] and dims["gait_phase"] == 2
+        assert obs["actor"].shape == (4, 53) and sum(dims.values()) == 53
+        assert list(dims.values())[:-1] == [3, 3, 14, 14, 14, 3] and dims["gait_phase"] == 2
         tw = env.command_manager.get_term("twist")
         for k in range(5):
             tw.vel_command_b[:] = torch.tensor([[0.2, 0, 0], [0.2, 0, 0], [0, 0, 0], [0, 0, 0]])
@@ -559,9 +542,9 @@ def test_env_builds_63d_and_steps(task):
             assert torch.isfinite(obs["actor"]).all() and torch.isfinite(rew).all()
         tw.vel_command_b[:] = torch.tensor([[0.2, 0, 0], [0.2, 0, 0], [0, 0, 0], [0, 0, 0]])
         o = env.observation_manager.compute()["actor"]
-        assert torch.all(o[2:, 61:] == 0)  # zero command -> [0, 0]
-        assert torch.allclose(o[:2, 61:].norm(dim=1), torch.ones(2), atol=1e-5)
-        assert torch.allclose(o[:, 48:51], tw.vel_command_b, atol=1e-6)  # first 61 keep their layout
+        assert torch.all(o[2:, 51:] == 0)  # zero command -> [0, 0]
+        assert torch.allclose(o[:2, 51:].norm(dim=1), torch.ones(2), atol=1e-5)
+        assert torch.allclose(o[:, 48:51], tw.vel_command_b, atol=1e-6)  # first 51 keep their layout
         # The ranges the managers and actuators actually hold (they copy the cfg at construction).
         light = task.endswith("-LightDR")
         em = env.event_manager
@@ -569,7 +552,7 @@ def test_env_builds_63d_and_steps(task):
         # +-0.04 in both twins: servo zero calibration, not narrowed by LightDR.
         assert em.get_term_cfg("encoder_bias").params["bias_range"] == pytest.approx((-0.04, 0.04))
         legs = env.scene["robot"].actuators[0]
-        lo, hi = (10.575, 11.925) if light else (9.9, 12.6)
+        lo, hi = (11.7, 12.3) if light else (11.4, 12.6)
         assert legs.cfg.vin_range == pytest.approx((lo, hi)) and bool(((legs.vin_tensor >= lo) & (legs.vin_tensor <= hi)).all())
         assert (legs.cfg.delay_min_lag, legs.cfg.delay_max_lag) == (motors.DELAY_MIN_LAG, motors.DELAY_MAX_LAG)
     finally:

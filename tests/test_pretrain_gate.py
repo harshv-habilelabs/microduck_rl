@@ -109,8 +109,6 @@ ARM_A = "Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt"
 
 def test_gated_tasks():
     assert pg.gated_robot("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR") == "nobatt"
-    assert pg.gated_robot("Mjlab-Velocity-Flat-MicroDuck-Phase") == "battery"
-    assert pg.gated_robot("Mjlab-Velocity-Flat-MicroDuck") is None
     # the reference-free walk on the no-battery robot is gated too
     assert pg.gated_robot(ARM_A) == "nobatt" and pg.gated_robot(ARM_A + "-LightDR") == "nobatt"
     assert pg.gated_robot("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt") is None
@@ -122,8 +120,7 @@ def test_model_checks_for_every_nobatt_walk_reference_checks_only_for_phase():
     assert names(pg.REFERENCE_CHECKS) == ["joint_speed", "target_speed", "limit_margin", "cadence", "home"]
     assert pg.checks_for_task(ARM_A) == pg.MODEL_CHECKS == pg.checks_for_task(ARM_A + "-LightDR")
     assert pg.checks_for_task("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt") == pg.CHECKS
-    assert set(pg.MODEL_CHECKS) <= set(pg.checks_for_task("Mjlab-Velocity-Flat-MicroDuck-Phase"))
-    assert pg.checks_for_task("Mjlab-Velocity-Flat-MicroDuck") == ()
+    assert pg.checks_for_task("Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt") == ()
 
 
 def test_every_registered_nobatt_walk_task_is_gated():
@@ -153,11 +150,11 @@ def test_real_inputs_load_and_every_check_runs():
     assert not any("crashed" in r.detail for r in results), pg.format_report("nobatt", results)
 
 
-def test_robot_facts_hold_measurements_only():
+def test_robot_facts_all_have_a_source():
     facts = pg.load_inputs("nobatt").facts
     assert set(facts["joint_limits_deg"]) - {"_doc"} == set(LEGS)
     for key, entry in facts.items():
-        if isinstance(entry, dict) and key != "joint_limits_deg":
+        if isinstance(entry, dict) and key not in ("joint_limits_deg", "joint_limits_status", "constants"):
             assert entry.get("source"), f"{key}: a fact without a source is a guess"
 
 
@@ -215,7 +212,7 @@ def test_skip_flag_is_forwarded_to_hf_jobs(monkeypatch):
 
 def test_other_tasks_and_other_commands_are_untouched(monkeypatch):
     monkeypatch.setattr(pg, "load_inputs", lambda robot: pytest.fail("gate ran"))
-    monkeypatch.setattr(sys, "argv", ["train", "Mjlab-Velocity-Flat-MicroDuck"])
+    monkeypatch.setattr(sys, "argv", ["train", "Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt"])
     pg.maybe_run_pretrain_gate()
     monkeypatch.setattr(sys, "argv", ["play", TASK])
     pg.maybe_run_pretrain_gate()

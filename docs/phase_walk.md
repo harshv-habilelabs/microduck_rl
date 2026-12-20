@@ -1,5 +1,9 @@
 # Phase-walk task
 
+> Updated 2026-12-20: there is one robot (no battery, tethered). The battery tasks, their reference
+> table and the head / body pose command inputs were removed; the observation is 51-D (53-D with the
+> gait phase). Battery figures further down are kept only as history.
+
 `Mjlab-Velocity-Flat-MicroDuck-Phase` and `Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase`
 (`tasks/microduck_phase_walk_env_cfg.py`, experiment name `phase_walk`).
 
@@ -12,15 +16,15 @@ terminations) with a different observation tail, reward set and bring-up setting
 
 ## The phase rule (a runtime must reproduce this exactly)
 
-Actor observation = the 61-D vector of the policy family, unchanged, plus two
-inputs appended at indices 61 and 62 (63-D). One definition:
+Actor observation = the 51-D vector (AGENTS.md), plus two
+inputs appended at indices 51 and 52 (53-D). One definition:
 `mjlab_microduck/phase_walk/reference.py` (numpy; used by training through
 `mdp.phase_walk_*`, and by `scripts/infer_policy.py --phase-obs`).
 
 ```
 phase(k)   = frac(phase0 + k * 0.02 / 0.50)        k = policy tick, 0 at the first inference
 walking    = max(|vx|, |vy|, |wz|) > 1e-3          the twist fed to the policy (obs 48..50)
-obs[61:63] = [sin(2 pi phase), cos(2 pi phase)]    if walking, else [0, 0]
+obs[51:53] = [sin(2 pi phase), cos(2 pi phase)]    if walking, else [0, 0]
 ```
 
 - Gait period 0.50 s (2 Hz, 25 ticks per cycle, two steps per cycle): `reference.GAIT_PERIOD_S`,
@@ -36,9 +40,7 @@ obs[61:63] = [sin(2 pi phase), cos(2 pi phase)]    if walking, else [0, 0]
 One table per robot, each baked on its own model about its own HOME (offsets from
 that HOME; the table records it as `home`, and `mdp.phase_walk_imitation` refuses a
 table whose `home` is not the robot's default joint positions):
-`phase_walk/data/phase_walk_reference.json` (battery tasks) and
-`phase_walk_reference_nobatt.json` (`-NoBatt` tasks: `reference="nobatt"` on the
-imitation and contact_match terms). Made by `scripts/bake_phase_reference.py
+`phase_walk/data/phase_walk_reference_nobatt.json`. Made by `scripts/bake_phase_reference.py
 [--robot nobatt]` from one scripted gait (`phase_walk/scripted_gait.py`, parameters
 `data/gait_params_walk_E_bk.json`: leg IK + lateral sway + roll/pitch feedback).
 
@@ -97,7 +99,7 @@ the reference contact + reference base-velocity terms), action_rate -0.5, torque
 | `alive` | 1.0 | 1 per step until termination |
 | `imitation` | 1.5 | `e = mean_j (q_j - q_ref_j)^2` over the 10 leg joints (encoder view); `0.5 exp(-e/0.12^2) + 0.5 exp(-e/0.35^2)` |
 | `contact_match` | 1.0 | per foot, from the contact sensor's per-step `found`: +1.06 in the air while the reference swings it, -1 in the air while the reference has it down, 0 on the ground |
-| `head_pose_tracking` | 0.5 | the velocity task's head term (nothing else gives the head joints a target) |
+| `head_home` | 0.5 | holds the head joints at HOME (nothing else gives the head joints a target) |
 | `action_rate_l2` | -0.5 | fixed, no ramp |
 | `dof_pos_limits` | -1.0 | servo joints |
 | `foot_slip` | -0.1 | |
@@ -168,7 +170,7 @@ the width (so a range that is not centred on 1.0 keeps its off-centre midpoint).
 | leg links + neck mass + inertia scale | event `randomize_leg_mass` | startup | 0.95 - 1.08 | 0.981 - 1.046 |
 | servo friction scale (BAM budget) | event `randomize_joint_friction` (`JOINT_FRICTION_RANDOMIZATION_RANGE`) | reset | 0.8 - 1.25 | 0.9125 - 1.1375 |
 | armature (rotor inertia) scale, all joints | event `randomize_armature` | reset | 0.85 - 1.2 | 0.9375 - 1.1125 |
-| battery voltage, legs + neck_pitch | actuator `vin_range` (`motors.ST3215_VIN_RANGE`) | startup | 9.9 - 12.6 V | 10.575 - 11.925 V |
+| supply voltage, legs + neck_pitch | actuator `vin_range` (`motors.ST3215_VIN_RANGE`) | startup | 11.4 - 12.6 V (12 V tether, UNMEASURED placeholder) | 11.7 - 12.3 V |
 | battery sag gain, legs + neck_pitch | actuator `vin_drop_gain_range` | startup | 0 - 0.2 V/Nm | 0.05 - 0.15 V/Nm |
 | head supply voltage | actuator `vin_range` (`motors.SCS0009_VIN_RANGE`) | startup | 5.8 - 6.2 V | 5.9 - 6.1 V |
 | IMU mounting error, random axis, actor only | obs param `max_angle_deg` (`IMU_ORIENTATION_RANDOMIZATION_ANGLE`) | once per env | 0 - 6 deg | 0 - 3 deg |

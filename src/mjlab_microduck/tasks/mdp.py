@@ -5598,7 +5598,7 @@ def zero_command_padding(
 
 def head_pose_tracking(
     env: ManagerBasedRlEnv,
-    command_name: str = "head_pose",
+    command_name: str | None = "head_pose",
     std: float = 0.5,
     fine_std: float | None = None,
     fine_weight: float = 0.5,
@@ -5633,7 +5633,8 @@ def head_pose_tracking(
     passive_*_backlash joints the mask is 0 and this reduces to the servo.
     """
     asset: Entity = env.scene[asset_cfg.name]
-    cmd = env.command_manager.get_command(command_name)  # (N, 4)
+    # command_name None: hold HOME (zero delta).
+    cmd = 0.0 if command_name is None else env.command_manager.get_command(command_name)  # (N, 4)
 
     if not hasattr(env, "_head_pose_neck_ids"):
         ids, names = asset.find_joints_by_actuator_names(_NECK_JOINT_PATTERNS)
@@ -5886,7 +5887,8 @@ def head_pose_bias_penalty(
     gated too, so a fresh fall stops the charge immediately.
     """
     asset: Entity = env.scene[asset_cfg.name]
-    cmd = env.command_manager.get_command(command_name)  # (N, 4)
+    # command_name None: hold HOME (zero delta).
+    cmd = 0.0 if command_name is None else env.command_manager.get_command(command_name)  # (N, 4)
 
     if not hasattr(env, "_head_pose_neck_ids"):
         # Share the id cache with head_pose_tracking (either may run first).
@@ -7968,9 +7970,9 @@ def _pw_state(env: ManagerBasedRlEnv) -> dict:
     return st
 
 
-def _pw_table(env: ManagerBasedRlEnv, reference: str = "battery") -> dict:
+def _pw_table(env: ManagerBasedRlEnv, reference: str = "nobatt") -> dict:
     """The reference table of robot `reference` (phase_walk.reference.REFERENCE_PATHS
-    key: "battery" or "nobatt") as tensors, cached on env. Each table stores leg
+    key: "nobatt") as tensors, cached on env. Each table stores leg
     offsets from ITS robot's HOME; phase_walk_imitation checks that HOME against the
     robot's default joint positions."""
     tables = _pw_state(env)["tables"]
@@ -8020,12 +8022,12 @@ def phase_walk_obs(env: ManagerBasedRlEnv, command_name: str = "twist") -> torch
 
 
 def phase_walk_reference(
-    env: ManagerBasedRlEnv, command_name: str = "twist", reference: str = "battery"
+    env: ManagerBasedRlEnv, command_name: str = "twist", reference: str = "nobatt"
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """(leg joint_pos offsets (N,10), stance (N,2) bool, leg action offsets (N,10)) of
     the reference at each env's current phase and commanded forward speed. Zero
     command -> HOME and both feet down. Torch twin of PhaseReference.lookup.
-    `reference` = which robot's table ("battery" / "nobatt")."""
+    `reference` = the table key or a file path."""
     st = _pw_table(env, reference)
     cmd = env.command_manager.get_command(command_name)
     walking = phase_walk_is_walking(env, command_name)
@@ -8084,7 +8086,7 @@ def phase_walk_imitation(
     std_coarse: float | None = None,
     command_name: str = "twist",
     asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
-    reference: str = "battery",
+    reference: str = "nobatt",
 ) -> torch.Tensor:
     """Leg-joint imitation in [0, 1]: exp(-e / std^2), e = mean_j (q_j - q_ref_j)^2
     over the 10 leg joints. With `std_coarse` the result is the mean of that and
@@ -8137,7 +8139,7 @@ def phase_walk_contact(
     env: ManagerBasedRlEnv,
     sensor_name: str,
     command_name: str = "twist",
-    reference: str = "battery",
+    reference: str = "nobatt",
 ) -> torch.Tensor:
     """Contact-schedule match: a foot may be off the ground only while the reference
     swings it.

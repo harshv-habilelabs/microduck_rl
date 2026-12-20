@@ -21,7 +21,7 @@ import pytest
 from mjlab_microduck.robot import servo_specs as ss
 
 _ROBOT_DIR = Path(ss.__file__).resolve().parent / "microduck"
-_SCENES = ("scene_walk.xml", "scene_backlash.xml", "scene_allcollisions.xml")
+_SCENES = ("robot_walk_nobatt.xml", "robot_groundcontact_backlash_nobatt.xml", "robot_allcollisions_nobatt.xml")
 
 # Keep the commanded range this far inside the servo's mechanical travel. A
 # bus servo driven onto its stop reports position error forever and heats up.
@@ -202,11 +202,10 @@ def test_deployment_is_gated_while_retarget_incomplete():
                     reason="motor models are not bench-fitted; see RETARGET_BLOCKERS")
 def test_bam_motors_match_the_servo_table():
     """Once the retarget is declared done, the actuator model must really be
-    the servos in the table -- not XL330 with a flag flipped."""
+    the servos in the table."""
     from mjlab_microduck.robot import microduck_constants as c
 
-    assert not c.USE_XL330, "RETARGET_COMPLETE is True but XL330 motors are selected"
-    lo, hi = c._FEETECH_LEG_KWARGS["vin_range"]
+    lo, hi = c._LEG_KWARGS["vin_range"]
     big = ss.ST3215_HS
     assert big.voltage_min <= lo and hi <= big.voltage_max, (
         f"vin_range ({lo}, {hi}) outside the ST3215-HS rail "

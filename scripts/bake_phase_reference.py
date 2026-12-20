@@ -1,5 +1,5 @@
-"""Bake the phase-walk reference tables (src/mjlab_microduck/phase_walk/data/phase_walk_reference.json,
-battery robot; phase_walk_reference_nobatt.json, no-battery robot: `--robot nobatt`).
+"""Bake the phase-walk reference table
+(src/mjlab_microduck/phase_walk/data/phase_walk_reference_nobatt.json).
 
 The table is a function of gait phase only: leg targets (`action`), leg joint
 angles (`joint_pos`) and per-foot stance, for several forward speeds. Rows =
@@ -134,7 +134,7 @@ def line(name, stats):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--params", default="walk_slow_bk")
-    ap.add_argument("--robot", choices=sorted(ref.REFERENCE_PATHS), default="battery")
+    ap.add_argument("--robot", choices=sorted(ref.REFERENCE_PATHS), default="nobatt")
     ap.add_argument("--video")
     ap.add_argument("--scene", help="another scene XML of the same robot (a regenerated model in another checkout)")
     ap.add_argument("--dry-run", action="store_true", help="measure only, do not write the table")

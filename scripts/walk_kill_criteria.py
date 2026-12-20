@@ -19,8 +19,8 @@ delay, 200 Hz physics, 50 Hz control). Per forward command, SEEDS x SECONDS:
                limits from robot_facts_<robot>.json where they exist, else CAD)
   stand        at zero command: no steps, no drift, no fall
 
-    uv run scripts/walk_kill_criteria.py --robot nobatt --onnx policy.onnx              # arm A (61-D obs)
-    uv run scripts/walk_kill_criteria.py --robot nobatt --onnx policy.onnx --phase-obs  # arm B (63-D obs)
+    uv run scripts/walk_kill_criteria.py --robot nobatt --onnx policy.onnx              # velocity walk (51-D obs)
+    uv run scripts/walk_kill_criteria.py --robot nobatt --onnx policy.onnx --phase-obs  # phase walk (53-D obs)
     uv run scripts/walk_kill_criteria.py --robot nobatt --gait walk_slow_bk             # the scripted reference gait
 
 Exit code 0 = every criterion passed, 1 = at least one failed.
@@ -163,9 +163,9 @@ def limits_for(robot: str, names) -> tuple[np.ndarray, int]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--robot", default="nobatt", choices=("nobatt", "battery"))
+    ap.add_argument("--robot", default="nobatt", choices=("nobatt",))
     ap.add_argument("--onnx", help="policy to judge")
-    ap.add_argument("--phase-obs", action="store_true", help="the ONNX takes the 63-D phase-walk obs (arm B)")
+    ap.add_argument("--phase-obs", action="store_true", help="the ONNX takes the 53-D phase-walk obs")
     ap.add_argument("--gait", help="judge the scripted gait data/gait_params_<name>.json instead (with its feedback); "
                                    "commands are then stride scales' measured speeds")
     ap.add_argument("--commands", default=",".join(f"{c:.2f}" for c in COMMANDS), help="forward speeds, m/s (zero is added)")

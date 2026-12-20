@@ -55,8 +55,10 @@ HEAD_JOINTS_EXPR = r"head_(pitch|yaw|roll)"
 ST3215_KP_FW = 32.0
 SCS0009_KP_FW = 15.0
 
-# Legs and neck_pitch run straight off the 3S pack; the head off a 6 V regulator.
-ST3215_VIN_RANGE = (9.9, 12.6)
+# Legs and neck_pitch run off the 12 V tether; the head off a 6 V regulator. The supply
+# at the servos has NOT been logged: 12 V +-5 % is a placeholder (robot_facts_nobatt.json
+# supply_voltage_v). Was the 3S pack's 9.9-12.6 V until 2026-12-20.
+ST3215_VIN_RANGE = (11.4, 12.6)
 ST3215_VIN_DROP_GAIN_RANGE = (0.0, 0.2)
 ST3215_VIN_MIN = 9.0
 SCS0009_VIN_RANGE = (5.8, 6.2)

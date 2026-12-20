@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-ROBOT_XML = Path(__file__).resolve().parents[1] / "robot" / "microduck" / "scene_walk.xml"
+ROBOT_XML = Path(__file__).resolve().parents[1] / "robot" / "microduck" / "scene_walk_nobatt.xml"
 KNEE_MARGIN = 0.05  # rad: the IK keeps the knee this far inside its upper (backward-bend) limit
 
 # name, lower bound, upper bound (the CEM search box)

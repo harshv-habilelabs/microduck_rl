@@ -32,14 +32,10 @@ import numpy as np
 GAIT_PERIOD_S = 0.50
 CONTROL_DT = 0.02  # policy period (50 Hz)
 ZERO_COMMAND_EPS = 1e-3  # twist components at or below this (abs) count as "stand"
-REFERENCE_PATH = Path(__file__).resolve().parent / "data" / "phase_walk_reference.json"
-# One table per robot: the tables store offsets from that robot's HOME (hip pitch and
-# ankle differ between the battery and no-battery HOMEs), and each is baked on its own
-# model. Every table records the absolute HOME it was baked about (`home`, 14 joints).
-REFERENCE_PATHS = {
-    "battery": REFERENCE_PATH,
-    "nobatt": REFERENCE_PATH.with_name("phase_walk_reference_nobatt.json"),
-}
+# The table stores offsets from HOME and records the absolute HOME it was baked about
+# (`home`, 14 joints). One robot, one table; the key is the robot's label.
+REFERENCE_PATH = Path(__file__).resolve().parent / "data" / "phase_walk_reference_nobatt.json"
+REFERENCE_PATHS = {"nobatt": REFERENCE_PATH}
 
 # Canonical 14-servo order: left leg 0-4, neck/head 5-8, right leg 9-13.
 LEG_IDS = (0, 1, 2, 3, 4, 9, 10, 11, 12, 13)
@@ -139,6 +135,6 @@ class PhaseReference:
 
 @lru_cache(maxsize=4)
 def load_reference(robot: str | None = None) -> PhaseReference:
-    """The table of `robot` (a REFERENCE_PATHS key, default "battery") or a file path."""
-    path = REFERENCE_PATHS.get(robot or "battery", robot)
+    """The robot's table (default), or the table in a file path."""
+    path = REFERENCE_PATHS.get(robot or "nobatt", robot)
     return PhaseReference(json.loads(Path(path).read_text()))

@@ -1,5 +1,9 @@
 # Retarget roadmap — the one plan
 
+> **HISTORY (marked 2026-12-20).** This file describes earlier builds and plans (battery pack, XL330 servos, old
+> masses, delays and gait periods). Do not take numbers from it: the robot's numbers are in
+> `src/mjlab_microduck/robot/robot_facts_nobatt.json`, the roles and the plan in `AGENTS.md`.
+
 Consolidates work done in five parallel sessions on branch `new-servos`. Read
 this first; the documents it points at hold the detail.
 

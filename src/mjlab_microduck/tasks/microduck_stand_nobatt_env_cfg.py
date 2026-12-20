@@ -1,4 +1,4 @@
-"""Standing balance on the NO-BATTERY robot: stand still, recover from pushes and leans.
+"""Standing balance: stand still, recover from pushes and leans.
 
 Task ids (registered in tasks/__init__.py, backlash robot only, like the walk):
   Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt            full DR
@@ -11,15 +11,13 @@ this is a dedicated stand-and-recover policy.
 
 RUNTIME CONTRACT = the deployed phase walk's, unchanged, so deploy/harness.py can swap the
 ONNX with no code change:
-  - actor obs 63-D: the 61-D vector + [sin, cos] of the gait phase appended last;
+  - actor obs 53-D: the 51-D vector + [sin, cos] of the gait phase appended last;
   - action 14-D, same joint order, same scale, same HOME offsets (NOBATT HOME);
   - THE STAND POLICY EXPECTS twist = [0, 0, 0] AND phase = [0, 0]. That is exactly what
     the harness already sends under the zero command (phase_obs is [0, 0] while
     max|twist| <= zero_command_eps), and what this env's obs term computes: the twist
     command here is ALWAYS the exact zero, so the phase slot is always [0, 0] in training.
     Any other twist / phase input is out of distribution for this policy.
-  - head_pose / body_pose command slots: the walk's tiny stage-0 ranges (inputs alive,
-    head follows small commands); feed zeros for a neutral head.
 
 Built on make_microduck_phase_walk_nobatt_env_cfg, so robot model, actuators, DR, obs noise,
 obs delays, encoder bias, terminations, NaN guards and LightDR handling are the walk's.
@@ -97,7 +95,7 @@ SPAWN_LEG_OFFSET_RAD = 0.05  # leg joint offsets from HOME
 #   stand_yaw_vel        1.0   same on yaw rate (std 0.35 rad/s)
 #   pose                 1.0   legs near HOME (velocity task's std_standing Gaussians)
 #   upright              1.0   trunk level (velocity task's term)
-#   head_pose_tracking   0.5   only target for the 4 head joints
+#   head_home            0.5   the 4 head joints held at HOME
 #   contact_match        0.5   phase-walk contact term under the zero command: each
 #                              airborne foot-step costs 1 (stepping allowed when needed)
 #   action_rate_l2      -0.5   the walk's value
@@ -115,7 +113,7 @@ REWARD_WEIGHTS = {
     "stand_yaw_vel": 1.0,
     "pose": 1.0,
     "upright": 1.0,
-    "head_pose_tracking": 0.5,
+    "head_home": 0.5,
     "contact_match": 0.5,
     "action_rate_l2": -0.5,
     "servo_speed_excess": 0.0,  # ramped by SERVO_SPEED_WEIGHT_STAGES
@@ -206,7 +204,7 @@ def make_microduck_stand_nobatt_env_cfg(
         weight=REWARD_WEIGHTS["servo_speed_excess"],
         params={"limit": SERVO_SPEED_LIMIT, "asset_cfg": SceneEntityCfg("robot", joint_names=_LEG_JOINTS)},
     )
-    for name in ("head_pose_tracking", "action_rate_l2", "dof_pos_limits", "foot_slip", "self_collisions"):
+    for name in ("head_home", "action_rate_l2", "dof_pos_limits", "foot_slip", "self_collisions"):
         rewards[name] = base[name]
         rewards[name].weight = REWARD_WEIGHTS[name]
     assert set(rewards) == set(REWARD_WEIGHTS)

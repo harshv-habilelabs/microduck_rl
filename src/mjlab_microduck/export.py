@@ -5,8 +5,7 @@ emits `actor(normalizer(obs))`, so what the robot runs is what training saw. In-
 applies the normalizer itself and hides a hand-converted checkpoint that forgot it — never
 convert by hand.
 
-`scripts/export.py` is the command-line wrapper; `mjlab_microduck.publish` calls
-:func:`run_export` directly so a published policy cannot skip this step.
+`scripts/export.py` is the command-line wrapper.
 """
 
 import os
@@ -62,12 +61,31 @@ class ExportResult:
     checkpoint_iteration: int | None
 
 
+def git_provenance(repo_root: Path | None = None) -> dict:
+    """`commit`, `branch`, `dirty` of the checkout the export ran from, or `{}` outside git."""
+    import subprocess
+
+    root = str(repo_root or Path(__file__).resolve().parents[2])
+
+    def git(*args: str) -> str | None:
+        try:
+            out = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, check=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return out.stdout.strip()
+
+    commit = git("rev-parse", "--short=9", "HEAD")
+    if commit is None:
+        return {}
+    branch = git("rev-parse", "--abbrev-ref", "HEAD")
+    status = git("status", "--porcelain", "--untracked-files=no")
+    return {"commit": commit, "branch": branch, "dirty": bool(status)}
+
+
 def _provenance_metadata(task_id: str, checkpoint_path: Path | None) -> dict[str, str]:
     """Task, checkpoint iteration + sha256 (= a training bundle's `checkpoint_sha256`) and the exporting
     checkout's commit, as ONNX metadata (strings). The TRAINING commit lives in the bundle."""
     import hashlib
-
-    from mjlab_microduck.publish.manifest import git_provenance
 
     out = {"task_id": task_id}
     if checkpoint_path is not None:

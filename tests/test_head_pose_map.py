@@ -69,18 +69,10 @@ def test_real_map_is_valid_and_contains_home():
     m = M.load_head_pose_map(str(MAP))
     lo, hi = _free(m, HOME[0])
     assert lo <= HOME[1] <= hi, "HOME (and the zero command) must be collision-free"
-    model = mujoco.MjModel.from_xml_path(str(ROOT / "src/mjlab_microduck/robot/microduck/robot_walk.xml"))
+    model = mujoco.MjModel.from_xml_path(str(ROOT / "src/mjlab_microduck/robot/microduck/robot_walk_nobatt.xml"))
     nl = model.jnt_range[model.joint("neck_pitch").id]
     hl = model.jnt_range[model.joint("head_pitch").id]
     assert m["neck_pitch"][0] >= nl[0] - 1e-4 and m["neck_pitch"][-1] <= nl[1] + 1e-4
     assert min(m["head_pitch_lo"]) >= hl[0] - 1e-4 and max(m["head_pitch_hi"]) <= hl[1] + 1e-4
 
 
-@pytest.mark.parametrize("task", ["Mjlab-Velocity-Flat-MicroDuck",
-                                  "Mjlab-Velocity-Flat-Backlash-MicroDuck"])
-def test_walk_head_command_uses_the_map(task):
-    for play in (False, True):
-        c = load_env_cfg(task, play=play).commands["head_pose"]
-        assert c.pair_map is not None and c.pair_map.dims == (0, 1)
-        assert Path(c.pair_map.path) == Path("cad/head_pose_map.json")
-        assert c.pair_map.home == HOME

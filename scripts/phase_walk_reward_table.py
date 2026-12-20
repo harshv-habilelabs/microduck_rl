@@ -5,7 +5,7 @@ forward commands and prints reward per second by term, speed, falls and lift.
 A sanity check of the reward design, not proof that training will find the gait.
 
     uv run scripts/phase_walk_reward_table.py                       # scripted behaviours
-    uv run scripts/phase_walk_reward_table.py --onnx name=path.onnx # + policies (61- or 63-input)
+    uv run scripts/phase_walk_reward_table.py --onnx name=path.onnx # + policies (51- or 53-input)
 
 Behaviours:
   reference        the scripted gait the table was baked from (with its balance
@@ -43,7 +43,7 @@ N = 8
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--task", default="Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase")
+    ap.add_argument("--task", default="Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt")
     ap.add_argument("--commands", default="0.1,0.2,0.25")
     ap.add_argument("--onnx", action="append", default=[], help="name=path (repeatable)")
     ap.add_argument("--only", default="")
@@ -65,7 +65,7 @@ def main():
     home = robot.data.default_joint_pos[0, act_term.target_ids].numpy().astype(float)
     gait = ScriptedGait.from_model(home)
     P = load_params(args.params)
-    table = ref.load_reference(cfg.rewards["imitation"].params.get("reference", "battery"))  # the task's own table
+    table = ref.load_reference(cfg.rewards["imitation"].params.get("reference", "nobatt"))  # the task's own table
     strides = np.asarray(table.meta["stride_scales"], float)
     terms = list(env.reward_manager._term_names)
     tw = env.command_manager.get_term("twist")

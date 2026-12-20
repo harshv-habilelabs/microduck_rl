@@ -230,7 +230,7 @@ def main():
     from mjlab_microduck.phase_walk.scripted_gait import DATA_DIR, NAMES, PARAMS
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--robot", default="nobatt", choices=("nobatt", "battery"))
+    ap.add_argument("--robot", default="nobatt", choices=("nobatt",))
     ap.add_argument("--margin-deg", type=float, default=11.0, help="knee clearance the gait's own leg solver keeps")
     ap.add_argument("--limit-margin-deg", type=float, default=10.5, help="clearance from every leg joint limit, on every tick of every run")
     ap.add_argument("--init", help="start the walking stage from data/gait_params_<name>.json (skips the random and in-place stages)")

@@ -1,5 +1,9 @@
 # Run 4 walking recipe: what was kept from the stock duck, and why
 
+> **HISTORY (marked 2026-12-20).** This file describes earlier builds and plans (battery pack, XL330 servos, old
+> masses, delays and gait periods). Do not take numbers from it: the robot's numbers are in
+> `src/mjlab_microduck/robot/robot_facts_nobatt.json`, the roles and the plan in `AGENTS.md`.
+
 Written 2026-12-11 after runs 1-3 on the Feetech build all converged to standing or
 a 3-5 mm shuffle. Every inherited setting of the velocity task was checked against
 measured physics of both robots, and every reward change was tested with a

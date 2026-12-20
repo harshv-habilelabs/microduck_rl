@@ -16,7 +16,7 @@ from mjlab_microduck.robot import microduck_constants as mc
 
 RD = Path(mc.__file__).parent / "microduck"
 MODELS = [f"robot_{f}{b}{n}.xml" for f in ("walk", "groundcontact", "allcollisions")
-          for b in ("", "_backlash") for n in ("", "_nobatt")]
+          for b in ("", "_backlash") for n in ("_nobatt",)]
 BAND_M, SPAN = 0.0005, 0.5
 
 
@@ -44,8 +44,6 @@ def _spans(xml, hip, z_expected):
 
 @pytest.mark.parametrize("xml", MODELS)
 def test_sole_is_flat_at_home(xml):
-    nobatt = xml.endswith("_nobatt.xml")
-    hip = mc.NOBATT_HOME_HIP_PITCH if nobatt else mc.HOME_HIP_PITCH
-    z = mc.NOBATT_HOME_TRUNK_Z if nobatt else mc.HOME_TRUNK_Z
+    hip, z = mc.NOBATT_HOME_HIP_PITCH, mc.NOBATT_HOME_TRUNK_Z
     for side, (sx, sy) in _spans(xml, hip, z).items():
         assert sx >= SPAN and sy >= SPAN, f"{xml} {side}: lowest 0.5 mm spans {sx:.0%} x {sy:.0%} of the sole"

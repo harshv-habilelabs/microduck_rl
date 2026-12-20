@@ -34,7 +34,6 @@ loudly. Which checks a task must pass (checks_for_task):
 By hand:
 
     uv run python scripts/pretrain_gate.py                # the no-battery robot, every check
-    uv run python scripts/pretrain_gate.py --robot battery
     uv run python scripts/pretrain_gate.py --task Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt
 
 Torch-free. Only the model checks (flat_soles, mass) import mujoco.
@@ -441,15 +440,9 @@ SKIP_FLAG = "--skip-pretrain-gate"
 def gated_robot(task_id: str) -> str | None:
     """Which robot's gate a task must pass; None = the task is not gated.
 
-    Gated: every phase-walk task (they imitate the baked reference) and every
-    NoBatt velocity (walk) task, with or without a reference gait. Not gated:
-    get-up and the other tasks, and the battery robot's reference-free velocity
-    tasks (that robot no longer exists; there is nothing measured to compare with)."""
-    if not task_id.startswith("Mjlab-Velocity-"):
-        return None
-    if "-Phase" in task_id:
-        return "nobatt" if "NoBatt" in task_id else "battery"
-    return "nobatt" if "NoBatt" in task_id else None
+    Gated: every velocity (walk) task, with or without a reference gait. Not gated:
+    stand and get-up."""
+    return "nobatt" if task_id.startswith("Mjlab-Velocity-") else None
 
 
 def checks_for_task(task_id: str):
@@ -492,7 +485,7 @@ def main(argv: list[str] | None = None) -> int:
     import argparse
 
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("--robot", default="nobatt", choices=("nobatt", "battery"))
+    p.add_argument("--robot", default="nobatt", choices=("nobatt",))
     p.add_argument("--task", help="a task id: run the checks `train` would run for it (overrides --robot)")
     p.add_argument("--json", action="store_true", help="machine-readable results")
     a = p.parse_args(argv)

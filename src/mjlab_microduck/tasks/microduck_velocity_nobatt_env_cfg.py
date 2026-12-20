@@ -2,7 +2,7 @@
 on the no-battery (tethered) robot.
 
 Task ids: Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt and its -LightDR twin
-(registered in tasks/__init__.py). 61-D actor, no gait clock, no reference gait.
+(registered in tasks/__init__.py). 51-D actor, no gait clock, no reference gait.
 Gated by the pre-training gate's model checks (pretrain_gate.py). Kill criteria:
 scripts/walk_kill_criteria.py.
 
@@ -10,8 +10,8 @@ Built on make_microduck_velocity_env_cfg, so robot actuators, DR, obs, noise and
 delays are this branch's. Three groups of differences from that cfg, each a named
 constant below so one can be changed per run:
 
-1. ROBOT: the no-battery model, its floor detector and its spawn height
-   (swap_to_nobatt, shared with the phase-walk NoBatt tasks).
+1. ROBOT: the plain or LightDR robot entity (swap_to_nobatt, shared with the
+   phase-walk tasks); model, floor sensor and spawn height are the base's.
 
 2. ORIGINAL: reward values this branch's velocity cfg had changed between
    2026-12-09 and 12-11 (runs 3 and 4, on the robot 240 g heavier, the unfitted

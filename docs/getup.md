@@ -1,8 +1,12 @@
 # Get-up task
 
-`Mjlab-GetUp-Flat-MicroDuck` (+ `-Backlash-` twin, + `-LightDR` variants of both),
-`tasks/microduck_getup_env_cfg.py`, experiment names `getup` / `getup_lightdr`.
-Actor observation: the family's 61-D vector (no gait clock), like velocity.
+> Updated 2026-12-20: there is one robot (no battery, tethered). The battery tasks, their reference
+> table and the head / body pose command inputs were removed; the observation is 51-D (53-D with the
+> gait phase). Battery figures further down are kept only as history.
+
+`Mjlab-GetUp-Flat-MicroDuck-NoBatt` (+ `-Backlash-` twin, + `-LightDR` variants of both),
+`tasks/microduck_getup_env_cfg.py`, experiment names `getup_nobatt` / `getup_nobatt_lightdr`.
+Actor observation: the 51-D vector (no gait clock), like velocity.
 
 One policy that stands the robot up from face-down, face-up and side starts and
 ends in the phase-walk HOME stance (trunk z 0.1489 m, every servo at HOME),
@@ -20,7 +24,7 @@ angular velocity < 0.5 rad/s: `mdp.getup_upright_still`).
 (backward knee: hip 0.7658, knee 1.0716, ankle 0.3058; trunk z 0.1469 with the flat collision sole of 2026-12-20, was 0.1494), and everything
 derived from it (goal height in both stand scores and the hand-over metric,
 height_progress ceiling, standing spawn). HOME joint targets come from the robot's
-default_joint_pos. The battery tasks are unchanged (kept, not trained).
+default_joint_pos. The battery tasks were removed on 2026-12-20.
 
 Measured 2026-12-18 (GETUP_COLLISION, sampled exactly like `getup_reset_state`,
 4000 samples per kind; plain and backlash agree within 4 mm):
