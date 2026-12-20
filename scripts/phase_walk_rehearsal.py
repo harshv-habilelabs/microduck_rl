@@ -129,7 +129,8 @@ class Rehearsal:
             cam = mujoco.MjvCamera()
             cam.distance, cam.azimuth, cam.elevation = 0.75, 130, -15
         N = int(T * 50)
-        vel, clear, con, tilt, joints, tgts = [], [], [], [], [], []
+        vel, clear, con, tilt, joints, tgts, load = [], [], [], [], [], [], []
+        cf = np.zeros(6)
         fell = None
         for k in range(N):
             tgt = np.asarray(controller(k, self), float)
@@ -146,14 +147,17 @@ class Rehearsal:
             tilt.append(np.degrees(np.arccos(np.clip(R[2, 2], -1, 1))))
             clear.append([float((d.geom_xpos[g, 2] + self.verts[i] @ d.geom_xmat[g].reshape(3, 3)[2]).min())
                           for i, g in enumerate(self.feet)])
-            touch = [False, False]
+            touch, fz = [False, False], [0.0, 0.0]
             for j in range(d.ncon):
                 g1, g2 = d.contact.geom1[j], d.contact.geom2[j]
                 if self.floor in (g1, g2):
                     g = g2 if g1 == self.floor else g1
                     if g in self.feet:
                         touch[self.feet.index(g)] = True
+                        mujoco.mj_contactForce(m, d, j, cf)
+                        fz[self.feet.index(g)] += float(cf[0])  # normal force, N
             con.append(touch)
+            load.append(fz)
             joints.append(d.qpos[self.qadr].copy())
             tgts.append(tgt)
             if fell is None and (R[2, 2] < FALL_COS or d.xpos[self.trunk, 2] < 0.09):
@@ -180,7 +184,8 @@ class Rehearsal:
             duty=np.round(con[n0:].mean(0), 2).tolist(),
             x_m=round(float(d.qpos[self.free]), 3),
         )
-        return out, dict(frames=frames, joints=np.array(joints), targets=np.array(tgts), contact=con, clear=clear)
+        return out, dict(frames=frames, joints=np.array(joints), targets=np.array(tgts), contact=con, clear=clear,
+                         load=np.array(load), tilt=np.array(tilt), vel=vel)
 
 
 def swings(con, clear, t0):

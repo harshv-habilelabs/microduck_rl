@@ -44,12 +44,10 @@ def nobatt_robot_cfg(backlash: bool = True, light_dr: bool = False):
     return light_dr_robot_cfg(cfg) if light_dr else cfg
 
 
-def make_microduck_phase_walk_nobatt_env_cfg(
-    play: bool = False,
-    rough: bool = False,
-    light_dr: bool = False,
-) -> ManagerBasedRlEnvCfg:
-    cfg = make_microduck_phase_walk_env_cfg(play=play, rough=rough, light_dr=light_dr)
+def swap_to_nobatt(cfg: ManagerBasedRlEnvCfg, light_dr: bool = False) -> ManagerBasedRlEnvCfg:
+    """Put the no-battery robot into a cfg built on the velocity task: robot entity,
+    floor detector on the holder, spawn height. Call AFTER apply_light_dr (the spawn
+    range is shifted as it stands). Shared by the phase-walk and velocity NoBatt tasks."""
     cfg.scene.entities = {**cfg.scene.entities, "robot": nobatt_robot_cfg(backlash=False, light_dr=light_dr)}
 
     sensors, found = [], False
@@ -61,16 +59,26 @@ def make_microduck_phase_walk_nobatt_env_cfg(
     assert found, f"{BATTERY_GROUND_SENSOR} sensor missing: the velocity task changed"
     cfg.scene.sensors = tuple(sensors)
 
-    # The no-battery robot's own reference table (baked about NOBATT_HOME_FRAME).
-    for name in ("imitation", "contact_match"):
-        cfg.rewards[name].params = {**cfg.rewards[name].params, "reference": "nobatt"}
-
     term = cfg.events["reset_base"]
     z_lo, z_hi = term.params["pose_range"]["z"]
     assert z_lo == HOME_TRUNK_Z, (z_lo, HOME_TRUNK_Z)
     dz = NOBATT_HOME_TRUNK_Z - HOME_TRUNK_Z
     pose_range = {**term.params["pose_range"], "z": (z_lo + dz, z_hi + dz)}
     cfg.events["reset_base"] = replace(term, params={**term.params, "pose_range": pose_range})
+    return cfg
+
+
+def make_microduck_phase_walk_nobatt_env_cfg(
+    play: bool = False,
+    rough: bool = False,
+    light_dr: bool = False,
+) -> ManagerBasedRlEnvCfg:
+    cfg = make_microduck_phase_walk_env_cfg(play=play, rough=rough, light_dr=light_dr)
+    swap_to_nobatt(cfg, light_dr=light_dr)
+
+    # The no-battery robot's own reference table (baked about NOBATT_HOME_FRAME).
+    for name in ("imitation", "contact_match"):
+        cfg.rewards[name].params = {**cfg.rewards[name].params, "reference": "nobatt"}
     return cfg
 
 

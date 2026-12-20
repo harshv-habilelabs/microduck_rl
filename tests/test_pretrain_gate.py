@@ -1,7 +1,8 @@
 """The pre-training gate (src/mjlab_microduck/pretrain_gate.py).
 
 Two things are locked here: each check fails on the fault it exists for and passes
-on a gait the hardware can do, and `train <Phase task>` really is refused.
+on a gait the hardware can do, and `train <walk task>` really is refused (-Phase
+tasks on every check, the reference-free NoBatt walk on the model checks).
 """
 
 import copy
@@ -17,7 +18,7 @@ LEGS = ["left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_an
         "right_hip_yaw", "right_hip_roll", "right_hip_pitch", "right_knee", "right_ankle"]
 
 
-def _reference(period=0.6, amp_deg=15.0, home_knee=0.6, bins=70):
+def _reference(period=0.6, amp_deg=15.0, home_knee=0.6, bins=60):
     """A sinusoidal gait: every leg joint swings +-amp_deg about HOME once per cycle."""
     phase = 2 * np.pi * np.arange(bins) / bins
     wave = math.radians(amp_deg) * np.sin(phase)
@@ -101,10 +102,45 @@ def test_a_crashing_check_counts_as_failed():
     assert any("crashed" in r.detail for r in results)
 
 
+ARM_A = "Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt"
+
+
 def test_gated_tasks():
     assert pg.gated_robot("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR") == "nobatt"
     assert pg.gated_robot("Mjlab-Velocity-Flat-MicroDuck-Phase") == "battery"
     assert pg.gated_robot("Mjlab-Velocity-Flat-MicroDuck") is None
+    # the reference-free walk on the no-battery robot is gated too
+    assert pg.gated_robot(ARM_A) == "nobatt" and pg.gated_robot(ARM_A + "-LightDR") == "nobatt"
+    assert pg.gated_robot("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt") is None
+
+
+def test_model_checks_for_every_nobatt_walk_reference_checks_only_for_phase():
+    names = lambda checks: [c.__name__.removeprefix("check_") for c in checks]  # noqa: E731
+    assert names(pg.MODEL_CHECKS) == ["flat_soles", "mass", "command_delay", "firmware_gain"]
+    assert names(pg.REFERENCE_CHECKS) == ["joint_speed", "target_speed", "limit_margin", "cadence", "home"]
+    assert pg.checks_for_task(ARM_A) == pg.MODEL_CHECKS == pg.checks_for_task(ARM_A + "-LightDR")
+    assert pg.checks_for_task("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt") == pg.CHECKS
+    assert set(pg.MODEL_CHECKS) <= set(pg.checks_for_task("Mjlab-Velocity-Flat-MicroDuck-Phase"))
+    assert pg.checks_for_task("Mjlab-Velocity-Flat-MicroDuck") == ()
+
+
+def test_every_registered_nobatt_walk_task_is_gated():
+    import mjlab_microduck.tasks  # noqa: F401
+    from mjlab.tasks.registry import list_tasks
+
+    walks = [t for t in list_tasks() if t.startswith("Mjlab-Velocity-") and "NoBatt" in t]
+    assert ARM_A in walks and len(walks) >= 4
+    for t in walks:
+        assert pg.gated_robot(t) == "nobatt", t
+        assert set(pg.MODEL_CHECKS) <= set(pg.checks_for_task(t)), t
+
+
+def test_a_broken_reference_does_not_stop_the_model_checks():
+    inp = pg.load_inputs("nobatt")
+    inp.reference = {}
+    results = pg.run_gate(inp, pg.MODEL_CHECKS)
+    assert [r.check for r in results] == ["flat_soles", "mass", "command_delay", "firmware_gain"]
+    assert not any("crashed" in r.detail for r in results), results
 
 
 # --- the files in this repo -------------------------------------------------
@@ -131,7 +167,7 @@ TASK = "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR"
 def _blocked(monkeypatch):
     bad = [pg.Result("cadence", pg.FAIL, "too fast", "slow down")]
     monkeypatch.setattr(pg, "load_inputs", lambda robot: robot)
-    monkeypatch.setattr(pg, "run_gate", lambda inp: bad)
+    monkeypatch.setattr(pg, "run_gate", lambda inp, checks=None: bad)
 
 
 def test_train_is_refused_when_the_gate_fails(monkeypatch, capsys):
@@ -141,6 +177,23 @@ def test_train_is_refused_when_the_gate_fails(monkeypatch, capsys):
         pg.maybe_run_pretrain_gate()
     assert exc.value.code == 1
     assert "Training refused" in capsys.readouterr().err
+
+
+def test_reference_free_nobatt_train_runs_only_the_model_checks(monkeypatch, capsys):
+    seen = {}
+
+    def fake(inp, checks=None):
+        seen["checks"] = checks
+        return [pg.Result("flat_soles", pg.FAIL, "edge", "")]
+
+    monkeypatch.setattr(pg, "load_inputs", lambda robot: robot)
+    monkeypatch.setattr(pg, "run_gate", fake)
+    monkeypatch.setattr(sys, "argv", ["train", ARM_A, "--env.scene.num-envs", "64"])
+    with pytest.raises(SystemExit) as exc:
+        pg.maybe_run_pretrain_gate()
+    assert exc.value.code == 1 and seen["checks"] == pg.MODEL_CHECKS
+    err = capsys.readouterr().err
+    assert "Training refused" in err and "reference checks do not apply" in err
 
 
 def test_skip_flag_trains_anyway_and_is_consumed(monkeypatch, capsys):

@@ -1,10 +1,11 @@
 from mjlab_microduck.pretrain_gate import maybe_run_pretrain_gate
 from mjlab_microduck.train_hook import maybe_init_checkpoint, maybe_submit_to_hf_jobs
 
-# `train <Phase task>` first has to pass the pre-training gate (pretrain_gate.py):
-# reference gait vs the servo's speed, the joint limits, the original's cadence, and
-# the model vs the measured robot. Exits 1 here if it fails, before a job is submitted
-# or a GPU is touched; `--skip-pretrain-gate` overrides. A no-op for other tasks.
+# `train <walk task>` first has to pass the pre-training gate (pretrain_gate.py): the
+# model vs the measured robot for every NoBatt walk task, plus, for -Phase tasks, the
+# reference gait vs the servo's speed, the joint limits and the original's cadence.
+# Exits 1 here if it fails, before a job is submitted or a GPU is touched;
+# `--skip-pretrain-gate` overrides. A no-op for other tasks.
 maybe_run_pretrain_gate()
 # `train <task> ... --hf-jobs` submits to HF Jobs and exits here, before any
 # of the cfg imports below: this module is what mjlab's plugin loader pulls
@@ -102,6 +103,11 @@ from .microduck_phase_walk_nobatt_env_cfg import (
     nobatt_robot_cfg,
     MicroduckPhaseWalkNoBattLightDrRlCfg,
     MicroduckPhaseWalkNoBattRlCfg,
+)
+from .microduck_velocity_nobatt_env_cfg import (
+    make_microduck_velocity_nobatt_env_cfg,
+    MicroduckVelocityNoBattLightDrRlCfg,
+    MicroduckVelocityNoBattRlCfg,
 )
 from .backlash import make_backlash_variant
 
@@ -345,6 +351,10 @@ _BACKLASH_TASKS = (
     # detector batteryholder_collision (microduck_phase_walk_nobatt_env_cfg.py).
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt", make_microduck_phase_walk_nobatt_env_cfg, {}, MicroduckPhaseWalkNoBattRlCfg, nobatt_robot_cfg()),
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR", make_microduck_phase_walk_nobatt_env_cfg, {"light_dr": True}, MicroduckPhaseWalkNoBattLightDrRlCfg, nobatt_robot_cfg(light_dr=True)),
+    # Arm A of the walk A/B: the original's reference-free recipe on the no-battery robot
+    # (microduck_velocity_nobatt_env_cfg.py). 61-D actor.
+    ("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt", make_microduck_velocity_nobatt_env_cfg, {}, MicroduckVelocityNoBattRlCfg, nobatt_robot_cfg()),
+    ("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_velocity_nobatt_env_cfg, {"light_dr": True}, MicroduckVelocityNoBattLightDrRlCfg, nobatt_robot_cfg(light_dr=True)),
     ("Mjlab-GetUp-Flat-Backlash-MicroDuck", make_microduck_getup_env_cfg, {}, MicroduckGetUpRlCfg, MICRODUCK_GETUP_BACKLASH_ROBOT_CFG),
     ("Mjlab-GetUp-Flat-Backlash-MicroDuck-LightDR", make_microduck_getup_env_cfg, {"light_dr": True}, MicroduckGetUpLightDrRlCfg, light_dr_robot_cfg(MICRODUCK_GETUP_BACKLASH_ROBOT_CFG)),
     ("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt", make_microduck_getup_env_cfg, {"nobatt": True}, MicroduckGetUpNoBattRlCfg, MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG),

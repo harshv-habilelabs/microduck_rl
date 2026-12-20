@@ -23,12 +23,19 @@ robot:
     command_delay    does the sim's delay range cover the measured delay?
     firmware_gain    (warning) is the robot's servo gain the one the sim trains?
 
-FAIL blocks training. WARN never blocks. `train <Phase task>` runs the gate
+FAIL blocks training. WARN never blocks. `train <walk task>` runs the gate
 before anything else (tasks/__init__.py); `--skip-pretrain-gate` overrides it,
-loudly. By hand:
+loudly. Which checks a task must pass (checks_for_task):
 
-    uv run python scripts/pretrain_gate.py                # the no-battery robot
+    -Phase tasks (imitate the baked reference)     all of them
+    NoBatt velocity tasks (no reference gait)      the model checks: flat_soles,
+                                                   mass, command_delay, firmware_gain
+
+By hand:
+
+    uv run python scripts/pretrain_gate.py                # the no-battery robot, every check
     uv run python scripts/pretrain_gate.py --robot battery
+    uv run python scripts/pretrain_gate.py --task Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt
 
 Torch-free. Only the model checks (flat_soles, mass) import mujoco.
 """
@@ -111,7 +118,7 @@ class GateInputs:
     def __init__(self, robot: str, reference: dict, limits_rad: dict[str, tuple[float, float]],
                  facts: dict | None, deploy_constants: dict | None, scene: Path | None,
                  sim_delay_ms: tuple[float, float] | None, sim_kp_fw: float | None,
-                 servo_speed_rad_s: float):
+                 servo_speed_rad_s: float, home: list[float] | None = None):
         self.robot = robot
         self.reference = reference
         self.limits_rad = limits_rad
@@ -121,6 +128,8 @@ class GateInputs:
         self.sim_delay_ms = sim_delay_ms
         self.sim_kp_fw = sim_kp_fw
         self.servo_speed_rad_s = servo_speed_rad_s
+        # HOME for the model checks (14 joints, rad). Default: the reference table's.
+        self.home = home if home is not None else (reference or {}).get("home")
 
 
 def _fact(facts: dict | None, key: str, field: str = "value"):
@@ -155,7 +164,10 @@ def load_inputs(robot: str = "nobatt") -> GateInputs:
     from mjlab_microduck.robot import servo_specs
 
     suffix = "_nobatt" if robot == "nobatt" else ""
-    reference = json.loads(Path(REFERENCE_PATHS[robot]).read_text())
+    try:
+        reference = json.loads(Path(REFERENCE_PATHS[robot]).read_text())
+    except (OSError, ValueError):  # the model checks must still run; the reference checks then crash = FAIL
+        reference = {}
     limits = mjcf_joint_limits(_ROBOT_DIR / f"robot_walk{suffix}.xml")
     facts_path = _PKG / "robot" / f"robot_facts_{robot}.json"
     facts = json.loads(facts_path.read_text()) if facts_path.exists() else None
@@ -175,8 +187,9 @@ def load_inputs(robot: str = "nobatt") -> GateInputs:
             sim_kp = (deploy.get("servo_kp_fw") or {}).get("st3215")
 
     speed = _fact(facts, "st3215_no_load_speed_rad_s") or servo_specs.ST3215_HS.max_speed_rad_s
+    home = reference.get("home") or (deploy or {}).get("home_rad")
     return GateInputs(robot, reference, limits, facts, deploy, scene if scene.exists() else None,
-                      sim_delay, sim_kp, float(speed))
+                      sim_delay, sim_kp, float(speed), home=home)
 
 
 # ---------------------------------------------------------------------------
@@ -324,7 +337,9 @@ def model_mass_kg(scene: Path) -> float:
 def check_flat_soles(inp: GateInputs) -> Result:
     if inp.scene is None:
         return Result("flat_soles", FAIL, "no walk scene for this robot", "")
-    spans = sole_contact_spans(inp.scene, np.asarray(inp.reference["home"], float))
+    if inp.home is None:
+        return Result("flat_soles", FAIL, "no HOME to pose the model at", "")
+    spans = sole_contact_spans(inp.scene, np.asarray(inp.home, float))
     if not spans:
         return Result("flat_soles", FAIL, "no *foot_collision geom found in the model", "")
     worst = min(spans.items(), key=lambda kv: min(kv[1]))
@@ -377,13 +392,16 @@ def check_firmware_gain(inp: GateInputs) -> Result:
                   f"Deploy this policy with P = {inp.sim_kp_fw:.0f} on the leg servos, then update the facts file")
 
 
-CHECKS = (check_joint_speed, check_target_speed, check_limit_margin, check_cadence, check_home,
-          check_flat_soles, check_mass, check_command_delay, check_firmware_gain)
+#: Compare the baked reference gait with the hardware: only for tasks that imitate it.
+REFERENCE_CHECKS = (check_joint_speed, check_target_speed, check_limit_margin, check_cadence, check_home)
+#: Compare the model that is trained with the measured robot: every walk task.
+MODEL_CHECKS = (check_flat_soles, check_mass, check_command_delay, check_firmware_gain)
+CHECKS = REFERENCE_CHECKS + MODEL_CHECKS
 
 
-def run_gate(inp: GateInputs) -> list[Result]:
+def run_gate(inp: GateInputs, checks=None) -> list[Result]:
     out = []
-    for check in CHECKS:
+    for check in (CHECKS if checks is None else checks):
         try:
             out.append(check(inp))
         except Exception as exc:  # a check that cannot run has not passed
@@ -395,8 +413,10 @@ def passed(results: list[Result]) -> bool:
     return all(r.status != FAIL for r in results)
 
 
-def format_report(robot: str, results: list[Result]) -> str:
-    lines = [f"Pre-training gate, robot '{robot}'", ""]
+def format_report(robot: str, results: list[Result], task_id: str | None = None) -> str:
+    lines = [f"Pre-training gate, robot '{robot}'" + (f", task {task_id}" if task_id else ""), ""]
+    if len(results) < len(CHECKS):
+        lines += ["  (no reference gait in this task: the reference checks do not apply)", ""]
     for r in results:
         lines.append(f"  [{r.status}] {r.check:<14} {r.detail}")
         if r.fix and r.status != PASS:
@@ -418,14 +438,27 @@ SKIP_FLAG = "--skip-pretrain-gate"
 def gated_robot(task_id: str) -> str | None:
     """Which robot's gate a task must pass; None = the task is not gated.
 
-    Gated: every phase-walk task (they imitate the baked reference)."""
-    if "-Phase" not in task_id:
+    Gated: every phase-walk task (they imitate the baked reference) and every
+    NoBatt velocity (walk) task, with or without a reference gait. Not gated:
+    get-up and the other tasks, and the battery robot's reference-free velocity
+    tasks (that robot no longer exists; there is nothing measured to compare with)."""
+    if not task_id.startswith("Mjlab-Velocity-"):
         return None
-    return "nobatt" if "NoBatt" in task_id else "battery"
+    if "-Phase" in task_id:
+        return "nobatt" if "NoBatt" in task_id else "battery"
+    return "nobatt" if "NoBatt" in task_id else None
+
+
+def checks_for_task(task_id: str):
+    """The checks a gated task must pass: the model checks always, the reference
+    checks only when the task imitates the reference (-Phase)."""
+    if gated_robot(task_id) is None:
+        return ()
+    return CHECKS if "-Phase" in task_id else MODEL_CHECKS
 
 
 def maybe_run_pretrain_gate() -> None:
-    """On `train <Phase task>`: run the gate and exit 1 if it fails. No-op otherwise."""
+    """On `train <gated walk task>`: run the gate and exit 1 if it fails. No-op otherwise."""
     from mjlab_microduck.train_hook import _invoked_as_train
 
     if not _invoked_as_train():
@@ -435,11 +468,12 @@ def maybe_run_pretrain_gate() -> None:
     if skip and "--hf-jobs" not in args:
         # A `--hf-jobs` submission forwards the flag: the job's own `train` consumes it.
         sys.argv[1:] = [a for a in args if a != SKIP_FLAG]
-    robot = next((r for r in map(gated_robot, args) if r), None)
-    if robot is None:
+    task_id = next((a for a in args if gated_robot(a)), None)
+    if task_id is None:
         return
-    results = run_gate(load_inputs(robot))
-    print(format_report(robot, results), file=sys.stderr, flush=True)
+    robot = gated_robot(task_id)
+    results = run_gate(load_inputs(robot), checks_for_task(task_id))
+    print(format_report(robot, results, task_id), file=sys.stderr, flush=True)
     if passed(results):
         return
     if skip:
@@ -456,13 +490,20 @@ def main(argv: list[str] | None = None) -> int:
 
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--robot", default="nobatt", choices=("nobatt", "battery"))
+    p.add_argument("--task", help="a task id: run the checks `train` would run for it (overrides --robot)")
     p.add_argument("--json", action="store_true", help="machine-readable results")
     a = p.parse_args(argv)
-    results = run_gate(load_inputs(a.robot))
+    robot, checks = a.robot, None
+    if a.task:
+        robot, checks = gated_robot(a.task), checks_for_task(a.task)
+        if robot is None:
+            print(f"{a.task} is not a gated task")
+            return 0
+    results = run_gate(load_inputs(robot), checks)
     if a.json:
         print(json.dumps([r.__dict__ for r in results], indent=2))
     else:
-        print(format_report(a.robot, results))
+        print(format_report(robot, results, a.task))
     return 0 if passed(results) else 1
 
 
