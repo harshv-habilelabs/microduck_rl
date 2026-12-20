@@ -378,7 +378,7 @@
     <mesh name="cad_knee_to_foot_m_left" file="cad/cad_knee_to_foot_m_left.stl" />
     <mesh name="cad_knee_to_foot_m_left_hull" file="cad/cad_knee_to_foot_m_left.stl" maxhullvert="64" />
     <mesh name="cad_foot_left" file="cad/cad_foot_left.stl" />
-    <mesh name="cad_foot_left_hull" file="cad/cad_foot_left.stl" maxhullvert="64" />
+    <mesh name="cad_foot_left_hull" file="cad/cad_foot_left_sole.stl" />
     <mesh name="cad_hip_motorplate_right" file="cad/cad_hip_motorplate_right.stl" />
     <mesh name="cad_hip_motorplate_right_hull" file="cad/cad_hip_motorplate_right.stl" maxhullvert="64" />
     <mesh name="cad_yaw_to_roll_right" file="cad/cad_yaw_to_roll_right.stl" />
@@ -400,7 +400,7 @@
     <mesh name="cad_knee_to_foot_m_right" file="cad/cad_knee_to_foot_m_right.stl" />
     <mesh name="cad_knee_to_foot_m_right_hull" file="cad/cad_knee_to_foot_m_right.stl" maxhullvert="64" />
     <mesh name="cad_foot_right" file="cad/cad_foot_right.stl" />
-    <mesh name="cad_foot_right_hull" file="cad/cad_foot_right.stl" maxhullvert="64" />
+    <mesh name="cad_foot_right_hull" file="cad/cad_foot_right_sole.stl" />
     <mesh name="cad_body_to_neck_m" file="cad/cad_body_to_neck_m.stl" />
     <mesh name="cad_body_to_neck_m_hull" file="cad/cad_body_to_neck_m.stl" maxhullvert="64" />
     <mesh name="cad_pitch_m_holder" file="cad/cad_pitch_m_holder.stl" />

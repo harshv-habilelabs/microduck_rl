@@ -21,7 +21,7 @@ policy that worked in the viewer and failed on hardware.
 > (nor their `_nobatt` twins, `--no-battery`):
 > change the generator and re-run it. Model: 1360 g / 1120 g without the pack (Dec 9 body CAD + Dec 16 head CAD + estimated
 > electronics, then calibrated to the weighed robot: `MASS_CALIBRATION` in the generator), joint zero = CAD assembly
-> pose (knee bent 31 deg FORWARD there), HOME = backward (bird-style) knees, 30 deg, solved on the model (trunk z 0.1492). The neck servo's case is the
+> pose (knee bent 31 deg FORWARD there), HOME = backward (bird-style) knees, 30 deg, solved on the model (trunk z 0.1467; feet collide through a flat sole cut 2.5 mm into the CAD hull, `FOOT_SOLE_CUT_MM`). The neck servo's case is the
 > neck link. The head is drawn, not yet built or weighed. The ST3215-HS model is fitted on the robot (2026-12-19, PWM slew + 1.5 A current
 > limit in `motors.FeetechActuator`, stateful); the SCS0009 one is still estimated, so **do not deploy** (`servo_specs.RETARGET_BLOCKERS`).
 > Read `docs/ROADMAP.md` (plan), `docs/robot_settings.md` (what the robot must

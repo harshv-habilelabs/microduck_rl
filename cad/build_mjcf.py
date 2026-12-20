@@ -284,6 +284,17 @@ LEG = [
     ("ankle_left", "ankle_right", "ankle", ["Foot_%s"], []),
 ]
 FOOT_BODY = {"left": "ankle_left", "right": "ankle_right"}
+# Foot COLLISION sole (2026-12-20). The designer's "Foot Trial" sole is faceted:
+# its two largest bottom faces are rolled ~3 deg outward-up (and there is a
+# ~0.7 mm crown along x), so its convex hull stands on the inner edge only (the
+# lowest 0.5 mm spanned 56 % of the sole's length, 2 % of its width). The real
+# robot stands flat on its soles (tips at ~7 deg back / ~8 deg forward). The
+# collision hull is therefore cut by a plane that is level with the floor when
+# the foot is flat (trunk-level at joint zero, and at HOME, where hip + ankle
+# = knee keeps the foot's orientation), FOOT_SOLE_CUT_MM above the hull's
+# lowest point: 2.5 mm leaves a flat face covering ~98 % x 97 % of the sole
+# outline. The visual mesh and the mass properties stay the CAD's.
+FOOT_SOLE_CUT_MM = 2.5
 HEAD_SITES = ("head_camera", "tof", "head_imu", "mouth_tip")
 HEAD_BODY_NAMES = ("neck", "neck_pitch", "yaw_roll_motion", "jaw_soft")
 HEAD_EXCLUDES = (("jaw_soft", "neck_pitch"), ("jaw_soft", "neck"), ("yaw_roll_motion", "neck"))
@@ -361,6 +372,34 @@ def write_stl(path: Path, T: np.ndarray):
         f.write(b"cad/build_mjcf.py".ljust(80, b" "))
         f.write(struct.pack("<I", len(T)))
         f.write(rec.tobytes())
+
+
+def flat_sole_tris(Tb: np.ndarray, up: np.ndarray, cut_mm: float = FOOT_SOLE_CUT_MM) -> np.ndarray:
+    """Convex hull of a foot (body-frame mm triangles) cut by the plane normal
+    to `up` (body-frame unit vector, world-up when the foot is flat) at
+    `cut_mm` above its lowest point: a flat sole. Returns hull triangles (mm)."""
+    from scipy.spatial import ConvexHull
+
+    V = Tb.reshape(-1, 3)
+    H = ConvexHull(V)
+    P = V[H.vertices]
+    h = V @ up
+    hc = h.min() + cut_mm
+    keep = [P[(P @ up) >= hc]]
+    for simplex in H.simplices:                       # hull edges crossing the plane
+        for a, b in ((0, 1), (1, 2), (2, 0)):
+            pa, pb = V[simplex[a]], V[simplex[b]]
+            ha, hb = pa @ up, pb @ up
+            if (ha - hc) * (hb - hc) < 0:
+                keep.append((pa + (hc - ha) / (hb - ha) * (pb - pa))[None])
+    Q = np.unique(np.round(np.concatenate(keep), 6), axis=0)
+    C = ConvexHull(Q)
+    T = Q[C.simplices]
+    c = Q.mean(0)                                     # outward winding
+    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    flip = np.einsum("ij,ij->i", n, T[:, 0] - c) < 0
+    T[flip] = T[flip][:, [0, 2, 1]]
+    return T
 
 
 def cluster(T: np.ndarray, grid: float) -> np.ndarray:
@@ -688,6 +727,8 @@ def build(asm: Path, batt: Path | None, robot_dir: Path, vis_grid: float, no_bat
                     raise SystemExit(f"--no-battery: mesh {slug}.stl missing; run the battery build first")
             else:
                 write_stl(mesh_dir / f"{slug}.stl", cluster(Tb / 1000.0, vis_grid / 1000.0))
+                if kind == "foot":       # flat collision sole (FOOT_SOLE_CUT_MM)
+                    write_stl(mesh_dir / f"{slug}_sole.stl", flat_sole_tris(Tb, R[2, :]) / 1000.0)
             # full-resolution hull source for collision (vertices only matter)
             glist.append(dict(slug=slug, kind=kind, name=name, tb=Tb))
         geoms[b] = glist
@@ -918,7 +959,10 @@ def rewrite(path: Path, bodies, geoms, sites, ranges, out: Path | None = None, n
         for g in gl:
             f = f"{MESH_SUBDIR}/{g['slug']}.stl"
             asset.append(ET.Element("mesh", {"name": g["slug"], "file": f}))
-            if g["kind"] != "battery":
+            if g["kind"] == "foot":       # flat sole, all its hull vertices (FOOT_SOLE_CUT_MM)
+                asset.append(ET.Element("mesh", {"name": g["slug"] + "_hull",
+                                                 "file": f"{MESH_SUBDIR}/{g['slug']}_sole.stl"}))
+            elif g["kind"] != "battery":
                 asset.append(ET.Element("mesh", {"name": g["slug"] + "_hull", "file": f,
                                                  "maxhullvert": "64"}))
     for n, rgba in MATERIALS.items():

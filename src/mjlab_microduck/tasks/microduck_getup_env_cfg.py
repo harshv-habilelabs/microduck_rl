@@ -83,7 +83,7 @@ STEP_DT = 0.02  # 4 x 5 ms physics steps (velocity template); test-locked
 # data. Spawn z bands (trunk origin above the floor) are MEASURED on this model
 # (2026-12-16, docs/getup.md "Spawn heights"): the lowest z with no colliding
 # hull under the floor, HOME joints: face-down 0.074, face-up 0.117, side 0.086,
-# standing HOME_TRUNK_Z (0.1492 with the backward-knee HOME, 2026-12-18; lying
+# standing HOME_TRUNK_Z (0.1467 with the backward-knee HOME and the flat sole, 2026-12-20; lying
 # bands re-checked then: unchanged within 0.5 mm); random joints (HOME +- 0.6 x half-range), any lying start:
 # up to 0.141. Bands start a few mm above, so the drop is short.
 # --------------------------------------------------------------------------- #
