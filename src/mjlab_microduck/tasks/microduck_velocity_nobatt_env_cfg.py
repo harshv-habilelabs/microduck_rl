@@ -68,9 +68,15 @@ REMOVED_REWARDS = ("single_support", "swing_peak")   # added in run 4; not in th
 # 9.8 mm of leg shortening at the limit, 5.6 mm staying 10 deg clear of it (the
 # kill criterion), plus at most 3.7 mm from straightening the stance leg. The
 # original's 20 mm target (25 % of ITS leg, with 90 deg of knee room) cannot be
-# reached here; a target above what the leg can do pays the policy for parking the
-# knee on its stop. 6 mm = what the swing leg alone can do with the margin kept.
-SWING_TARGET_HEIGHT = 0.006
+# reached here; a target above what the robot can do pays the policy for parking the
+# knee on its stop. The reward measures sole height above the floor, which is leg
+# shortening PLUS the stance leg's stretch and the trunk rocking onto the stance
+# foot: 5.6 + 3.7 = 9.3 mm from the legs alone, and the scripted-gait search
+# (2026-12-20, 0.50 s cycle, deployment sim, every leg joint >= 9.7 deg from its
+# limit, joint speed <= 2.7 rad/s) measured 9.8-10.4 mm stepping in place and
+# 8.4-8.9 mm at full stride. 9 mm = that; the first version's 6 mm counted the
+# swing knee alone.
+SWING_TARGET_HEIGHT = 0.009
 
 # Joint-limit margin. The original never needed one (knee +-90 deg about a HOME of
 # 0). Here the only way to more lift is into the knee stop, and mjlab's

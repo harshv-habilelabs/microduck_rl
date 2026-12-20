@@ -101,8 +101,9 @@ def test_reward_signs():
 
 
 def test_swing_target_fits_the_knee():
-    """The foot-lift target is no more than the leg can shorten while the knee stays
-    the kill criterion's 10 deg from its limit."""
+    """The foot-lift target (sole height above the floor) is no more than the swing leg
+    can shorten with the knee the kill criterion's 10 deg from its limit, plus what the
+    stance leg can stretch."""
     leg, l1, l2, knee_room, _, _ = _leg_geometry()
     reach = lambda bend: math.sqrt(l1**2 + l2**2 + 2 * l1 * l2 * math.cos(bend))  # noqa: E731
     bend0 = math.acos((leg**2 - l1**2 - l2**2) / (2 * l1 * l2))
@@ -112,7 +113,9 @@ def test_swing_target_fits_the_knee():
     cfg = _load(TASK)
     for k in ("foot_clearance", "foot_swing_height"):
         t = cfg.rewards[k].params["target_height"]
-        assert t == va.SWING_TARGET_HEIGHT and 0.004 <= t <= usable + 0.001, (k, t, usable)
+        stretch = (l1 + l2) - leg
+        assert stretch == pytest.approx(0.0037, abs=3e-4)
+        assert t == va.SWING_TARGET_HEIGHT and 0.004 <= t <= usable + stretch, (k, t, usable, stretch)
 
 
 def test_limit_margin_term_covers_the_ten_leg_joints_at_ten_degrees():
