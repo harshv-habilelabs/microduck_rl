@@ -109,6 +109,12 @@ from .microduck_velocity_nobatt_env_cfg import (
     MicroduckVelocityNoBattLightDrRlCfg,
     MicroduckVelocityNoBattRlCfg,
 )
+from .microduck_stand_nobatt_env_cfg import (
+    make_microduck_stand_nobatt_env_cfg,
+    stand_robot_cfg,
+    MicroduckStandNoBattLightDrRlCfg,
+    MicroduckStandNoBattRlCfg,
+)
 from .backlash import make_backlash_variant
 
 # Standard velocity task
@@ -355,6 +361,10 @@ _BACKLASH_TASKS = (
     # (microduck_velocity_nobatt_env_cfg.py). 61-D actor.
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt", make_microduck_velocity_nobatt_env_cfg, {}, MicroduckVelocityNoBattRlCfg, nobatt_robot_cfg()),
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_velocity_nobatt_env_cfg, {"light_dr": True}, MicroduckVelocityNoBattLightDrRlCfg, nobatt_robot_cfg(light_dr=True)),
+    # No-battery standing balance (stand still + push/lean recovery), the walk's 63-D obs
+    # contract, zero twist + [0, 0] phase (microduck_stand_nobatt_env_cfg.py).
+    ("Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt", make_microduck_stand_nobatt_env_cfg, {}, MicroduckStandNoBattRlCfg, stand_robot_cfg()),
+    ("Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_stand_nobatt_env_cfg, {"light_dr": True}, MicroduckStandNoBattLightDrRlCfg, stand_robot_cfg(light_dr=True)),
     ("Mjlab-GetUp-Flat-Backlash-MicroDuck", make_microduck_getup_env_cfg, {}, MicroduckGetUpRlCfg, MICRODUCK_GETUP_BACKLASH_ROBOT_CFG),
     ("Mjlab-GetUp-Flat-Backlash-MicroDuck-LightDR", make_microduck_getup_env_cfg, {"light_dr": True}, MicroduckGetUpLightDrRlCfg, light_dr_robot_cfg(MICRODUCK_GETUP_BACKLASH_ROBOT_CFG)),
     ("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt", make_microduck_getup_env_cfg, {"nobatt": True}, MicroduckGetUpNoBattRlCfg, MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG),
