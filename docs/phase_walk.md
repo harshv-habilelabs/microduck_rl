@@ -18,12 +18,14 @@ inputs appended at indices 61 and 62 (63-D). One definition:
 `mdp.phase_walk_*`, and by `scripts/infer_policy.py --phase-obs`).
 
 ```
-phase(k)   = frac(phase0 + k * 0.02 / 0.35)        k = policy tick, 0 at the first inference
+phase(k)   = frac(phase0 + k * 0.02 / 0.50)        k = policy tick, 0 at the first inference
 walking    = max(|vx|, |vy|, |wz|) > 1e-3          the twist fed to the policy (obs 48..50)
 obs[61:63] = [sin(2 pi phase), cos(2 pi phase)]    if walking, else [0, 0]
 ```
 
-- Gait period 0.35 s (2.857 Hz, 17.5 ticks per cycle, two steps per cycle).
+- Gait period 0.50 s (2 Hz, 25 ticks per cycle, two steps per cycle): `reference.GAIT_PERIOD_S`,
+  the one value the bake, the rewards and `deploy/make_constants.py` read. It was 0.35 s until 2026-12-20
+  (that reference needed the knee at 99 % of the servo's no-load speed; `pretrain_gate.py`).
 - The clock is free-running: it advances every tick, also while standing, and is
   never re-synchronised. `phase0` is random per episode in training; a runtime
   starts at 0.
@@ -67,6 +69,16 @@ bake's deployment sim, both robots; provenance in the file).
   open-loop (5-6 of 6; the knee-forward table walked open-loop at stride 0.25 and 0.5).
   The policy has to supply the balance; the reference only says what the legs and
   feet do when.
+- **0.50 s no-battery table (2026-12-20, flat soles)**: searched with
+  `scripts/search_phase_gait.py` (per-tick 10 deg limit margin), baked from
+  `gait_params_walk_slow_bk.json`. With its feedback in the deployment sim: lift
+  9.0-11.2 mm, 0.085 m/s at full stride, 0 falls in 6 runs per stride, 100 %
+  alternating steps, joint speed <= 3.1 rad/s; the table itself stays 10.2 deg from
+  the nearest CAD limit (hip roll), the feedback runs come to 9.8 deg on single ticks.
+  A 0.60 s cycle does not walk on this robot (lift 3 mm, 0.02 m/s). Replayed open
+  loop the table lifts 1-2 mm at strides <= 0.5 and falls in 1-2 of 6 runs at half
+  and full stride. **Never replay the table on the robot: it is an imitation
+  target for training, not a controller.**
 - Not crouched any more: HOME is ~0.18 rad rms from the walking reference (was
   ~0.39), so holding HOME under a walk command earns imitation 0.42-0.49 of 1 (was
   0.15). The two kernel widths below were chosen for the crouched gait.
@@ -80,7 +92,7 @@ the reference contact + reference base-velocity terms), action_rate -0.5, torque
 
 | term | weight | what |
 |---|---|---|
-| `track_linear_velocity` | 2.5 | `exp(-\|cmd_xy - v_xy\|^2 / 0.1^2)`, v = body-frame velocity averaged over ~one gait cycle (EMA, tau 0.35 s), vz ignored |
+| `track_linear_velocity` | 2.5 | `exp(-\|cmd_xy - v_xy\|^2 / 0.1^2)`, v = body-frame velocity averaged over one gait cycle (EMA, tau = the gait period), vz ignored |
 | `track_angular_velocity` | 1.25 | `exp(-(cmd_wz - wz)^2 / 0.35^2)`, yaw rate only, same averaging |
 | `alive` | 1.0 | 1 per step until termination |
 | `imitation` | 1.5 | `e = mean_j (q_j - q_ref_j)^2` over the 10 leg joints (encoder view); `0.5 exp(-e/0.12^2) + 0.5 exp(-e/0.35^2)` |

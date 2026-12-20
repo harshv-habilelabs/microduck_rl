@@ -23,7 +23,13 @@ from pathlib import Path
 
 import numpy as np
 
-GAIT_PERIOD_S = 0.35  # one full left+right cycle; 2.857 Hz (17.5 control ticks)
+# One full left+right cycle: 0.50 s = 25 control ticks, 4 steps/s. THE gait period:
+# the bake, the imitation reward, the velocity-averaging window (phase-walk cfg
+# VEL_TAU_S) and deploy/make_constants.py all read this constant. It was 0.35 s
+# until 2026-12-20: at that cadence the reference needed the knee at 99 % of the
+# ST3215-HS's no-load speed (pretrain_gate.py). The original Microduck walks a
+# 0.45-0.50 s cycle on legs 1.3x shorter.
+GAIT_PERIOD_S = 0.50
 CONTROL_DT = 0.02  # policy period (50 Hz)
 ZERO_COMMAND_EPS = 1e-3  # twist components at or below this (abs) count as "stand"
 REFERENCE_PATH = Path(__file__).resolve().parent / "data" / "phase_walk_reference.json"

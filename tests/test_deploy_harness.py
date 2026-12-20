@@ -148,7 +148,7 @@ def test_nobatt_constants_match_repo():
 def test_constants_basics():
     assert C["obs_dim"] == 63 and C["action_dim"] == 14
     assert sum(n for _, n in C["obs_layout"]) == 63
-    assert C["action_scale"] == 1.0 and C["gait_period_s"] == 0.35 and C["control_dt_s"] == 0.02
+    assert C["action_scale"] == 1.0 and C["gait_period_s"] == 0.50 and C["control_dt_s"] == 0.02
     assert C["servo_kp_fw"] == {"st3215": 32.0, "scs0009": 15.0}
     rng = np.asarray(C["joint_range_rad"])
     assert np.all(rng[:, 0] < HOME) and np.all(HOME < rng[:, 1])

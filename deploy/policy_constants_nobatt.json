@@ -110,7 +110,7 @@
  ],
  "action_scale": 1.0,
  "control_dt_s": 0.02,
- "gait_period_s": 0.35,
+ "gait_period_s": 0.5,
  "zero_command_eps": 0.001,
  "obs_layout": [
   [
@@ -154,7 +154,7 @@
  "action_dim": 14,
  "train_cmd_vx_range": [
   0.0,
-  0.25
+  0.085
  ],
  "servo_kp_fw": {
   "st3215": 32.0,

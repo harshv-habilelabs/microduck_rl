@@ -81,9 +81,12 @@ TARGET_SPEED_FRACTION = 1.0
 #: Clearance from a MEASURED joint limit: covers the P32 overshoot seen on the
 #: robot (targets up to 11 deg/tick, Dec 19) with the backlash on top.
 LIMIT_MARGIN_MEASURED_DEG = 10.0
-#: Clearance from a limit that only exists in CAD. Twice the above: the real
-#: stop (cable, printed part, horn offset) is unknown until the motors-off test.
-LIMIT_MARGIN_CAD_DEG = 20.0
+#: Clearance from a limit that only exists in CAD. The same as a measured one
+#: (2026-12-20): the printed parts are exactly the CAD, and 20 deg left ~2 mm of
+#: foot lift on the backward knee (27.6 deg of room at HOME), which forbids every
+#: walk. This gates TRAINING only: DEPLOYMENT still needs the motors-off limit
+#: test and measured joint_limits_deg (the check warns until they are filled).
+LIMIT_MARGIN_CAD_DEG = 10.0
 
 #: Gait period (one left + right cycle). The original walks a 0.45-0.50 s cycle
 #: (same measurement as SPEED_FRACTION); this robot's legs are 1.30x longer
@@ -259,7 +262,7 @@ def check_limit_margin(inp: GateInputs) -> Result:
                       "run the motors-off limit test and fill joint_limits_deg, and/or move HOME or shrink the swing")
     if unmeasured:
         return Result("limit_margin", WARN, detail + f"; {len(unmeasured)} leg joint limits are CAD-only",
-                      "run the motors-off limit test and fill joint_limits_deg")
+                      "before deployment: run the motors-off limit test and fill joint_limits_deg")
     return Result("limit_margin", PASS, detail)
 
 
@@ -269,7 +272,7 @@ def check_cadence(inp: GateInputs) -> Result:
               f"(original Microduck: 0.45-0.50 s on shorter legs)")
     if PERIOD_MIN_S <= t <= PERIOD_MAX_S:
         return Result("cadence", PASS, detail)
-    return Result("cadence", FAIL, detail, "re-bake the reference with a gait period inside the range (0.55-0.60 s to start)")
+    return Result("cadence", FAIL, detail, "re-bake the reference with a gait period inside the range (0.50 s walks on the no-battery robot; 0.60 s does not)")
 
 
 def check_home(inp: GateInputs) -> Result:

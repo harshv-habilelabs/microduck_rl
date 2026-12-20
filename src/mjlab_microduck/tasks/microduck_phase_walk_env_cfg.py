@@ -29,6 +29,7 @@ from mjlab.envs import ManagerBasedRlEnvCfg, mdp
 from mjlab.managers import EventTermCfg, ObservationTermCfg, RewardTermCfg
 from mjlab.managers.scene_entity_config import SceneEntityCfg
 
+from mjlab_microduck.phase_walk.reference import GAIT_PERIOD_S
 from mjlab_microduck.tasks import mdp as microduck_mdp
 from mjlab_microduck.tasks import microduck_velocity_env_cfg as _vel
 from mjlab_microduck.tasks.microduck_velocity_env_cfg import (
@@ -48,7 +49,7 @@ ENABLE_HEAD_COMMANDS = False     # head_pose ranges +-1.10 / +-1.10 / +-1.40 / +
 ENABLE_FULL_COM_DR = False       # trunk CoM +-15 mm, head CoM +-10 mm (bring-up: +-5 mm both)
 
 # Commands (bring-up). vy / wz ranges are tiny but non-zero so those inputs stay alive.
-CMD_VX = (0.0, 0.25)
+CMD_VX = (0.0, 0.085)  # the 0.50 s reference's fastest row walks 0.085 m/s (no-battery robot, 2026-12-20)
 CMD_VY = (-0.02, 0.02)
 CMD_WZ = (-0.05, 0.05)
 # Fraction of command samples that are the exact zero ("stand") command. Fixed, no ramp.
@@ -85,7 +86,7 @@ ENCODER_BIAS_RANGE = (-0.04, 0.04)
 # --------------------------------------------------------------------------- #
 LIN_VEL_STD = 0.1        # m/s
 YAW_VEL_STD = 0.35       # rad/s
-VEL_TAU_S = 0.35         # s; both velocities are averaged over about one gait cycle (mdp.track_*_ema)
+VEL_TAU_S = GAIT_PERIOD_S  # s; both velocities are averaged over one gait cycle (mdp.track_*_ema)
 IMITATION_STD = 0.12     # rad, rms over the 10 leg joints
 IMITATION_STD_COARSE = 0.35  # second, wide kernel: gives a gradient from HOME (see mdp.phase_walk_imitation)
 REWARD_WEIGHTS = {

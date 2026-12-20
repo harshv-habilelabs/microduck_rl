@@ -8185,7 +8185,7 @@ class track_lin_vel_xy_ema:
         env: ManagerBasedRlEnv,
         std: float,
         command_name: str,
-        tau_s: float = 0.35,
+        tau_s: float = _pw.GAIT_PERIOD_S,
         asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
     ) -> torch.Tensor:
         asset: Entity = env.scene[asset_cfg.name]
@@ -8225,7 +8225,7 @@ class track_yaw_vel_ema:
         env: ManagerBasedRlEnv,
         std: float,
         command_name: str,
-        tau_s: float = 0.35,
+        tau_s: float = _pw.GAIT_PERIOD_S,
         asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
     ) -> torch.Tensor:
         asset: Entity = env.scene[asset_cfg.name]

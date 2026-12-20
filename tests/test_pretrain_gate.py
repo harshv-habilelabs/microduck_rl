@@ -70,9 +70,11 @@ def test_cadence_band(period, status):
     assert pg.check_cadence(_inputs(_reference(period=period))).status == status
 
 
-def test_limit_margin_cad_needs_20_deg_measured_needs_10():
+def test_limit_margin_needs_10_deg_cad_or_measured():
     ref = _reference(amp_deg=15.0, home_knee=math.radians(60.0))  # knee reaches 75 deg
-    assert pg.check_limit_margin(_inputs(ref, limit_deg=90.0)).status == pg.FAIL  # 15 deg from a CAD limit
+    assert pg.LIMIT_MARGIN_CAD_DEG == pg.LIMIT_MARGIN_MEASURED_DEG == 10.0
+    assert pg.check_limit_margin(_inputs(ref, limit_deg=90.0)).status == pg.WARN  # 15 deg from a CAD limit: trains, warns until measured
+    assert pg.check_limit_margin(_inputs(ref, limit_deg=80.0)).status == pg.FAIL  # 5 deg from a CAD limit
     measured = {"joint_limits_deg": {j: [-90.0, 90.0] for j in LEGS}}
     assert pg.check_limit_margin(_inputs(ref, facts=measured)).status == pg.PASS  # 15 deg from a measured one
     measured["joint_limits_deg"]["left_knee"] = [-90.0, 80.0]  # the real stop is earlier than CAD

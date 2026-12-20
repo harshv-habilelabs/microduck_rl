@@ -3,8 +3,8 @@ battery robot; phase_walk_reference_nobatt.json, no-battery robot: `--robot noba
 
 The table is a function of gait phase only: leg targets (`action`), leg joint
 angles (`joint_pos`) and per-foot stance, for several forward speeds. Rows =
-stride scales of ONE scripted gait (data/gait_params_walk_E_bk.json, backward
-knees; walk_E was the knee-forward gait): stride 0 = stepping in place, stride 1 =
+stride scales of ONE scripted gait (data/gait_params_walk_slow_bk.json, found by
+scripts/search_phase_gait.py under the pre-training gate's limits): stride 0 = stepping in place, stride 1 =
 the full walk. Each robot's table is baked on its own model about its own HOME
 (stored in the table as `home`).
 
@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 
@@ -42,10 +43,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import phase_walk_rehearsal as rh  # noqa: E402
 
 from mjlab_microduck.phase_walk import reference as ref  # noqa: E402
-from mjlab_microduck.phase_walk.scripted_gait import ScriptedGait, load_params, without_feedback  # noqa: E402
+from mjlab_microduck.phase_walk.scripted_gait import DATA_DIR, KNEE_MARGIN, ScriptedGait, load_params, without_feedback  # noqa: E402
 
-K = 70  # phase bins. The clock visits phases j/35 (17.5 ticks per cycle), so runs start at
-# phase0 = 0 and 1/70 to fill every bin; even, so half a cycle is exactly K/2 bins.
+TICKS = round(ref.GAIT_PERIOD_S / ref.CONTROL_DT)
+assert abs(TICKS * ref.CONTROL_DT - ref.GAIT_PERIOD_S) < 1e-9, "the gait period must be a whole number of control ticks"
+K = 2 * TICKS  # phase bins, two per control tick (50 at 0.50 s). The clock visits phases j/TICKS, so runs
+# start at phase0 = 0 and 1/K to fill every bin; even, so half a cycle is exactly K/2 bins.
 STRIDE_SCALES = (0.0, 0.25, 0.5, 0.75, 1.0)
 SEEDS = (0, 1, 2, 3, 4, 5)
 LEGS = list(ref.LEG_IDS)
@@ -130,15 +133,23 @@ def line(name, stats):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--params", default="walk_E_bk")
+    ap.add_argument("--params", default="walk_slow_bk")
     ap.add_argument("--robot", choices=sorted(ref.REFERENCE_PATHS), default="battery")
     ap.add_argument("--video")
+    ap.add_argument("--scene", help="another scene XML of the same robot (a regenerated model in another checkout)")
     ap.add_argument("--dry-run", action="store_true", help="measure only, do not write the table")
     args = ap.parse_args()
 
     params = load_params(args.params)
+    meta = json.loads((DATA_DIR / f"gait_params_{args.params}.json").read_text())
+    assert abs(float(meta.get("period_s", ref.GAIT_PERIOD_S)) - ref.GAIT_PERIOD_S) < 1e-9, "gait searched at another period"
+    assert abs(params["f"] * ref.GAIT_PERIOD_S - 1.0) < 1e-6, "the gait's own frequency is not 1 / GAIT_PERIOD_S"
+    if args.scene:
+        rh.SCENES[args.robot] = args.scene
     sim = rh.Rehearsal(robot=args.robot)
-    gait = ScriptedGait.from_model(sim.home)
+    # The IK's knee cap must be the one the gait was searched with (stored by search_phase_gait.py).
+    knee_margin = math.radians(meta["knee_margin_deg"]) if "knee_margin_deg" in meta else KNEE_MARGIN
+    gait = ScriptedGait.from_model(sim.home, xml=rh.SCENES[args.robot], knee_margin=knee_margin)
     rows = []
     for s in STRIDE_SCALES:
         ol = measure(sim, lambda ph0, t=table_from([open_loop_action(gait, params, s)] * 2): rh.reference_controller(t, (1.0, 0, 0), ph0))[0]
@@ -156,7 +167,8 @@ def main():
 
     speeds = [r["vx"] for r in rows]
     speeds[0] = 0.0  # the in-place row is the reference for (near-)zero forward commands
-    assert all(b - a > 0.02 for a, b in zip(speeds, speeds[1:])), f"rows not ordered by speed: {speeds}"
+    # rows must be ordered and distinct for the speed lookup; this robot's whole range is ~0.085 m/s over 5 rows
+    assert all(b - a > 0.008 for a, b in zip(speeds, speeds[1:])), f"rows not ordered by speed: {speeds}"
     table = dict(
         provenance=f"scripts/bake_phase_reference.py --robot {args.robot}, scripted gait data/gait_params_{args.params}.json "
                    "(backward-knee IK) WITH its balance feedback, replayed in the CPU deployment sim (Feetech BAM + command delay) "

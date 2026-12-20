@@ -12,11 +12,14 @@ this search bakes into a table that passes the gate:
     (the IK's knee cap is set to the same margin, so the gait cannot ask for more;
     the margin is stored in the parameter file and the bake reads it back).
 
-Three stages, each one pool of the same evaluation:
+Three stages, each one pool of the same evaluation (the leg has no ankle roll, so
+weight moves from foot to foot by rocking over the sole edges: the result depends
+on the sole geometry and must be re-run when the foot model changes):
 
-  0. grid   stepping in place, no feedback: sway amplitude x sway phase x foot lift.
-            Lifting a foot without the matching weight shift falls in ~1.5 s, so a
-            random start never survives; the grid finds the sway that does.
+  0. random stepping in place, no feedback: a wide random sample of sway, leg push,
+            lift and timing. Lifting a foot without the matching weight shift falls in
+            ~1.5 s and a CEM started at "stand still" stays there; this finds the first
+            set that steps.
   A. CEM    stepping in place (stride 0): sway, lift, timing, balance feedback.
   B. CEM    walking: everything, scored at stride 0 / 0.5 / 1.
 
@@ -49,7 +52,7 @@ LEGS = [0, 1, 2, 3, 4, 9, 10, 11, 12, 13]
 SEEDS = (1, 2)
 RUN_S = 8.0
 LIFT_CAP_MM = 10.0    # lift is rewarded up to here (the knee's headroom gives 5-10 mm)
-V_TOP = 0.15          # m/s rewarded at full stride (0.6 s cycle x 45 mm steps)
+V_TOP = 0.15          # m/s rewarded at full stride (0.5 s cycle x 37 mm steps)
 # Search box overrides (the rest: scripted_gait.PARAMS). crouch < 0 = legs longer than
 # HOME, i.e. a straighter knee: that is where the room for a foot lift is.
 BOX = {"h": (0.002, 0.016), "crouch": (-0.004, 0.003), "S": (0.0, 0.07), "ds": (0.25, 0.5),
@@ -62,7 +65,7 @@ FEEDBACK = ("kr", "krd", "kp", "kpd", "ka", "kad", "kl", "kld")
 _W = {}
 
 
-def _init(robot, period, margin_deg, scene):
+def _init(robot, period, margin_deg, scene, limit_margin_deg=10.5):
     import contextlib
     import io
 
@@ -81,7 +84,7 @@ def _init(robot, period, margin_deg, scene):
     gait = ScriptedGait.from_model(sim.home, xml=rh.SCENES[robot], knee_margin=math.radians(margin_deg))
     vmax = servo_specs.ST3215_HS.max_speed_rad_s
     weight = float(sim.model.body_subtreemass[sim.trunk]) * 9.81
-    _W.update(sim=sim, gait=gait, period=period, lim=lim, margin=math.radians(margin_deg), weight=weight,
+    _W.update(sim=sim, gait=gait, period=period, lim=lim, margin=math.radians(limit_margin_deg), weight=weight,
               v_joint=pg.SPEED_FRACTION * vmax, v_target=pg.TARGET_SPEED_FRACTION * vmax,
               ticks=int(round(period / 0.02)))
     assert abs(_W["ticks"] * 0.02 - period) < 1e-9, "period must be a whole number of 20 ms ticks"
@@ -145,7 +148,8 @@ def evaluate(job) -> dict:
             jm = np.concatenate([x["joints"] for x in nums]).mean(0)
             v_target_peak = max(v_target_peak, float(np.abs(np.roll(tm, -1, 0) - np.roll(tm, 1, 0)).max() / 0.04))
             v_joint_peak = max(v_joint_peak, float(np.abs(np.roll(jm, -1, 0) - np.roll(jm, 1, 0)).max() / 0.04))
-            both = np.concatenate([tm, jm])
+            # every tick of every run (what the kill criteria judge), plus the phase-binned targets (what the gate reads)
+            both = np.concatenate([tm] + [x["joints"].reshape(-1, 10) for x in nums])
             margin_min = min(margin_min, float(min((both - _W["lim"][:, 0]).min(), (_W["lim"][:, 1] - both).min())))
             up = [o for o in outs if o["fell"] is None]
             vx = float(np.mean([o["v"][0] for o in up]))
@@ -156,9 +160,11 @@ def evaluate(job) -> dict:
             unload = float(np.mean([x["unload"] for x in nums]))
             lift = float(np.mean([x["lift"] for x in nums]))
             flight = float(np.mean([x["flight"] for x in nums]))
-            score += 16.0 * (unload - 0.5) + 1.2 * min(lift, LIFT_CAP_MM)
-            score -= 1.5 * abs(sps - 2.0 / period) + 40.0 * flight + 0.3 * tilt + 10.0 * vy + 3.0 * wz
-            score += -20.0 * abs(vx) if stride == 0.0 else 60.0 * min(vx, V_TOP * stride)
+            # Standing still must lose to stepping by more than a fall costs a stepping gait
+            # now and then: the draft search (and this one's first run) learned to stand.
+            score += 16.0 * (unload - 0.5) + 3.0 * min(max(lift, 0.0), LIFT_CAP_MM)
+            score -= 4.0 * abs(sps - 2.0 / period) + 40.0 * flight + 0.3 * tilt + 10.0 * vy + 3.0 * wz
+            score += -20.0 * abs(vx) if stride == 0.0 else 120.0 * min(vx, V_TOP * stride)
             row.update(vx=round(vx, 3), lift_mm=round(lift, 1), unload=round(unload, 2), steps_per_s=round(sps, 2),
                        tilt_deg=round(tilt, 1), flight=round(flight, 3), air=nums[0]["air"])
         rows.append(row)
@@ -167,7 +173,7 @@ def evaluate(job) -> dict:
     # The gate's limits, with headroom so the baked table (finer bins) still passes.
     score -= 8.0 * max(0.0, v_joint_peak - 0.9 * _W["v_joint"])
     score -= 4.0 * max(0.0, v_target_peak - 0.9 * _W["v_target"])
-    score -= 3.0 * max(0.0, math.degrees(_W["margin"] - margin_min))
+    score -= 8.0 * max(0.0, math.degrees(_W["margin"] - margin_min))
     return dict(score=score, falls=falls, rows=rows, v_joint=round(v_joint_peak, 2), v_target=round(v_target_peak, 2),
                 margin_deg=round(math.degrees(margin_min), 1))
 
@@ -194,6 +200,10 @@ def cem(pool, mean, free, box, strides, pop, elite, iters, rng, tag, sd_frac=0.1
         return p
 
     best = None
+    if iters == 0:
+        r = pool.map(evaluate, [(dict(mean), strides)])[0]
+        show(f"{tag} (no search)", r)
+        return dict(mean), r
     for it in range(iters):
         xs = np.clip(mu + sd * rng.standard_normal((pop, len(free))), lo, hi)
         xs[0] = mu
@@ -209,6 +219,9 @@ def cem(pool, mean, free, box, strides, pop, elite, iters, rng, tag, sd_frac=0.1
         if best is None or top["score"] > best[1]["score"]:
             best = (xs[order[0]].copy(), top)
         show(f"{tag} it {it:2d}", top)
+        if os.environ.get("SEARCH_CHECKPOINT"):  # the best so far, in case the run is stopped
+            with open(os.environ["SEARCH_CHECKPOINT"], "w") as fh:
+                json.dump(dict(stage=tag, it=it, params=as_params(best[0]), result=best[1]), fh, indent=1)
     return as_params(best[0]), best[1]
 
 
@@ -218,17 +231,22 @@ def main():
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--robot", default="nobatt", choices=("nobatt", "battery"))
-    ap.add_argument("--margin-deg", type=float, default=11.0, help="clearance from every joint limit")
+    ap.add_argument("--margin-deg", type=float, default=11.0, help="knee clearance the gait's own leg solver keeps")
+    ap.add_argument("--limit-margin-deg", type=float, default=10.5, help="clearance from every leg joint limit, on every tick of every run")
+    ap.add_argument("--init", help="start the walking stage from data/gait_params_<name>.json (skips the random and in-place stages)")
     ap.add_argument("--out", default="walk_slow_bk")
     ap.add_argument("--pop", type=int, default=64)
     ap.add_argument("--elite", type=int, default=10)
-    ap.add_argument("--iters-a", type=int, default=12)
+    ap.add_argument("--random", type=int, default=384, help="stage-0 random samples")
+    ap.add_argument("--iters-a", type=int, default=15)
     ap.add_argument("--iters-b", type=int, default=20)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--scene", help="another scene XML of the same robot (e.g. a regenerated model in another checkout)")
     ap.add_argument("--procs", type=int, default=min(8, os.cpu_count() or 2))
+    ap.add_argument("--period", type=float, help="EXPERIMENT ONLY: search at another gait period (the bake refuses "
+                                                 "a gait whose period is not reference.GAIT_PERIOD_S)")
     a = ap.parse_args()
-    period = ref.GAIT_PERIOD_S
+    period = a.period or ref.GAIT_PERIOD_S
 
     box = {n: (lo, hi) for n, lo, hi in PARAMS}
     box.update(BOX)
@@ -237,27 +255,41 @@ def main():
     rng = np.random.default_rng(a.seed)
     record = {}
 
-    with mp.get_context("spawn").Pool(a.procs, initializer=_init, initargs=(a.robot, period, a.margin_deg, a.scene)) as pool:
-        # Stage 0: the sway that carries a foot lift, by grid.
-        grid = [dict(mean, Ar=Ar, pr=pr, h=h)
-                for Ar in (0.03, 0.06, 0.09, 0.12) for pr in np.arange(8) * math.pi / 4 - math.pi for h in (0.003, 0.005)]
-        res = pool.map(evaluate, [(g, (0.0,)) for g in grid])
-        i = int(np.argmax([r["score"] for r in res]))
-        mean = grid[i]
-        show(f"grid  Ar {mean['Ar']} pr {mean['pr']:.2f} h {mean['h']}", res[i])
-        record["grid"] = dict(Ar=mean["Ar"], pr=mean["pr"], h=mean["h"], result=res[i])
+    with mp.get_context("spawn").Pool(a.procs, initializer=_init, initargs=(a.robot, period, a.margin_deg, a.scene, a.limit_margin_deg)) as pool:
+        if a.init:
+            mean = dict(mean, **json.loads((DATA_DIR / f"gait_params_{a.init}.json").read_text())["params"])
+            mean["f"] = 1.0 / period
+            record["init"] = a.init
+        else:
+            # Stage 0: random open-loop samples of the in-place parameters (no feedback, no stride).
+            # This leg has no ankle roll: weight goes from foot to foot by rocking the whole robot
+            # over the edges of its soles, driven by hip-roll sway (Ar, pr) and by pushing with one
+            # leg (d, pd). A lift without the matching rock falls within ~1.5 s, and a CEM started
+            # at "stand still" never leaves it; a wide random sample finds the first stepping set.
+            free_0 = ("Ar", "pr", "sq", "h", "lp", "ds", "crouch", "d", "pd", "eroll", "splay")
+            lo0, hi0 = np.array([box[n][0] for n in free_0]), np.array([box[n][1] for n in free_0])
+            grid = [dict(mean, **{n: float(v) for n, v in zip(free_0, rng.uniform(lo0, hi0))}) for _ in range(a.random)]
+            res = pool.map(evaluate, [(g, (0.0,)) for g in grid])
+            i = int(np.argmax([r["score"] for r in res]))
+            mean = grid[i]
+            show("random", res[i])
+            record["random"] = dict(samples=a.random, survived=sum(r["falls"] == 0 for r in res), result=res[i])
+            print(f"random: {record['random']['survived']}/{a.random} samples stayed up; "
+                  f"{sum(r['falls'] == 0 and r['rows'][0].get('lift_mm', 0) >= 2 for r in res)} of them lift >= 2 mm", flush=True)
 
-        free_a = [n for n in NAMES if n not in ALWAYS_FIXED + STAGE_A_FIXED]
-        mean, record["in_place"] = cem(pool, mean, free_a, box, (0.0,), a.pop, a.elite, a.iters_a, rng, "A")
+            free_a = [n for n in NAMES if n not in ALWAYS_FIXED + STAGE_A_FIXED]
+            mean, record["in_place"] = cem(pool, mean, free_a, box, (0.0,), a.pop, a.elite, a.iters_a, rng, "A")
 
-        mean["S"] = 0.03
+            mean["S"] = 0.012  # start with 12 mm strides: the stage-A gait must survive the first walking samples
+
         free_b = [n for n in NAMES if n not in ALWAYS_FIXED]
         mean, record["walk"] = cem(pool, mean, free_b, box, (0.0, 0.5, 1.0), a.pop, a.elite, a.iters_b, rng, "B", sd_frac=0.08)
 
     out = DATA_DIR / f"gait_params_{a.out}.json"
     out.write_text(json.dumps({
         "provenance": f"scripts/search_phase_gait.py --robot {a.robot} --margin-deg {a.margin_deg} --pop {a.pop} --elite {a.elite} "
-                      f"--iters-a {a.iters_a} --iters-b {a.iters_b} --seed {a.seed}"
+                      f"--limit-margin-deg {a.limit_margin_deg} --random {a.random} --iters-a {a.iters_a} --iters-b {a.iters_b} --seed {a.seed}"
+                      + (f" --init {a.init}" if a.init else "")
                       + (f" --scene {a.scene}" if a.scene else "") + ". Grid + two-stage CEM in the bake's CPU deployment sim "
                       "under the pre-training gate's limits (joint speed, target speed, joint-limit margin); f = 1/period, neck 0.",
         "period_s": period, "knee_margin_deg": a.margin_deg, "params": mean, "search_record": record}, indent=1))
