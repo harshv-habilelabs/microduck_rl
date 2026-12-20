@@ -72,8 +72,11 @@ CAP_MM = 6.0          # clearances are measured up to this (beyond = "far")
 NECK_STEP_DEG = 2.0
 HP_STEP_DEG = 1.0
 N_ROLL = 41
-HOME_LEGS = {"left_hip_pitch": 0.3467, "right_hip_pitch": -0.3467,
-             "left_ankle": -0.3467, "right_ankle": 0.3467}
+# Legs at the backward-knee HOME of robot_walk.xml (microduck_constants HOME_FRAME,
+# 2026-12-18; the knee-0 HOME 0.3467 before). The no-battery HOME differs only in
+# hip pitch / ankle (0.7658 / 0.3058), legs far below the head either way.
+HOME_LEGS = {"left_hip_pitch": 0.8625, "left_knee": 1.0716, "left_ankle": 0.2091,
+             "right_hip_pitch": -0.8625, "right_knee": -1.0716, "right_ankle": -0.2091}
 HOME_NECK = 0.3491
 HOME_HP = 0.3491
 OLD_BOX = 1.10        # old curriculum: neck/head pitch deltas +-1.10 rad around HOME
@@ -166,7 +169,7 @@ class HeadMap:
         self.i_jaw = rb.parts_of(lambda x: x == b["jaw_soft"])
         self.i_neck = rb.parts_of(lambda x: x == b[bm.NECK_BODY])
         ix = {n: i for i, n in enumerate(rb.names)}
-        self.skip = [(ix[a], ix[b_]) for a, b_ in SKIP_HEAD]
+        self.skip = [(ix[a], ix[b_]) for a, b_ in SKIP_HEAD if a in ix and b_ in ix]   # stand-in head part names
         yb = b["yaw_roll_motion"]
         # head points in the yaw link frame, per roll: (rho, z) trees, theta, rho
         self.H = []
@@ -389,7 +392,11 @@ def main():
     ap.add_argument("--png")
     ap.add_argument("--yaw", type=float, help="override |head_yaw| range (rad), for comparison runs")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--head", choices=("designer", "standin"), default="designer",
+                    help="head source, as cad/build_mjcf.py (default designer, needs --head-dir)")
+    ap.add_argument("--head-dir", type=Path, help="designer head STL dir")
     a = ap.parse_args()
+    bm.use_head(a.head, a.head_dir)
     t0 = time.time()
     rb = Robot(a.asm, a.bat)
     D = np.degrees
@@ -480,7 +487,7 @@ def main():
          "home": {"neck_pitch": HOME_NECK, "head_pitch": HOME_HP, "legs": HOME_LEGS},
          "not_single_interval": notes,
          "source": f"real part surfaces: {Path(a.asm).name}/ + {Path(a.bat).name}/ (user CAD STLs: trunk, legs, neck servo), "
-                   f"cad/head/stl/*.stl (head design); kinematics + joint ranges from {XML.relative_to(HERE.parent)}",
+                   f"head: {a.head} ({a.head_dir.name if a.head_dir else 'cad/head/stl'}); kinematics + joint ranges from {XML.relative_to(HERE.parent)}",
          "generated_by": "cad/head_pose_map.py"}
     if not ok.all():
         J["note"] = (f"no free head_pitch for neck_pitch outside [{neck[ok].min():.5f}, {neck[ok].max():.5f}] "

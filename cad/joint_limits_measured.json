@@ -1,0 +1,58 @@
+{
+ "note": "Leg joint limits measured on the robot 2026-12-20 (motors off, each joint moved by hand to its stop). Copied from deploy/joint_limits_20261220_111634.json. Sim joint frame, deg. Used by cad/build_mjcf.py leg_joint_ranges (MEASURED_LIMIT_SOURCE) minus MEASURED_GUARD_DEG, except the joints in MEASURED_SKIP.",
+ "joint_limits_deg": {
+  "left_knee": [
+   -80.6,
+   130.9
+  ],
+  "right_knee": [
+   -140.7,
+   64.7
+  ],
+  "left_hip_roll": [
+   -25.3,
+   22.9
+  ],
+  "right_hip_roll": [
+   -29.9,
+   19.2
+  ],
+  "left_ankle": [
+   -68.4,
+   57.2
+  ],
+  "right_ankle": [
+   -64.8,
+   64.1
+  ],
+  "left_hip_pitch": [
+   -152.2,
+   191.2
+  ],
+  "right_hip_pitch": [
+   -207.2,
+   150.9
+  ],
+  "left_hip_yaw": [
+   -44.6,
+   31.8
+  ],
+  "right_hip_yaw": [
+   -20.8,
+   50.6
+  ]
+ },
+ "frame": "sim joint frame, deg (sign*(steps-zero)*2pi/4096)",
+ "robot_map_zero_steps": {
+  "left_knee": 2297.4,
+  "right_knee": 1824.7,
+  "left_hip_roll": 2005.0,
+  "right_hip_roll": 2052.0,
+  "left_ankle": 2023.6,
+  "right_ankle": 2054.4,
+  "left_hip_pitch": 2187.8,
+  "right_hip_pitch": 1826.2,
+  "left_hip_yaw": 2004.0,
+  "right_hip_yaw": 1997.0
+ }
+}

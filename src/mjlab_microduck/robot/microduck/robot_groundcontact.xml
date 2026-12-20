@@ -120,7 +120,7 @@
       <!-- Link yaw2roll -->
       <body name="yaw2roll" pos="0.00599769094 0.0173423445 -0.00499999756" quat="0 -0.707107 -0.707107 -0">
         <!-- Joint from trunk_base to yaw2roll -->
-        <joint axis="0 0 1" name="left_hip_yaw" type="hinge" range="-0.427606 0.506145" class="chosen_actuator" />
+        <joint axis="0 0 1" name="left_hip_yaw" type="hinge" range="-0.74351 0.328122" class="chosen_actuator" />
         <inertial pos="0.0001437161 -0.003216139 0.02836191" mass="0.0723263" fullinertia="1.917903e-05 1.658207e-05 9.337596e-06 2.466092e-08 -1.34703e-07 3.932371e-07" />
         <!-- CAD parts (cad/build_mjcf.py) -->
         <geom type="mesh" class="visual" mesh="cad_hip_motorplate_left" material="cad_printed" />
@@ -132,7 +132,7 @@
         <!-- Link hip_l -->
         <body name="hip_l" pos="-4.05311584e-09 0 0.0155910339" quat="0.707107 -0.707107 0 -0">
           <!-- Joint from yaw2roll to hip_l -->
-          <joint axis="0 0 1" name="left_hip_roll" type="hinge" range="-0.357792 0.401426" class="chosen_actuator" />
+          <joint axis="0 0 1" name="left_hip_roll" type="hinge" range="-0.300197 0.364774" class="chosen_actuator" />
           <inertial pos="0.0152183 -2.300213e-06 0.008539852" mass="0.00492108" fullinertia="1.186756e-06 1.617629e-06 8.74146e-07 -3.635366e-10 5.072765e-07 1.261768e-10" />
           <!-- CAD parts (cad/build_mjcf.py) -->
           <geom type="mesh" class="visual" mesh="cad_hip_left" material="cad_printed" />
@@ -154,7 +154,7 @@
             <!-- Link leg -->
             <body name="leg" pos="0.0487788639 -0.0298298342 -3.05175781e-08" quat="0 0.707107 0.707107 0">
               <!-- Joint from upper_leg_left to leg -->
-              <joint axis="0 0 1" name="left_knee" type="hinge" range="-1.89368 1.55334" class="chosen_actuator" />
+              <joint axis="0 0 1" name="left_knee" type="hinge" range="-1.09432 2.42077" class="chosen_actuator" />
               <inertial pos="-0.0001747328 0.03754727 -0.01541329" mass="0.0709753" fullinertia="2.046374e-05 9.693387e-06 1.709853e-05 -1.129554e-07 1.236684e-08 1.831473e-06" />
               <!-- CAD parts (cad/build_mjcf.py) -->
               <geom type="mesh" class="visual" mesh="cad_knee_left" material="cad_printed" />
@@ -164,7 +164,7 @@
               <!-- Link ankle_left -->
               <body name="ankle_left" pos="-2.99015045e-05 0.0523710327 -0.0352000046" quat="0 -1 -0 0">
                 <!-- Joint from leg to ankle_left -->
-                <joint axis="0 0 1" name="left_ankle" type="hinge" range="-1.10592 1.06702" class="chosen_actuator" />
+                <joint axis="0 0 1" name="left_ankle" type="hinge" range="-1.08385 0.963422" class="chosen_actuator" />
                 <inertial pos="-0.006121382 -0.01250547 -0.01889957" mass="0.0103004" fullinertia="3.130594e-06 5.06136e-06 3.099918e-06 -1.221422e-07 -2.853805e-09 -5.507547e-08" />
                 <!-- CAD parts (cad/build_mjcf.py) -->
                 <geom type="mesh" class="visual" mesh="cad_foot_left" material="cad_foot" />
@@ -254,7 +254,7 @@
       <!-- Link bearing_roll -->
       <body name="bearing_roll" pos="0.00597313096 -0.0173423445 -0.00499999756" quat="0 -0.707107 -0.707107 0">
         <!-- Joint from trunk_base to bearing_roll -->
-        <joint axis="0 0 1" name="right_hip_yaw" type="hinge" range="-0.506145 0.427606" class="chosen_actuator" />
+        <joint axis="0 0 1" name="right_hip_yaw" type="hinge" range="-0.328122 0.74351" class="chosen_actuator" />
         <inertial pos="-0.0001436497 -0.003191577 0.02836191" mass="0.0723263" fullinertia="1.917903e-05 1.658208e-05 9.337596e-06 -2.465957e-08 1.347024e-07 3.932376e-07" />
         <!-- CAD parts (cad/build_mjcf.py) -->
         <geom type="mesh" class="visual" mesh="cad_hip_motorplate_right" material="cad_printed" />
@@ -266,7 +266,7 @@
         <!-- Link hip_l_2 -->
         <body name="hip_l_2" pos="4.05311584e-09 0 0.0155910378" quat="0 0 0.707107 0.707107">
           <!-- Joint from bearing_roll to hip_l_2 -->
-          <joint axis="0 0 1" name="right_hip_roll" type="hinge" range="-0.401426 0.357792" class="chosen_actuator" />
+          <joint axis="0 0 1" name="right_hip_roll" type="hinge" range="-0.364774 0.300197" class="chosen_actuator" />
           <inertial pos="0.0152183 2.296399e-06 0.008564412" mass="0.00492108" fullinertia="1.186756e-06 1.617629e-06 8.74146e-07 3.635366e-10 5.072765e-07 -1.261768e-10" />
           <!-- CAD parts (cad/build_mjcf.py) -->
           <geom type="mesh" class="visual" mesh="cad_hip_right" material="cad_printed" />
@@ -288,7 +288,7 @@
             <!-- Link leg_2 -->
             <body name="leg_2" pos="-0.048778862 -0.0298298342 -3.05175781e-08" quat="0 1 -0 -0">
               <!-- Joint from upper_leg_right to leg_2 -->
-              <joint axis="0 0 1" name="right_knee" type="hinge" range="-1.55334 1.89368" class="chosen_actuator" />
+              <joint axis="0 0 1" name="right_knee" type="hinge" range="-2.42077 1.09432" class="chosen_actuator" />
               <inertial pos="-0.03754727 0.0001747329 -0.01541323" mass="0.0709753" fullinertia="9.693385e-06 2.046374e-05 1.709853e-05 -1.129557e-07 -1.831473e-06 -1.236671e-08" />
               <!-- CAD parts (cad/build_mjcf.py) -->
               <geom type="mesh" class="visual" mesh="cad_knee_right" material="cad_printed" />
@@ -298,7 +298,7 @@
               <!-- Link ankle_right -->
               <body name="ankle_right" pos="-0.0523710346 2.99015045e-05 -0.0352000046" quat="0 -0.707107 -0.707107 0">
                 <!-- Joint from leg_2 to ankle_right -->
-                <joint axis="0 0 1" name="right_ankle" type="hinge" range="-1.06702 1.10592" class="chosen_actuator" />
+                <joint axis="0 0 1" name="right_ankle" type="hinge" range="-0.963422 1.08385" class="chosen_actuator" />
                 <inertial pos="0.006121382 -0.01250547 -0.01889957" mass="0.0103004" fullinertia="3.130594e-06 5.06136e-06 3.099918e-06 1.221422e-07 2.853805e-09 -5.507547e-08" />
                 <!-- CAD parts (cad/build_mjcf.py) -->
                 <geom type="mesh" class="visual" mesh="cad_foot_right" material="cad_foot" />
