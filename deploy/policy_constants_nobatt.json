@@ -162,7 +162,7 @@
  },
  "sim_command_delay_ms": [
   20,
-  40
+  50
  ],
  "joint_directions": {
   "left_hip_yaw": {
