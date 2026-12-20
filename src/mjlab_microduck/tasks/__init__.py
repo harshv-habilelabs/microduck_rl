@@ -1,5 +1,11 @@
+from mjlab_microduck.pretrain_gate import maybe_run_pretrain_gate
 from mjlab_microduck.train_hook import maybe_init_checkpoint, maybe_submit_to_hf_jobs
 
+# `train <Phase task>` first has to pass the pre-training gate (pretrain_gate.py):
+# reference gait vs the servo's speed, the joint limits, the original's cadence, and
+# the model vs the measured robot. Exits 1 here if it fails, before a job is submitted
+# or a GPU is touched; `--skip-pretrain-gate` overrides. A no-op for other tasks.
+maybe_run_pretrain_gate()
 # `train <task> ... --hf-jobs` submits to HF Jobs and exits here, before any
 # of the cfg imports below: this module is what mjlab's plugin loader pulls
 # in, and it is the only train path no install order can take from us (see

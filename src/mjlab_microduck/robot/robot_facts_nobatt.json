@@ -1,0 +1,38 @@
+{
+  "_doc": "What has been MEASURED on the real no-battery robot. The pre-training gate (mjlab_microduck/pretrain_gate.py) compares the sim and the reference gait with this file: the robot is the truth, the sim is fitted to it. null = not measured yet. Never put a CAD, datasheet or sim number here.",
+  "robot": "nobatt",
+  "mass_g": {
+    "value": 1120,
+    "source": "weighed robot, Dec 18 2026 (approximate, '~1120 g')"
+  },
+  "command_delay_ms": {
+    "value": 40,
+    "source": "Dec 19 2026 robot logs: leg-in-air step dead time 46 ms; servo refit fits 17.4 ms servo-side + harness loop 11-20 ms (worst 29 ms) = about 30-45 ms total. 40 is the middle of that, not a single measurement."
+  },
+  "tip_over_deg": {
+    "back": 8,
+    "forward": 8.7,
+    "source": "Dec 19 2026 open-loop ankle-lean probe at HOME (balance_probe_131358/131943/132117 csv): body pitch where it tipped. Back: held at ankle +5 deg = body -8 deg, tipped just past. Forward: held at ankle -6 deg = body +6.3, tipped at ankle -7 deg = body +8.7 deg. Values are BODY pitch change, not ankle angle. Sideways: stable at hip roll +-8 deg (body roll +-5), not tipped."
+  },
+  "st3215_kp_fw_on_robot": {
+    "value": 16,
+    "source": "harness --set-kp writes P=16 (register 21) at every run, and the robot policy_constants say 16 (Dec 19 2026). NOTE: after a power cycle the register reads 32 (factory, read Dec 19 15:11), so any program that does not write it runs at P=32."
+  },
+  "st3215_no_load_speed_rad_s": {
+    "value": null,
+    "source": "not measured; the gate falls back to the datasheet (106 rpm at 12 V = 11.1 rad/s)"
+  },
+  "joint_limits_deg": {
+    "_doc": "Real travel of each joint, [low, high] in the sim's joint frame, from the motors-off test: torque off, move the joint by hand to each stop, read the angle. null = not measured; the gate then demands a wider margin from the CAD limit.",
+    "left_hip_yaw": null,
+    "left_hip_roll": null,
+    "left_hip_pitch": null,
+    "left_knee": null,
+    "left_ankle": null,
+    "right_hip_yaw": null,
+    "right_hip_roll": null,
+    "right_hip_pitch": null,
+    "right_knee": null,
+    "right_ankle": null
+  }
+}
