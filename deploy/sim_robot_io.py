@@ -2,7 +2,7 @@
 
 The robot is scripts/phase_walk_rehearsal.Rehearsal's deployment sim, i.e. the one
 scripts/infer_policy.py uses: Feetech BAM servo models (ST3215-HS legs/neck, SCS0009
-head), the 20-40 ms command delay of training, 200 Hz physics, 50 Hz control.
+head), the 20-50 ms command delay of training, 200 Hz physics, 50 Hz control.
 
 The sim plays a robot with its OWN wiring: every joint has a servo sign and a zero
 offset in steps, and the IMU chip is mounted rotated (default: the user's photographed

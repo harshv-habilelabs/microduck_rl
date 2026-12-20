@@ -23,7 +23,7 @@ amplitude. The old model had neither the slew nor that dead time.
 register 28 = 230; BAM's duty-window limiter) and a PWM slew limit (4.57 duty/s
 fitted). The slew makes it stateful: `reset_slew` (called by
 `FrictionDRBamActuator.reset` per env in warp; on CPU a step with dt <= 0 after
-`mj_resetData` resets it). Command delay 20-40 ms (`DELAY_*_LAG` 4-8). Fitted:
+`mj_resetData` resets it). Command delay 20-50 ms (`DELAY_*_LAG` 4-10). Fitted:
 kt 1.097, R 2.75, armature 0.0050 (servo_specs' 0.0051 estimate confirmed; the old
 json had 0.0042), friction_base 0.051, friction_viscous 0.034 (includes the D=32
 term), load friction x1.10, dead time 17.4 ms.

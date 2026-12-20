@@ -91,11 +91,11 @@ def test_st3215hs_pwm_slew_limit(backend):
 
 
 def test_command_delay_covers_the_measured_latency():
-    """20-40 ms: servo dead time 17-25 ms + 11-20 ms of harness work per tick (2026-12-19)."""
-    assert (motors.DELAY_MIN_LAG, motors.DELAY_MAX_LAG) == (4, 8)
+    """20-50 ms: servo dead time 17-25 ms + 11-20 ms (worst 29) of harness work per tick (2026-12-19); robot ~30-45 ms."""
+    assert (motors.DELAY_MIN_LAG, motors.DELAY_MAX_LAG) == (4, 10)
     from mjlab_microduck.robot import microduck_constants as c
     for cfg in c.actuator_groups + c.backlash_actuator_groups:
-        assert (cfg.delay_min_lag, cfg.delay_max_lag) == (4, 8)
+        assert (cfg.delay_min_lag, cfg.delay_max_lag) == (4, 10)
 
 
 def test_every_joint_has_exactly_one_motor():

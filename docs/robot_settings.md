@@ -137,7 +137,7 @@ pins two numbers of the leg motor model:
 
 - Policy at **50 Hz** (sim: 5 ms physics step, 4 steps per policy step).
 - Command delay from the policy's observation to the servo acting: the sim trains with
-  **20-40 ms**, randomised (`motors.DELAY_MIN_LAG/MAX_LAG`). Measured 2026-12-19:
+  **20-50 ms**, randomised (`motors.DELAY_MIN_LAG/MAX_LAG`). Measured 2026-12-19:
   the servo's PWM reacts 17-25 ms after a target is written (median 20 ms), and the
   harness spends 11-20 ms per tick between reading the joints/IMU and writing the
   targets. **Keep the harness tick under ~20 ms of work**: more latency makes P32
@@ -178,7 +178,7 @@ pins two numbers of the leg motor model:
 |---|---|---|
 | Motor behaviour | ST3215-HS fitted on the robot 2026-12-19 (`motors/st3215hs.json`, docs/servo_retarget.md); SCS0009 estimated | the largest sim-to-real gap; `docs/bam_bench.md` |
 | Robot weight | 1.497 kg (Dec 9 body CAD + Dec 16 designer head CAD + estimated electronics, `BODY_ELEC`/`LUMP_G` in cad/build_mjcf.py; the two servo bus boards are now in the head); trunk mass x0.95-1.35 | balance and torque |
-| Command delay | 20-40 ms (servo 17-25 ms + harness tick 11-20 ms, measured 2026-12-19) | timing of every step |
+| Command delay | 20-50 ms, robot ~30-45 ms (servo 17-25 ms + harness tick 11-20 ms, measured 2026-12-19) | timing of every step |
 | Gear backlash | +-1 deg (`-Backlash-` tasks) | foot placement |
 | Sole material | friction 0.4-1.3 | slipping |
 | Head | designer CAD (Dec 16, cad/designer_head.py), 200 g above head_pitch, electronics masses estimated; x0.8-1.3 | balance; head_pitch servo load (worst-case gravity moment 10.1 g.m vs 4.9 budget) |

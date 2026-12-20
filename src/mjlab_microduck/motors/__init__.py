@@ -67,7 +67,7 @@ SCS0009_VIN_RANGE = (5.8, 6.2)
 ST3215_CURRENT_LIMIT_A = 1.5
 ST3215_DUTY_SLEW = 4.57
 
-# Command delay in physics steps (5 ms): 20-40 ms from the policy's observation
+# Command delay in physics steps (5 ms): 20-50 ms from the policy's observation
 # to the servo's PWM reacting. Measured on the robot (2026-12-19):
 #   - servo: the PWM duty starts to change 20 ms after a position command is
 #     written (median of 25 steps, p10 17 ms, p90 25 ms; the servo fit puts the
@@ -79,8 +79,11 @@ ST3215_DUTY_SLEW = 4.57
 # (trained at P16, 10-30 ms) going into bursts at P32 and staying calm at P16, as
 # on the robot (scripts/servo_stand_osc_check.py). Keep the FTDI latency timer at
 # 1 ms (the 16 ms Linux default alone would eat most of this).
+# Top widened 40 -> 50 ms (2026-12-20): servo 17-25 ms + harness tick 11-20 ms (worst
+# 29 ms) puts the robot at ~30-45 ms, and a 46 ms in-air dead time was logged; the
+# real delay must sit inside the trained range, not on its edge (pretrain gate).
 DELAY_MIN_LAG = 4
-DELAY_MAX_LAG = 8
+DELAY_MAX_LAG = 10
 
 # Firmware position error -> PWM duty, per unit of kp. MEASURED on this robot's
 # ST3215-HS (2026-12-19, in the air at P16, 0.5-1 Hz sines, all leg joints): the

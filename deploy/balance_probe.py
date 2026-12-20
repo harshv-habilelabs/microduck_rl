@@ -84,6 +84,9 @@ try:
     go(H.copy(), 3.0, 'home', 'ramp', hold=2.0, report=False)
     p0, r0, _ = np.mean([imu_body()[:2] + (0,) for _ in range(50)], 0); armed = True
     print(f'start tilt at HOME: pitch {p0:+.1f} roll {r0:+.1f}  (sim free-standing: +5.3 / 0.0)', flush=True)
+    if 'deep' in tests:
+        for rep in range(2):
+            for mm in (4, 8, 9, 8, 4, 0): go(squat_q(mm), 1.8, 'deep', f'{mm} mm down #{rep+1}')
     if 'squat' in tests:
         for rep in range(2):
             for mm in (4, 8, 4, 0): go(squat_q(mm), 1.5, 'squat', f'{mm} mm down #{rep+1}')

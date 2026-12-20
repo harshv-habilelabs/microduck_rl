@@ -234,7 +234,7 @@ RETARGET_BLOCKERS = (
     "firmware gain; nothing published to check it against",
     "servo firmware P gain on the robot must match the model: ST3215 = 32, "
     "SCS0009 = 15",
-    "command delay: training randomises 4-8 physics steps (20-40 ms, "
+    "command delay: training randomises 4-10 physics steps (20-50 ms, "
     "motors.DELAY_*_LAG) = servo dead time 17-25 ms (measured) + 11-20 ms of "
     "harness work per tick (measured); keep the harness tick that fast",
     "robot mass: the model is 1507 g, with the body and head electronics "
