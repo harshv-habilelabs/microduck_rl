@@ -13,6 +13,8 @@ RUN: if it fails, the sim is no longer a copy of the robot.
    3 deg, then 0.5 deg (0.5 s glide, 2 s hold); the value is the first ankle angle at
    which the robot tips (pitch rate over 0.6 rad/s for 3 ticks, or 20 deg of pitch).
 2. still pose: IMU pitch and roll standing in the standing pose.
+   1 and 2 run in both measured poses (POSES): the friend's standing pose (2026-12-20)
+   and pose G, the training pose (2026-12-21); G's rows are prefixed "G ".
 3. trunk roll per degree of hip roll (both hip rolls together, 1 deg steps to 10, both ways).
 4. servo: per-joint RMS error of the model against the held-out blocks of the servo
    characterisation run (tests/data/char_20261220_heldout.npz, cut from
@@ -47,6 +49,13 @@ PHYSICS_DT, TICK = 0.005, 4                 # 50 Hz goals
 DELAY_STEPS = 5                             # 25 ms: servo dead time 12.8 + harness 12.5 (2026-12-20)
 RATE_ABORT, RATE_TICKS = 0.6, 3             # deploy/charrun.py Char
 NECKS = (-15.0, 0.0, 15.0)
+#: The poses measured on the robot: joint pose, spawn trunk pitch (flat left sole) and height.
+#: friend = the standing pose of 2026-12-20; G = the training pose, measured 2026-12-21
+#: (robot_logs/char_20261221_071355, harness char crouchG).
+POSES = {
+    "friend": (mc.STAND_POSE_RAD, mc.NOBATT_HOME_BASE_PITCH, mc.NOBATT_HOME_TRUNK_Z),
+    "G": (mc.POSE_G_RAD, mc.NOBATT_G_BASE_PITCH, mc.NOBATT_G_TRUNK_Z),
+}
 
 
 class Tipped(Exception):
@@ -56,13 +65,14 @@ class Tipped(Exception):
 class StandSim:
     """The robot standing in the standing pose in the deployment sim; `tick(q)` = one 50 Hz goal."""
 
-    def __init__(self, scene: str = SCENE):
+    def __init__(self, scene: str = SCENE, pose: str = "friend"):
         with contextlib.redirect_stdout(io.StringIO()):
             self.m, self.d, self.bam, self.names = ip.load_mujoco_with_feetech(
                 scene, PHYSICS_DT, vin=motors.ST3215_VIN, vin_drop_gain=None)
         m = self.m
         self.qadr = np.array([m.jnt_qposadr[m.joint(n).id] for n in self.names])
-        self.pose = np.array([mc.STAND_POSE_RAD[n] for n in self.names])
+        q, self.spawn_pitch, self.spawn_z = POSES[pose]
+        self.pose = np.array([q[n] for n in self.names])
         # The servo's encoder is on the output shaft: it reads servo + backlash joint, as
         # training's BacklashEncoderBamActuator does (and scripts/servo_replay_fit.Replay).
         d = self.d
@@ -101,8 +111,8 @@ class StandSim:
         """Spawn as training does: the standing pose, trunk pitched NOBATT_HOME_BASE_PITCH, soles on the floor."""
         m, d = self.m, self.d
         mujoco.mj_resetData(m, d)
-        th = mc.NOBATT_HOME_BASE_PITCH
-        d.qpos[:3] = [0, 0, mc.NOBATT_HOME_TRUNK_Z]
+        th = self.spawn_pitch
+        d.qpos[:3] = [0, 0, self.spawn_z]
         d.qpos[3:7] = [math.cos(th / 2), 0, math.sin(th / 2), 0]
         d.qpos[self.qadr] = self.pose
         mujoco.mj_forward(m, d)
@@ -252,15 +262,27 @@ SERVO_RMS_MAX_DEG = 2.0
 #: moves further than KNOWN_GAP_SLACK from the recorded value, and the test flips (strict
 #: xfail) the day one is fixed, so the entry has to be removed. Nothing here is a robot
 #: candidate's excuse: a gap is a reason the model is still provisional.
-_WIDTH_WHY = ("the sim's fore-aft tip window is 16-16.5 deg wide, the robot's 14: the convex-hull sole holds "
-              "to its very edge. With the total CoM shift re-derived for the refit servo (13.8 mm, window "
-              "centres within 0.25 deg) the excess is split over both ends, so each of the six tip points is "
-              "inside 1.5 deg (1.0-1.5 off); the width itself is not. Open: backlash band (sim 0.6, robot "
-              "0.9-1.5 deg) and the provisional trunk CoM placement")
+_WIDTH_WHY = ("the sim's fore-aft tip window is 2-2.5 deg wider than the robot's in both measured poses (friend "
+              "16.5 vs 14; G 17.5-18 vs 15-16): the convex-hull sole holds to its very edge. Neither a total CoM "
+              "shift, a hip/ankle joint-zero pair nor the bottom-up mass model changes the width (two-pose fit "
+              "2026-12-21, side-session-notes bottom_up/twopose). Open: backlash band (sim 0.6, robot 0.9-1.5 deg), "
+              "sole compliance, the provisional trunk CoM placement")
+_TIP_WHY = ("the two-pose fit (12 tip points, friend 2026-12-20 + G 2026-12-21) puts the total CoM shift at 11.8 mm "
+            "(tip RMS 1.44 deg, max 2.5); the window width excess then lands on these ends: the friend's forward "
+            "tips: the sim holds 2-2.5 deg further forward than the robot; G at neck -15: 2 deg further back. "
+            "A centre fitted to one pose alone (13.8 mm, friend) put G's back tips 2.5-3 deg off. "
+            "No single CoM, joint-zero pair or bottom-up model fits both poses inside 1.5 deg")
 KNOWN_GAPS = {
-    "tip window width neck_-15": dict(sim=16.0, date="2026-12-20", why=_WIDTH_WHY),
-    "tip window width neck_0": dict(sim=16.5, date="2026-12-20", why=_WIDTH_WHY),
-    "tip window width neck_+15": dict(sim=16.5, date="2026-12-20", why=_WIDTH_WHY),
+    "tip window width neck_-15": dict(sim=16.5, date="2026-12-21", why=_WIDTH_WHY),
+    "tip window width neck_0": dict(sim=16.5, date="2026-12-21", why=_WIDTH_WHY),
+    "tip window width neck_+15": dict(sim=16.5, date="2026-12-21", why=_WIDTH_WHY),
+    "G tip window width neck_-15": dict(sim=17.5, date="2026-12-21", why=_WIDTH_WHY),
+    "G tip window width neck_0": dict(sim=18.0, date="2026-12-21", why=_WIDTH_WHY),
+    "G tip window width neck_+15": dict(sim=18.0, date="2026-12-21", why=_WIDTH_WHY),
+    "tip neck_-15 forward": dict(sim=-6.5, date="2026-12-21", why=_TIP_WHY),
+    "tip neck_0 forward": dict(sim=-9.5, date="2026-12-21", why=_TIP_WHY),
+    "tip neck_+15 forward": dict(sim=-12.5, date="2026-12-21", why=_TIP_WHY),
+    "G tip neck_-15 back": dict(sim=11.0, date="2026-12-21", why=_TIP_WHY),
 }
 KNOWN_GAP_SLACK = 0.5
 
@@ -278,18 +300,21 @@ def compare(servo: bool = True) -> list[dict]:
                          known_gap=bool(gap and not ok and simv is not None
                                         and abs(simv - gap["sim"]) <= KNOWN_GAP_SLACK)))
 
-    tw = tip_windows(sim)
-    for k, r in facts["tip_windows_deg"]["value"].items():
-        for dirn in ("back", "forward"):
-            v = tw[k][dirn]
-            add(f"tip {k} {dirn}", v, r[dirn], TIP_TOL_DEG, ok=False if v is None else None)
-    for k, r in facts["tip_windows_deg"]["value"].items():    # the width, so an even split of a too-wide window still shows
-        b, f = tw[k]["back"], tw[k]["forward"]
-        add(f"tip window width {k}", None if None in (b, f) else b - f, r["back"] - r["forward"], TIP_TOL_DEG,
-            ok=False if None in (b, f) else None)
-    st, real = still_pose(sim), facts["still_pose_deg"]["value"]
-    add("still pitch", st["pitch_deg"], real["pitch"], STILL_TOL_DEG)
-    add("still roll", st["roll_deg"], real["roll"], STILL_TOL_DEG)
+    for pose, pre, tips_key, still_key in (("friend", "", "tip_windows_deg", "still_pose_deg"),
+                                           ("G", "G ", "tip_windows_deg_G", "still_pose_deg_G")):
+        psim = sim if pose == "friend" else StandSim(pose=pose)
+        tw = tip_windows(psim)
+        for k, r in facts[tips_key]["value"].items():
+            for dirn in ("back", "forward"):
+                v = tw[k][dirn]
+                add(f"{pre}tip {k} {dirn}", v, r[dirn], TIP_TOL_DEG, ok=False if v is None else None)
+        for k, r in facts[tips_key]["value"].items():    # the width, so an even split of a too-wide window still shows
+            b, f = tw[k]["back"], tw[k]["forward"]
+            add(f"{pre}tip window width {k}", None if None in (b, f) else b - f, r["back"] - r["forward"], TIP_TOL_DEG,
+                ok=False if None in (b, f) else None)
+        st, real = still_pose(psim), facts[still_key]["value"]
+        add(f"{pre}still pitch", st["pitch_deg"], real["pitch"], STILL_TOL_DEG)
+        add(f"{pre}still roll", st["roll_deg"], real["roll"], STILL_TOL_DEG)
     add("roll per hip roll", roll_per_hip_roll(sim)["slope"], facts["trunk_roll_per_hip_roll"]["value"],
         ROLL_TOL_DEG_AT_10 / 10.0)
     if servo:

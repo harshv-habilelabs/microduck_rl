@@ -106,7 +106,7 @@
     <!-- Link trunk_base -->
     <body name="trunk_base" pos="0 0 0.12" quat="1 0 0 0" childclass="microduck">
       <freejoint name="trunk_base_freejoint" />
-      <inertial pos="0.06752706 -7.138179e-06 0.0194143" mass="0.2121045" fullinertia="0.0001177163 9.300423e-05 0.0001552141 1.771131e-07 -2.455354e-06 -3.290414e-08" />
+      <inertial pos="0.05696622 -7.138179e-06 0.0194143" mass="0.2121045" fullinertia="0.0001177163 9.300423e-05 0.0001552141 1.771131e-07 -2.455354e-06 -3.290414e-08" />
       <!-- CAD parts (cad/build_mjcf.py) -->
       <geom type="mesh" class="visual" mesh="cad_body_left" material="cad_printed" />
       <geom type="mesh" mesh="cad_body_left_hull" rgba="0.9 0.2 0.2 0.3" class="collision" name="body_left_collision" />
@@ -145,7 +145,7 @@
         <!-- Link hip_l -->
         <body name="hip_l" pos="-4.05311584e-09 0 0.0155910339" quat="0.707107 -0.707107 0 -0">
           <!-- Joint from yaw2roll to hip_l -->
-          <joint axis="0 0 1" name="left_hip_roll" type="hinge" range="-0.300197 0.364774" class="chosen_actuator" />
+          <joint axis="0 0 1" name="left_hip_roll" type="hinge" range="-0.406662 0.364774" class="chosen_actuator" />
           <joint axis="0 0 1" name="passive_left_hip_roll_backlash" type="hinge" class="backlash" />
           <inertial pos="0.0152183 -2.300213e-06 0.008539852" mass="0.00492108" fullinertia="1.186756e-06 1.617629e-06 8.74146e-07 -3.635366e-10 5.072765e-07 1.261768e-10" />
           <!-- CAD parts (cad/build_mjcf.py) -->
@@ -180,7 +180,7 @@
               <!-- Link ankle_left -->
               <body name="ankle_left" pos="-2.99015045e-05 0.0523710327 -0.0352000046" quat="0 -1 -0 0">
                 <!-- Joint from leg to ankle_left -->
-                <joint axis="0 0 1" name="left_ankle" type="hinge" range="-1.08385 0.963422" class="chosen_actuator" />
+                <joint axis="0 0 1" name="left_ankle" type="hinge" range="-1.04196 1.11701" class="chosen_actuator" />
                 <joint axis="0 0 1" name="passive_left_ankle_backlash" type="hinge" class="backlash" />
                 <inertial pos="-0.006121382 -0.01250547 -0.01889957" mass="0.0103004" fullinertia="3.130594e-06 5.06136e-06 3.099918e-06 -1.221422e-07 -2.853805e-09 -5.507547e-08" />
                 <!-- CAD parts (cad/build_mjcf.py) -->
@@ -288,7 +288,7 @@
         <!-- Link hip_l_2 -->
         <body name="hip_l_2" pos="4.05311584e-09 0 0.0155910378" quat="0 0 0.707107 0.707107">
           <!-- Joint from bearing_roll to hip_l_2 -->
-          <joint axis="0 0 1" name="right_hip_roll" type="hinge" range="-0.364774 0.300197" class="chosen_actuator" />
+          <joint axis="0 0 1" name="right_hip_roll" type="hinge" range="-0.486947 0.300197" class="chosen_actuator" />
           <joint axis="0 0 1" name="passive_right_hip_roll_backlash" type="hinge" class="backlash" />
           <inertial pos="0.0152183 2.296399e-06 0.008564412" mass="0.00492108" fullinertia="1.186756e-06 1.617629e-06 8.74146e-07 3.635366e-10 5.072765e-07 -1.261768e-10" />
           <!-- CAD parts (cad/build_mjcf.py) -->
@@ -323,7 +323,7 @@
               <!-- Link ankle_right -->
               <body name="ankle_right" pos="-0.0523710346 2.99015045e-05 -0.0352000046" quat="0 -0.707107 -0.707107 0">
                 <!-- Joint from leg_2 to ankle_right -->
-                <joint axis="0 0 1" name="right_ankle" type="hinge" range="-0.963422 1.08385" class="chosen_actuator" />
+                <joint axis="0 0 1" name="right_ankle" type="hinge" range="-1.09607 1.08385" class="chosen_actuator" />
                 <joint axis="0 0 1" name="passive_right_ankle_backlash" type="hinge" class="backlash" />
                 <inertial pos="0.006121382 -0.01250547 -0.01889957" mass="0.0103004" fullinertia="3.130594e-06 5.06136e-06 3.099918e-06 1.221422e-07 2.853805e-09 -5.507547e-08" />
                 <!-- CAD parts (cad/build_mjcf.py) -->

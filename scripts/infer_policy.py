@@ -103,6 +103,11 @@ def load_mujoco_with_feetech(xml_path: str, timestep: float, vin: float = 12.1,
 
     model = spec.compile()
     model.opt.timestep = timestep
+    # The training sim's contact cone (microduck_constants.CONTACT_*): without it a
+    # standing sole creeps sideways under any steady force.
+    from mjlab_microduck.robot.microduck_constants import CONTACT_CONE, CONTACT_IMPRATIO
+    model.opt.cone = {"pyramidal": mujoco.mjtCone.mjCONE_PYRAMIDAL, "elliptic": mujoco.mjtCone.mjCONE_ELLIPTIC}[CONTACT_CONE]
+    model.opt.impratio = CONTACT_IMPRATIO
     data = mujoco.MjData(model)
     parts = []
     for bam_model, (_, expr, _, drop, vin_min) in zip(models, groups):
@@ -248,11 +253,14 @@ class PolicyInference:
                  sitstand_onnx_path=None,
                  kick_left_onnx_path=None, kick_right_onnx_path=None,
                  roulade_onnx_path=None,
-                 kick_duration=3.0, roulade_duration=2.0, phase_obs=False):
+                 kick_duration=3.0, roulade_duration=2.0, phase_obs=False, head_look_obs=False):
         # Phase-walk policies (docs/phase_walk.md): append [sin, cos] of a free-running
         # gait clock to the obs (51 -> 53); [0, 0] while the twist command is zero.
         # The rule lives in mjlab_microduck/phase_walk/reference.py (shared with training).
         self.phase_obs = phase_obs
+        # The pose-G walk (2026-12-21) appends the head-look command: 3 deltas from the
+        # default pose [neck_pitch, head_pitch, head_yaw] = head_offset[:3] (54-D obs).
+        self.head_look_obs = head_look_obs
         self.phase_tick = 0  # policy ticks since start; advanced by infer()
         if phase_obs and new_cmd_obs:
             raise ValueError("--phase-obs policies take the 3-D twist command (53 inputs), not --new-cmd-obs")
@@ -721,6 +729,8 @@ class PolicyInference:
             # Walking policy only: the twist slot holds a velocity command there.
             twist = self.command[0:3] if self.current_policy == "walking" else np.zeros(3)
             obs.append(phase_ref.phase_obs(twist, phase_ref.phase_at(self.phase_tick)))
+        if self.head_look_obs:
+            obs.append(self.head_offset[:3].astype(np.float32))
 
         return np.concatenate(obs).astype(np.float32)
 
@@ -921,7 +931,7 @@ class PolicyInference:
         # Legacy mode: head_offset is an external perturbation added on top of
         # the policy output. New mode: head_offset is a COMMAND fed into the
         # policy's obs, so the policy itself produces the offset head pose.
-        if not self.new_cmd_obs:
+        if not self.new_cmd_obs and not self.head_look_obs:   # head-look: a command, not an offset
             target_positions = target_positions.copy()
             target_positions[5:9] += self.head_offset
         self.set_position_targets(target_positions)

@@ -57,7 +57,7 @@ MARK = "MEASURED MODEL v5b"
 # --- measured on the robot, 2026-12-20 (robot_facts_nobatt.json: measured_model) -----
 HEAD_G = 210.0                # head past the neck link, weighed by the user (200-220 g)
 HEAD_MOMENT_SCALE = 1.57      # measured head-subtree moment / the CAD model's (tip windows)
-TOTAL_COM_SHIFT_MM = 13.8     # total CoM: the shift at which the sim's tip-window centres are the robot's (re-derived with the refit servo; the note's 12.6 used the old fit)
+TOTAL_COM_SHIFT_MM = 11.8     # total CoM: least-squares fit to the robot's 12 tip points in two poses (friend 2026-12-20 + G 2026-12-21, elliptic contact), RMS 1.44 deg; was 13.8 from the friend pose alone
 TRUNK_SHIFT_LABEL = "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed"
 SOLE_FLATTEN_BELOW_MM = 1.0   # fore-aft relief below this is removed
 SOLE_BAND_MM = 6.0            # the sole = the CAD foot within this height of its lowest point

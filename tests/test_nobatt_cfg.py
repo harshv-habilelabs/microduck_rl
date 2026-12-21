@@ -101,7 +101,7 @@ def test_lightdr_env_builds_and_steps_on_the_nobatt_model():
     try:
         m = env.sim.mj_model
         obs, _ = env.reset(seed=1)
-        assert obs["actor"].shape == (4, 51)  # the reference-free walk has no gait phase
+        assert obs["actor"].shape == (4, 54)  # the reference-free walk: no gait phase; head-look command 3
         assert env.action_manager.total_action_dim == 14
         # the termination's sensor is on the holder geom of the no-battery model
         i = [k for k in range(m.nsensor) if m.sensor(k).name.startswith("trunk_ground_contact")]
@@ -112,8 +112,8 @@ def test_lightdr_env_builds_and_steps_on_the_nobatt_model():
         assert m.body_subtreemass[m.body("robot/trunk_base").id] == pytest.approx(1.1200, abs=2e-3)   # calibrated to the weighed robot (build_mjcf MASS_CALIBRATION, 2026-12-18)
         dj = env.scene["robot"].data.default_joint_pos[0]
         names = list(env.scene["robot"].joint_names)
-        assert float(dj[names.index("left_hip_pitch")]) == pytest.approx(mc.STAND_POSE_RAD["left_hip_pitch"])
-        assert float(dj[names.index("right_knee")]) == pytest.approx(mc.STAND_POSE_RAD["right_knee"])
+        assert float(dj[names.index("left_hip_pitch")]) == pytest.approx(mc.POSE_G_RAD["left_hip_pitch"])   # the walk trains in pose G
+        assert float(dj[names.index("right_knee")]) == pytest.approx(mc.POSE_G_RAD["right_knee"])
         for _ in range(5):
             obs, rew, term, *_ = env.step(torch.zeros(4, 14))
             assert torch.isfinite(obs["actor"]).all() and torch.isfinite(rew).all()

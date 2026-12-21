@@ -347,6 +347,12 @@ MEASURED_LIMIT_SOURCE = HERE / "joint_limits_measured.json"
 MEASURED_GUARD_DEG = 2.0
 MEASURED_SKIP = ("hip_pitch",)
 MEASURED_KNEE_SIDES = ("right",)   # add "left" once its knee zero is confirmed
+# Joints whose two sides keep their OWN measured stops (minus the guard) instead of the
+# left/right intersection: the robot's stops are not mirror images (hip roll L -25.3..22.9,
+# R -29.9..19.2; ankle L -61.7..66.0, R -64.8..64.1), and intersecting cost 2-9 deg of
+# real room (2026-12-21). The velocity task has no mirror augmentation, so nothing needs
+# them symmetric.
+MEASURED_PER_SIDE = ("hip_roll", "ankle")
 FREE_LIMIT_DEG = 150.0
 FREE_LIMIT_HEAD_DEG = 145.0
 NECK_BODY = "neck"
@@ -1037,6 +1043,9 @@ def leg_joint_ranges(path: Path = JOINT_LIMIT_SOURCE) -> dict[str, tuple[float, 
     out = {}
     for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle"):
         (llo, lhi), (rlo, rhi) = raw[f"left_{j}"], raw[f"right_{j}"]
+        if j in MEASURED_PER_SIDE and MEASURED_LIMIT_SOURCE.exists():
+            out[f"left_{j}"], out[f"right_{j}"] = (llo, lhi), (rlo, rhi)
+            continue
         lo, hi = max(llo, -rhi), min(lhi, -rlo)
         out[f"left_{j}"], out[f"right_{j}"] = (lo, hi), (-hi, -lo)
     return out

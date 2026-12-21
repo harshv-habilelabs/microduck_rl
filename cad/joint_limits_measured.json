@@ -18,8 +18,8 @@
    19.2
   ],
   "left_ankle": [
-   -68.4,
-   57.2
+   -61.7,
+   66.0
   ],
   "right_ankle": [
    -64.8,
@@ -48,11 +48,12 @@
   "right_knee": 1824.7,
   "left_hip_roll": 2005.0,
   "right_hip_roll": 2052.0,
-  "left_ankle": 2023.6,
+  "left_ankle": 2099.8,
   "right_ankle": 2054.4,
   "left_hip_pitch": 2187.8,
   "right_hip_pitch": 1826.2,
   "left_hip_yaw": 2004.0,
   "right_hip_yaw": 1997.0
- }
+ },
+ "left_ankle_note": "2026-12-21: the hand test (2026-12-20 11:16) read [-68.4, 57.2] with the left ankle zero at 2023.6 steps; the zero was corrected twice that afternoon to 2099.8 (+6.70 deg), which every run since uses, so the stops are [-61.7, 63.9] in today's zero. Unpowered at the start of char_20261221_071355 the left ankle hung at 66.0 deg (steps 1349), past 63.9, so the high stop is set to 66.0. The other joints' zeros used here (hip rolls, right ankle, right knee) are unchanged since the test."
 }

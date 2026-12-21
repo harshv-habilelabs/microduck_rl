@@ -115,6 +115,42 @@ NOBATT_BACKLASH_HOME_FRAME = EntityCfg.InitialStateCfg(
     joint_vel={".*": 0.0},
 )
 
+# POSE G: the pose the robot trains in (user decision 2026-12-21). The friend's pose
+# with mirrored sagittal deltas (LEFT sign: hip pitch +15.67, knee +30, ankle +14.32
+# deg), solved on the f11db929 model for flat soles and the CoM over the support
+# centre; neck/head 20/20 and the hip yaw/roll the friend's. Values = the robot's
+# deploy/pose_G.json (map md5 eb560ae0), so the policy's default pose is the robot's.
+POSE_G_RAD = {
+    "left_hip_yaw": 0.012272, "left_hip_roll": -0.041417, "left_hip_pitch": 0.918043,
+    "left_knee": 1.477945, "left_ankle": 0.616276,
+    "neck_pitch": 0.3491, "head_pitch": 0.3491, "head_yaw": 0.0, "head_roll": 0.0,
+    "right_hip_yaw": -0.001534, "right_hip_roll": -0.024544, "right_hip_pitch": -0.95487,
+    "right_knee": -1.49662, "right_ankle": -0.616101,
+}
+# Spawn in G, measured on the model as for HOME (tests/test_pose_g.py): the left sole
+# is flat with the trunk pitched -3.4 deg and the lowest sole point is on the floor
+# with the trunk origin 142.4 mm up (8.9 mm lower than the friend's pose).
+NOBATT_G_BASE_PITCH = -0.0593      # rad (-3.4 deg), about +y
+NOBATT_G_TRUNK_Z = 0.1424          # m
+NOBATT_G_FRAME = EntityCfg.InitialStateCfg(
+    joint_pos={rf"^{name}$": value for name, value in POSE_G_RAD.items()},
+    joint_vel={".*": 0.0},
+)
+NOBATT_BACKLASH_G_FRAME = EntityCfg.InitialStateCfg(
+    joint_pos={r".*_backlash$": 0.0, **NOBATT_G_FRAME.joint_pos},
+    joint_vel={".*": 0.0},
+)
+
+# Contact: the friction cone the training sim AND the deployment sim use. MuJoCo's
+# default (pyramidal, impratio 1) lets a standing sole creep under any steady
+# sideways force: 2 N for 10 s slid the feet 132 mm and turned the robot over
+# (friction 1.0 or 0.6 alike). Elliptic with impratio 10: 3.7 mm. Pyramidal with
+# impratio 3-30 also stops the creep at no cost but widens the tip windows to
+# 17.5-18.5 deg (robot 14) and fails the gate; elliptic keeps them at 16-16.5.
+# MuJoCo Warp has no noslip solver. Cost: 4.8-6.9x per step on CPU (2026-12-21).
+CONTACT_CONE = "elliptic"
+CONTACT_IMPRATIO = 10.0
+
 FULL_COLLISION = CollisionCfg(
     geom_names_expr=[".*_collision"],
     condim={r"^(left|right)_foot_collision$": 3, ".*_collision": 1},

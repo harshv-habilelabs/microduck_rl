@@ -169,7 +169,9 @@ def test_lying_earns_nothing_standing_earns_the_goal(task):
         sharp = mdp.getup_stand_score(env, **p["stand_sharp"])
         z = env.scene["robot"].data.root_link_pos_w[:, 2]
         assert (wide[:4] < 1e-3).all() and (sharp[:4] < 1e-6).all(), (wide, sharp)
-        assert (z[:2] < 0.06).all() and (z[2:4] < 0.07).all()
+        # lying, not standing (trunk 142-151 mm up when standing). Face-down settles at 60.3 mm
+        # with the elliptic cone (2026-12-21; < 60 with pyramidal): the bound is 65 mm.
+        assert (z[:2] < 0.065).all() and (z[2:4] < 0.07).all(), z[:4]
         # With the trunk CoM x randomised +-13 mm (2026-12-20) not every env holds the pose on
         # zero actions (6 of 64 fall in the stand task); the ones that stand score the goal,
         # the ones that fell score nothing.

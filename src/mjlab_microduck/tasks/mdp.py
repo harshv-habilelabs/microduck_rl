@@ -5417,6 +5417,12 @@ class UniformPoseCommand(CommandTerm):
 _HEAD_POSE_MAP_CACHE: dict = {}
 
 
+def generated_commands_dims(env: ManagerBasedRlEnv, command_name: str, dims: tuple[int, ...]) -> torch.Tensor:
+    """The listed columns of a command (e.g. the head-look obs: the 3 commanded dims of the
+    4-D head pose; head_roll is held at the default pose and is not an input)."""
+    return env.command_manager.get_command(command_name)[:, list(dims)]
+
+
 def load_head_pose_map(path: str) -> dict:
     """Read a collision-free (neck_pitch, head_pitch) map made by cad/head_pose_map.py.
 

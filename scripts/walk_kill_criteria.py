@@ -144,11 +144,16 @@ def judge(cmd: float, runs: list[dict], speed_cap: float, period_band=(0.45, 0.9
     return out
 
 
+def gate_robot(robot):
+    """The gate's name for the robot: pose G (nobatt_g) is the same robot, model and facts as nobatt."""
+    return "nobatt" if robot == "nobatt_g" else robot
+
+
 def limits_for(robot: str, names) -> tuple[np.ndarray, int]:
     """([14, 2] rad joint limits in `names` order, how many are measured)."""
     from mjlab_microduck import pretrain_gate as pg
 
-    inp = pg.load_inputs(robot)
+    inp = pg.load_inputs(gate_robot(robot))
     measured = (inp.facts or {}).get("joint_limits_deg", {})
     out, n = [], 0
     for name in names:
@@ -163,7 +168,7 @@ def limits_for(robot: str, names) -> tuple[np.ndarray, int]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--robot", default="nobatt", choices=("nobatt",))
+    ap.add_argument("--robot", default="nobatt", choices=("nobatt", "nobatt_g"))
     ap.add_argument("--onnx", help="policy to judge")
     ap.add_argument("--phase-obs", action="store_true", help="the ONNX takes the 53-D phase-walk obs")
     ap.add_argument("--gait", help="judge the scripted gait data/gait_params_<name>.json instead (with its feedback); "
@@ -183,7 +188,7 @@ def main(argv=None) -> int:
         rh.SCENES[a.robot] = a.scene
     sim = rh.Rehearsal(a.onnx, phase_obs=a.phase_obs, robot=a.robot)
     limits, n_measured = limits_for(a.robot, sim.names)
-    speed_cap = pg.SPEED_FRACTION * (pg._fact(pg.load_inputs(a.robot).facts, "st3215_no_load_speed_rad_s")
+    speed_cap = pg.SPEED_FRACTION * (pg._fact(pg.load_inputs(gate_robot(a.robot)).facts, "st3215_no_load_speed_rad_s")
                                      or servo_specs.ST3215_HS.max_speed_rad_s)
     band = (pg.PERIOD_MIN_S, pg.PERIOD_MAX_S)
 

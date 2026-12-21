@@ -42,23 +42,28 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCENES = {
     "nobatt": os.path.join(ROOT, "src/mjlab_microduck/robot/microduck/scene_walk_nobatt.xml"),
 }
+# "nobatt_g": the same robot with POSE G as the default pose (the walk tasks' pose since
+# 2026-12-21), spawned with its flat-sole trunk pitch (microduck_constants.NOBATT_G_*).
+SCENES["nobatt_g"] = SCENES["nobatt"]
+ROBOTS = tuple(SCENES)
 FALL_COS = float(np.cos(np.radians(60)))
 
 
 def robot_home(robot: str, names) -> tuple[np.ndarray, float]:
-    """(HOME as 14 joint angles in `names` order, trunk z at HOME) of the robot cfg."""
+    """(HOME as 14 joint angles in `names` order, trunk z at HOME, spawn trunk pitch) of the robot cfg."""
     import re
 
     import mjlab_microduck.tasks  # noqa: F401  (import order: constants <-> task registry)
     from mjlab_microduck.robot import microduck_constants as mc
 
-    frame, z = {"nobatt": (mc.NOBATT_HOME_FRAME, mc.NOBATT_HOME_TRUNK_Z)}[robot]
+    frame, z, pitch = {"nobatt": (mc.NOBATT_HOME_FRAME, mc.NOBATT_HOME_TRUNK_Z, 0.0),
+                       "nobatt_g": (mc.NOBATT_G_FRAME, mc.NOBATT_G_TRUNK_Z, mc.NOBATT_G_BASE_PITCH)}[robot]
     home = []
     for n in names:
         hits = [v for k, v in frame.joint_pos.items() if re.fullmatch(k, n)]
         assert len(hits) == 1, (n, hits)
         home.append(hits[0])
-    return np.array(home, float), float(z)
+    return np.array(home, float), float(z), float(pitch)
 
 
 class Rehearsal:
@@ -71,13 +76,16 @@ class Rehearsal:
         self.robot = robot
         with contextlib.redirect_stdout(io.StringIO()):
             self.model, self.data, self.bam, self.names = ip.load_mujoco_with_feetech(SCENES[robot], 0.005)
-            self.home, self.home_z = robot_home(robot, self.names)
+            self.home, self.home_z, self.home_pitch = robot_home(robot, self.names)
             self.policy = None
             if onnx:
                 self.policy = ip.PolicyInference(
                     self.model, self.data, bam_ctrl=self.bam, walking_onnx_path=onnx,
                     use_projected_gravity=True, new_cmd_obs=False, phase_obs=phase_obs,
                 )
+                # 54 inputs = the pose-G walk with the head-look command (zero = look ahead).
+                n_in = self.policy.walking_session.get_inputs()[0].shape[-1]
+                self.policy.head_look_obs = n_in == 51 + 3 + (2 if phase_obs else 0)
                 self.policy.default_pose = self.home.astype(np.float32)  # training HOME, see module doc
         m = self.model
         self.qadr = np.array([m.jnt_qposadr[m.joint(n).id] for n in self.names])
@@ -102,7 +110,7 @@ class Rehearsal:
         mujoco.mj_resetData(m, d)
         HOME = self.home
         d.qpos[self.free:self.free + 3] = [0, 0, self.home_z]
-        d.qpos[self.free + 3:self.free + 7] = [1, 0, 0, 0]
+        d.qpos[self.free + 3:self.free + 7] = [np.cos(self.home_pitch / 2), 0, np.sin(self.home_pitch / 2), 0]
         d.qpos[self.qadr] = HOME + (rng.uniform(-0.05, 0.05, 14) if seed else 0)
         bam.reset(d.qpos)
         bam.q_target[:] = HOME

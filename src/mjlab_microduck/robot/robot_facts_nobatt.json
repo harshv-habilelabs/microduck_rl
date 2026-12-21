@@ -48,8 +48,8 @@
   "left_hip_pitch": null,
   "left_knee": null,
   "left_ankle": [
-   -68.4,
-   57.2
+   -61.7,
+   66.0
   ],
   "right_hip_yaw": null,
   "right_hip_roll": [
@@ -70,7 +70,7 @@
   "hip_roll, ankle (both sides), right_knee": {
    "status": "MEASURED",
    "date": "2026-12-20",
-   "source": "motors-off hand test, deploy/joint_limits_20261220_111634.json"
+   "source": "motors-off hand test, deploy/joint_limits_20261220_111634.json; left ankle converted to the current zero (+6.70 deg) and its high stop raised to the 66.0 deg unpowered hang of char_20261221_071355 (cad/joint_limits_measured.json left_ankle_note)"
   },
   "left_knee": {
    "status": "UNMEASURED",
@@ -517,6 +517,24 @@
    "status": "CAD",
    "source": "trunk pitch at which the left sole is flat in the standing pose, read off the model (-3.3 deg; right sole -4.3). The robot stands at IMU pitch -3.39 deg (still_pose_deg)",
    "date": "2026-12-20"
+  },
+  "microduck_constants.NOBATT_G_TRUNK_Z": {
+   "value": 0.1424,
+   "status": "CAD",
+   "source": "trunk origin above the floor in pose G (deploy/pose_G.json) with the soles on the floor, read off the model (tests/test_velocity_nobatt_cfg.py::test_pose_g_spawn_has_the_left_sole_flat_and_on_the_floor)",
+   "date": "2026-12-21"
+  },
+  "microduck_constants.NOBATT_G_BASE_PITCH": {
+   "value": -0.0593,
+   "status": "CAD",
+   "source": "trunk pitch at which the left sole is flat in pose G, read off the model (-3.4 deg; right sole -4.75). The robot stands in G at IMU pitch -2.71 deg (still_pose_deg_G)",
+   "date": "2026-12-21"
+  },
+  "microduck_constants.CONTACT_IMPRATIO": {
+   "value": 10.0,
+   "status": "SETTING",
+   "source": "simulator setting with CONTACT_CONE elliptic: the smallest tested value that stops a standing sole creeping under a steady 2 N sideways push (3.7 mm in 10 s; pyramidal impratio 1: 132 mm and a fall) and keeps the robot regression passing (pyramidal impratio 3-30 widens the tip windows to 17.5-18.5 deg). Measured in the deployment sim 2026-12-21",
+   "date": "2026-12-21"
   }
  },
  "tip_windows_deg": {
@@ -537,6 +555,25 @@
   "status": "MEASURED",
   "date": "2026-12-20",
   "source": "robot_logs/char_20261220_152615 (harness char --char-parts tipwin): friend steps, final map md5 eb560ae0, P32; symmetric ankle lean in 1 deg steps to 3 then 0.5 deg (0.5 s glide, 2 s hold), value = first ANKLE angle that tipped (gyro runaway > 0.6 rad/s, or pitch change > 20 deg). Still pose in the friend steps: IMU pitch -3.39, roll -1.48 (char_20261220_151135). Width 14 deg at every neck angle; centre moves -2.75 deg per +15 deg of neck."
+ },
+ "tip_windows_deg_G": {
+  "value": {
+   "neck_-15": {
+    "back": 9.0,
+    "forward": -6.0
+   },
+   "neck_0": {
+    "back": 6.5,
+    "forward": -9.0
+   },
+   "neck_+15": {
+    "back": 3.5,
+    "forward": -12.5
+   }
+  },
+  "status": "MEASURED",
+  "date": "2026-12-21",
+  "source": "robot_logs/char_20261221_071355 (harness char --char-parts crouchG): 16 s glide from the friend's pose into pose G (deploy/pose_G.json, map md5 eb560ae0), P32, then the same tip procedure as tip_windows_deg. In the same run the friend's still pose read pitch -2.91 roll -1.73 (2026-12-20: -3.39 / -1.48). Widths 15.0 / 15.5 / 16.0."
  },
  "open_items": {
   "status": "UNMEASURED",
@@ -568,11 +605,11 @@
   "date": "2026-12-20"
  },
  "total_com_shift_mm": {
-  "value": 13.8,
+  "value": 11.8,
   "status": "UNMEASURED",
   "source": "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed",
-  "date": "2026-12-20",
-  "placeholder": "the whole 13.8 mm of total CoM is carried by trunk_base: its CoM is at +67.5 mm in the trunk frame, OUTSIDE the trunk shell (-61.8 to +41.2 mm). NON-PHYSICAL and PROVISIONAL. 13.8 mm = the shift at which the sim's tip-window centres are the robot's at all three neck angles (within 0.25 deg), re-derived 2026-12-20 with the refit servo model and the CAD-footprint sole; the robot session's note gave 12.6 mm with the 2026-12-19 servo model and sphere soles. The still pitch prefers a smaller shift (-3.35 deg at 10-11 mm, -2.67 at 13.8; robot -3.39), so the error is not a pure CoM shift. Every task randomises the trunk CoM x by +-13 mm (randomize_trunk_com_x), which moves the TOTAL CoM by +-2.5 mm. cad/measured_model.py TOTAL_COM_SHIFT_MM"
+  "date": "2026-12-21",
+  "placeholder": "the whole 11.8 mm of total CoM is carried by trunk_base, its CoM OUTSIDE the trunk shell: NON-PHYSICAL and PROVISIONAL. 11.8 mm = the shift that best fits the robot's 12 tip points in two poses (friend steps 2026-12-20, pose G 2026-12-21; elliptic cone, impratio 10): tip RMS 1.44 deg, max 2.5, still pitch within 0.44 deg in both poses. A joint-zero pair (hip -1 / ankle +1 deg) fits equally (1.45); the bottom-up mass model with a hip/ankle pair fits worse (1.78). No model closes the tip-window width excess (+2 to +2.5 deg in both poses). Was 13.8 from the friend pose alone. Every task randomises the trunk CoM x by +-13 mm (randomize_trunk_com_x), which moves the TOTAL CoM by +-2.5 mm. cad/measured_model.py TOTAL_COM_SHIFT_MM; fit: side-session-notes bottom_up/twopose 2026-12-21"
  },
  "sole": {
   "value": {
@@ -618,6 +655,15 @@
   "status": "MEASURED",
   "source": "IMU, robot standing still in the standing pose, robot_logs/char_20261220_151135",
   "date": "2026-12-20"
+ },
+ "still_pose_deg_G": {
+  "value": {
+   "pitch": -2.71,
+   "roll": -1.47
+  },
+  "status": "MEASURED",
+  "source": "IMU, robot standing still in pose G after the crouch, robot_logs/char_20261221_071355 (harness char --char-parts crouchG): 16 s glide from the friend's pose into pose G (deploy/pose_G.json, map md5 eb560ae0), P32, then the same tip procedure as tip_windows_deg. In the same run the friend's still pose read pitch -2.91 roll -1.73 (2026-12-20: -3.39 / -1.48).",
+  "date": "2026-12-21"
  },
  "trunk_roll_per_hip_roll": {
   "value": 0.7,

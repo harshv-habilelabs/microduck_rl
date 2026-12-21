@@ -137,6 +137,8 @@ from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
 from mjlab_microduck.robot.microduck_constants import (
+    CONTACT_CONE,
+    CONTACT_IMPRATIO,
     MICRODUCK_WALK_NOBATT_ROBOT_CFG,
     NOBATT_HOME_BASE_PITCH,
     NOBATT_HOME_TRUNK_Z,
@@ -896,6 +898,11 @@ def make_microduck_velocity_env_cfg(
     if not rough:
         del cfg.curriculum["terrain_levels"]
     del cfg.curriculum["command_vel"]
+
+    # Contact cone and impratio (microduck_constants): stops the standing-foot creep;
+    # every task built on this base, and the deployment sim (infer_policy), use it.
+    cfg.sim.mujoco.cone = CONTACT_CONE
+    cfg.sim.mujoco.impratio = CONTACT_IMPRATIO
 
     return cfg
 

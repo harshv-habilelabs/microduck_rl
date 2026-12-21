@@ -35,8 +35,13 @@ def test_measured_stops_bound_the_ranges_with_guard():
             continue
         # inside the measured stops by at least the guard (symmetrisation can only tighten)
         assert lo >= mlo + g - 1e-6 and hi <= mhi - g + 1e-6, (jn, (lo, hi), (mlo, mhi))
-    # at least one side of each used joint IS the measured stop minus the guard
-    for j in ("hip_yaw", "hip_roll", "ankle"):
+    # per-side joints ARE their own measured stops minus the guard
+    for j in bm.MEASURED_PER_SIDE:
+        for s in ("left", "right"):
+            lo, hi = np.degrees(rng[f"{s}_{j}"]); mlo, mhi = meas[f"{s}_{j}"]
+            assert abs(lo - (mlo + g)) < 1e-4 and abs(hi - (mhi - g)) < 1e-4, (s, j)
+    # the other used joints: at least one side IS the measured stop minus the guard
+    for j in ("hip_yaw",):
         lo, hi = np.degrees(rng[f"left_{j}"])
         (llo, lhi), (rlo, rhi) = meas[f"left_{j}"], meas[f"right_{j}"]
         assert abs(lo - (max(llo, -rhi) + g)) < 1e-4 and abs(hi - (min(lhi, -rlo) - g)) < 1e-4, j

@@ -29,21 +29,32 @@ placeholder in use / `CAD` / `SETTING`), source and date.
 with the same value. A new or changed number goes in the code and the file
 together. An `UNMEASURED` number gates deployment, not training.
 
-**The agreed path** (2026-12-20), in order, no step skipped:
+**The agreed path** (2026-12-20, steps 4-5 revised 2026-12-21), in order, no step skipped:
 1. remove old-robot code, one facts file (done);
 2. one calibration procedure on the robot (joint zeros, stops, IMU level);
-3. the sim matches the robot holding HOME and in small scripted moves;
-4. a stand policy, and a push, on the robot;
-5. walking, with the original's reference motions generated on our model.
+3. the sim matches the robot holding its poses and in small scripted moves;
+4. the WALK in pose G, the original's recipe (reference-free velocity task, the
+   original's zero-command standing envs, exact-zero commands and pushes):
+   standing is walking at zero speed, so there is no separate stand task. Stop
+   rules on deterministic evals in `docs/walk_stop_rules.md`;
+5. only if that walk has no hip-roll weight shift at a sane period: waddle in
+   place, then the reference arm (the original's reference motions re-solved on
+   our model in pose G at the chosen period).
 
 **The gate for any training run** is the robot regression: `scripts/robot_regression.py`
-replays the robot's own measurements in the sim (six tip points and the still pitch /
-roll within 1.5 deg, trunk roll per hip roll 0.70, per-joint held-out servo RMS under
-2 deg). It is the first check of the pre-training gate for every task and
-`tests/test_robot_regression.py`. One known gap is listed there (the fore-aft tip window is
-16-16.5 deg wide in the sim, 14 on the robot); a new miss refuses training. The default pose is the
-standing pose read off the robot (`STAND_POSE_RAD`); the trunk CoM placement is
-provisional, so every task randomises trunk CoM x by +-13 mm.
+replays the robot's own measurements in the sim in BOTH measured poses (the friend's
+standing pose and pose G: six tip points each and the still pitch / roll within 1.5 deg,
+trunk roll per hip roll 0.70, per-joint held-out servo RMS under 2 deg). It is the first
+check of the pre-training gate for every task and `tests/test_robot_regression.py`.
+Known gaps are listed there with their evidence (the fore-aft tip window is 2-2.5 deg
+wider in the sim in both poses; with the two-pose CoM fit that excess lands on the
+friend pose's three forward tips and G's neck -15 back tip); a new miss refuses
+training. The walk tasks' default pose is pose G (`POSE_G_RAD`, the robot's
+`deploy/pose_G.json`); the stand and get-up tasks keep the friend's standing pose
+(`STAND_POSE_RAD`). The trunk CoM placement is provisional, so every task randomises
+trunk CoM x by +-13 mm. Contact: elliptic friction cone, impratio 10
+(`CONTACT_CONE` / `CONTACT_IMPRATIO`) in training AND in the deployment sim; the
+default pyramidal cone let a standing sole creep under any steady sideways force.
 
 Also read `docs/robot_settings.md` (what the robot and sim must agree on) and
 `docs/phase_walk.md`. `docs/ROADMAP.md`, `docs/servo_retarget.md`,
@@ -62,12 +73,13 @@ uv run train <TASK_ID> --env.scene.num-envs 4096    # train (add --hf-jobs for H
 uv run play <TASK_ID> --wandb-run-path <entity/project/run_id>
 uv run scripts/export.py <TASK_ID> --wandb-run-path <...>   # -> ONNX (bakes the obs normalizer: the only allowed path)
 uv run scripts/phase_walk_rehearsal.py --onnx out.onnx      # CPU deployment sim (servo model + command delay as trained)
-uv run scripts/walk_kill_criteria.py --onnx out.onnx [--phase-obs]   # pass/fail numbers for a walk
+uv run scripts/walk_kill_criteria.py --robot nobatt_g --onnx out.onnx [--phase-obs]   # pass/fail numbers for a walk (pose G)
+uv run python scripts/eval_walk.py --checkpoint model_N.pt --iteration N --split standing|moving|turning   # deterministic eval, stop rules
 uv run --with pytest python -m pytest tests/ -q
 ```
 
 Tasks (each also as `-LightDR`, half-width randomisation):
-`Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt` (reference-free walk),
+`Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt` (reference-free walk in pose G: THE training target),
 `Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt` (gait clock + reference; does
 not build until its reference is re-baked on the standing pose, path step 5),
 `Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt` (reference-free; kill criterion in its cfg),
@@ -101,7 +113,13 @@ not build until its reference is re-baked on the standing pose, path step 5),
   `base_ang_vel 3, projected_gravity 3, joint_pos 14, joint_vel 14, last action 14,
   twist command 3` = **51**. Phase-walk and stand tasks append
   `gait phase [sin, cos] 2` = **53** (`[0, 0]` at zero command; always `[0, 0]` for
-  the stand, which has no gait clock). Action: 14, offsets from the standing pose.
+  the stand, which has no gait clock). The walk (`...-Velocity-...-NoBatt`, pose G)
+  appends the **head-look command** `[neck_pitch, head_pitch, head_yaw]` 3 = **54**:
+  deltas in rad from the default pose (pose G), zero = look straight ahead; head_roll
+  is held at the default pose. Trained caps: neck +-0.26 (+-15 deg, the range measured
+  on the robot), head pitch +-1.10, head yaw +-1.40, neck/head pitch kept inside the
+  collision map `cad/head_pose_map.json`. Action: 14, offsets from the default pose
+  (pose G for the walk, the friend's standing pose for the stand and get-up).
 - **Joint layout** (14 servos): 0–4 left leg (hip_yaw, hip_roll, hip_pitch, knee,
   ankle), 5–8 neck_pitch, head_pitch, head_yaw, head_roll, 9–13 right leg. On
   backlash models passive joints INTERLEAVE — never hardcode joint indices in mdp
@@ -202,7 +220,8 @@ not build until its reference is re-baked on the standing pose, path step 5),
 - **A command input that is never non-zero has dead weights forever.** A
   command the policy will ever be given keeps a small non-zero sampling range
   from step 0. (Inputs nobody commands are not kept: the head / body pose slots
-  were removed on 2026-12-20.)
+  were removed on 2026-12-20; the head-look command came back on 2026-12-21 for
+  the walk, 3 dims, because the show needs it.)
 - **Zero-command behavior must be explicitly trained** (`zero_command_prob`-style
   exact-zero sampling): uniform sampling essentially never produces the all-zero
   command, which is exactly the deployment idle state.
