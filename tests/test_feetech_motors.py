@@ -25,11 +25,13 @@ def test_scs0009_stall_torque_and_speed_match_datasheet():
     assert 6.0 / m.kt.value == pytest.approx(servo.no_load_rpm * 2 * math.pi / 60, rel=1e-3)
 
 
-FIT = REPO / "bench_params" / "st3215hs" / "m6_robot_fit_20261220_char.json"
+# the 2026-12-20 air fit with the load-friction refit of 2026-12-21 (external load friction x0.6)
+FIT = REPO / "bench_params" / "st3215hs" / "m6_robot_fit_20261221_loadfric.json"
 
 
 def test_st3215hs_is_the_robot_fit():
-    """st3215hs.json and the motors constants = the 2026-12-20 robot refit (scripts/servo_char_fit.py)."""
+    """st3215hs.json and the motors constants = the 2026-12-20 robot refit (scripts/servo_char_fit.py) with the
+    2026-12-21 load-friction refit on loaded robot logs (only the two external load-friction terms, x0.6)."""
     fit = json.loads(FIT.read_text())
     m = load_model(motors.ST3215HS_JSON)
     for k, v in fit["bam"].items():

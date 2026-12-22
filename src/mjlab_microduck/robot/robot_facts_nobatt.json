@@ -102,7 +102,7 @@
   "value": null,
   "status": "UNMEASURED",
   "date": "2026-12-20",
-  "placeholder": "motors/st3215hs.json friction terms from the 2026-12-19 fit; SCS0009 friction estimated",
+  "placeholder": "motors/st3215hs.json: friction terms of the 2026-12-20 air fit, with the external load-friction terms x0.6 from the 2026-12-21 refit on loaded robot logs (bench_params/st3215hs/m6_robot_fit_20261221_loadfric.json; held-out 6 s rise: sim pitch peak 1.35 deg vs robot 0.96; identifiability weak, loss flat for x0.3-0.8); SCS0009 friction estimated",
   "source": "fit covers only 8 deg in-air moves and small squats at P16/P32; not checked near the 1.5 A limit or under walking loads"
  },
  "sole_friction": {
