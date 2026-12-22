@@ -22,7 +22,7 @@ from mjlab_microduck.robot import servo_specs as ss
 
 FACTS_PATH = Path(mc.__file__).parent / "robot_facts_nobatt.json"
 FACTS = json.loads(FACTS_PATH.read_text())
-STATUSES = {"MEASURED", "UNMEASURED", "CAD", "SETTING"}
+STATUSES = {"MEASURED", "UNMEASURED", "CAD", "SETTING", "FITTED"}   # FITTED: fitted to named robot measurements
 NOT_PHYSICAL = {
     "servo_specs.KGCM_TO_NM": "unit conversion",
     "servo_specs.MEASURED_MASS_TOLERANCE": "test tolerance",

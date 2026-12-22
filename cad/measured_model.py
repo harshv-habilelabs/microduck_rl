@@ -54,6 +54,16 @@ TOTAL_COM_SHIFT_MM = 14.0     # total CoM: least-squares fit to the robot's 12 t
 TRUNK_SHIFT_LABEL = "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed"
 SOLE_FLATTEN_BELOW_MM = 1.0   # fore-aft relief below this is removed
 SOLE_BAND_MM = 6.0            # the sole = the CAD foot within this height of its lowest point
+# Where the real foot pivots, inside the CAD sole's ends (FITTED 2026-12-22): the sole's contact
+# edges are moved in along the foot by these, at the toe and the heel. Least-squares fit to the
+# robot's 13 balance points (the 12 ankle tip points, friend 2026-12-20 + pose G 2026-12-21, and the
+# neck-only forward tip from G, -47 deg, robot_logs/char_20261222_105206): tip RMS 0.93 deg (4.01
+# with the full CAD sole), neck tip -47 (was -60), every window 13.5-16 deg (robot 14-16; was 17-19).
+# Of sole edges, CoM height, fore-aft shift and head moment, alone or in pairs, the sole edges fit
+# best (toe alone 1.25; CoM height alone 4.05; head moment within 17-22 g.m 3.74; fore-aft 2.25).
+# Fit: side-session-notes model_rev_20261222/fit13. Cause not established.
+SOLE_TOE_INSET_MM = 6.0
+SOLE_HEEL_INSET_MM = 4.0
 SOLE_MESH = "cad/cad_foot_{side}_sole_measured.stl"
 
 VARIANTS = [f"robot_{f}{b}_nobatt.xml" for f in ("walk", "allcollisions") for b in ("", "_backlash")]
@@ -111,6 +121,9 @@ def sole_mesh(m, d, side: str):
     flat = r < SOLE_FLATTEN_BELOW_MM / 1000.0
     span = bins[rel < SOLE_FLATTEN_BELOW_MM / 1000.0]
     P = (Vb + np.outer(np.where(flat, r, 0.0), down))[height < SOLE_BAND_MM / 1000.0]
+    P = P[ConvexHull(P).vertices]                                        # the contact edges: in from the CAD ends
+    xp = P @ fx
+    P = P + np.outer(np.clip(xp, xp.min() + SOLE_HEEL_INSET_MM / 1000.0, xp.max() - SOLE_TOE_INSET_MM / 1000.0) - xp, fx)
     H = ConvexHull(P)
     T = P[H.simplices]
     c = P[H.vertices].mean(0)
@@ -163,7 +176,8 @@ def apply(xml: Path) -> dict:
                trunk_shift_label=TRUNK_SHIFT_LABEL)
 
     note = (f"<!-- {MARK} (cad/measured_model.py): sole = CAD footprint with fore-aft relief under "
-            f"{SOLE_FLATTEN_BELOW_MM:g} mm flattened; trunk CoM shift = "
+            f"{SOLE_FLATTEN_BELOW_MM:g} mm flattened, contact edges {SOLE_TOE_INSET_MM:g} mm in at the toe and "
+            f"{SOLE_HEEL_INSET_MM:g} mm at the heel (fitted); trunk CoM shift = "
             f"{TRUNK_SHIFT_LABEL} (PROVISIONAL, non-physical: outside the trunk shell). -->\n")
     text = text.replace('<mujoco model="microduck">', note + '<mujoco model="microduck">', 1)
     xml.write_text(text)

@@ -4,7 +4,7 @@
      rerun the script. -->
 <!-- The tethered robot: no battery pack; the holder stays.
      Floor detector: batteryholder_collision. -->
-<!-- MEASURED MODEL v5b (cad/measured_model.py): sole = CAD footprint with fore-aft relief under 1 mm flattened; trunk CoM shift = total CoM measured by tip windows 2026-12-20; attribution to trunk assumed (PROVISIONAL, non-physical: outside the trunk shell). -->
+<!-- MEASURED MODEL v5b (cad/measured_model.py): sole = CAD footprint with fore-aft relief under 1 mm flattened, contact edges 6 mm in at the toe and 4 mm at the heel (fitted); trunk CoM shift = total CoM measured by tip windows 2026-12-20; attribution to trunk assumed (PROVISIONAL, non-physical: outside the trunk shell). -->
 <mujoco model="microduck">
   <compiler angle="radian" meshdir="assets" autolimits="true" />
   <default>

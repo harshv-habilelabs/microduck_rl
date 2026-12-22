@@ -46,9 +46,9 @@ replays the robot's own measurements in the sim in BOTH measured poses (the frie
 standing pose and pose G: six tip points each and the still pitch / roll within 1.5 deg,
 trunk roll per hip roll 0.70, per-joint held-out servo RMS under 2 deg). It is the first
 check of the pre-training gate for every task and `tests/test_robot_regression.py`.
-Known gaps are listed there with their evidence (the fore-aft tip window is 2-2.5 deg
-wider in the sim in both poses; with the two-pose CoM fit that excess lands on the
-friend pose's three forward tips and G's neck -15 back tip); a new miss refuses
+G also has the neck-only forward tip (-47 deg, 2026-12-22). Known gaps would be listed
+there with their evidence; there are none since the sole's contact edges were fitted to
+these 13 points (cad/measured_model.py SOLE_*_INSET_MM, 2026-12-22). A new miss refuses
 training. The walk tasks' default pose is pose G (`POSE_G_RAD`, the robot's
 `deploy/pose_G.json`); the friend's standing pose (`STAND_POSE_RAD`) stays as a
 measured regression pose. The trunk CoM placement is provisional, so every task randomises

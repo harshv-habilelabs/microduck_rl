@@ -40,7 +40,7 @@ TIP_POINTS = [f"tip {k} {d}" for k in ("neck_-15", "neck_0", "neck_+15") for d i
 SERVO_JOINTS = ["left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_ankle", "neck_pitch",
                 "right_hip_yaw", "right_hip_roll", "right_hip_pitch", "right_knee", "right_ankle"]
 TIP_WIDTHS = [f"tip window width {k}" for k in ("neck_-15", "neck_0", "neck_+15")]
-G_POINTS = [f"G {n}" for n in TIP_POINTS + TIP_WIDTHS + ["still pitch", "still roll"]]
+G_POINTS = [f"G {n}" for n in TIP_POINTS + TIP_WIDTHS + ["still pitch", "still roll", "neck tip forward"]]
 NAMES = (TIP_POINTS + TIP_WIDTHS + ["still pitch", "still roll", "roll per hip roll"] + G_POINTS
          + [f"servo held-out RMS {j}" for j in SERVO_JOINTS])
 
@@ -138,7 +138,10 @@ def test_sole_is_the_cad_footprint_with_the_small_relief_flattened(side):
     h = (w[:, 2] - w[:, 2].min()) * 1000
     flat = w[h < 0.5]
     lo, hi = FACTS["sole"]["value"]["flat_span_foot_x_mm"]
-    # the part within 0.5 mm of the floor spans the note's flat span (-18.9 to +32.1 mm; measured
+    ins = FACTS["sole_contact_inset_mm"]["value"]          # fitted 2026-12-22: contact edges in from the CAD ends
+    assert (mm.SOLE_TOE_INSET_MM, mm.SOLE_HEEL_INSET_MM) == (ins["toe"], ins["heel"]) == (6.0, 4.0)
+    lo, hi = lo + ins["heel"], hi - ins["toe"]
+    # the part within 0.5 mm of the floor spans the note's flat span less the fitted insets (-18.9 to +32.1 mm; measured
     # on the mesh 2026-12-20: -17.6 to +31.9, and exactly flat from -17.0 to +31.2) ...
     assert flat[:, 0].min() * 1000 == pytest.approx(lo, abs=1.5) and flat[:, 0].max() * 1000 == pytest.approx(hi, abs=1.5)
     # ... and the lateral shape is kept: one side edge stays about 2 mm above the rail the foot

@@ -13,6 +13,8 @@ RUN: if it fails, the sim is no longer a copy of the robot.
    3 deg, then 0.5 deg (0.5 s glide, 2 s hold); the value is the first ankle angle at
    which the robot tips (pitch rate over 0.6 rad/s for 3 ticks, or 20 deg of pitch).
 2. still pose: IMU pitch and roll standing in the standing pose.
+   G also: the neck-only forward tip (deploy/charrun.py necktip, 2026-12-22): from G the neck
+   alone leans forward, 2 deg steps to 30 then 1 deg (0.5 s glide, 2 s hold).
    1 and 2 run in both measured poses (POSES): the friend's standing pose (2026-12-20)
    and pose G, the training pose (2026-12-21); G's rows are prefixed "G ".
 3. trunk roll per degree of hip roll (both hip rolls together, 1 deg steps to 10, both ways).
@@ -206,6 +208,33 @@ def tip_windows(sim: StandSim | None = None, necks=NECKS) -> dict:
     return out
 
 
+def neck_tip(sim: StandSim | None = None, cap=80.0):
+    """deploy/charrun.py necktip from the pose: neck offset (deg, < 0 = forward) at which the robot tips;
+    None = no tip by the cap. Runaway = pitch rate > 0.6 rad/s for 3 ticks or pitch > |lean| + 10 deg."""
+    sim = sim or StandSim(pose="G")
+    iN = sim.j("neck_pitch")
+    sim.reset()
+    sim.hold(3.0)
+    sim.mean_pitch_roll(5.0)
+    base = sim.pose.copy()
+    ref = sim.mean_pitch_roll(1.0)[0]
+    room = min(cap, math.degrees(base[iN] - sim.m.jnt_range[sim.m.joint("neck_pitch").id][0]))
+    lean = 0.0
+    try:
+        while lean < room - 1e-9:
+            lean = min(room, lean + (2.0 if lean < 30.0 - 1e-9 else 1.0))
+            sim.watch = ("pitch", ref, lean + 10.0)
+            q = base.copy()
+            q[iN] -= math.radians(lean)
+            sim.glide(q, 0.5)
+            sim.hold(2.0)
+    except Tipped:
+        return -lean
+    finally:
+        sim.watch = None
+    return None
+
+
 def roll_per_hip_roll(sim: StandSim | None = None, max_deg=10) -> dict:
     """Slope of IMU roll against the hip-roll command (both hip rolls together), deg per deg."""
     sim = sim or StandSim()
@@ -262,32 +291,8 @@ SERVO_RMS_MAX_DEG = 2.0
 #: moves further than KNOWN_GAP_SLACK from the recorded value, and the test flips (strict
 #: xfail) the day one is fixed, so the entry has to be removed. Nothing here is a robot
 #: candidate's excuse: a gap is a reason the model is still provisional.
-_WIDTH_WHY = ("the sim's fore-aft tip window is 3-3.5 deg wider than the robot's in both measured poses (friend "
-              "17 vs 14; G 18.5-19 vs 15-16; 2-2.5 on the calibrated masses before 2026-12-22): the convex-hull sole holds to its very edge. Neither a total CoM "
-              "shift, a hip/ankle joint-zero pair nor the bottom-up mass model changes the width (two-pose fit "
-              "2026-12-21, side-session-notes bottom_up/twopose). Open: backlash band (sim 0.6, robot 0.9-1.5 deg), "
-              "sole compliance, the provisional trunk CoM placement")
-_TIP_WHY = ("the two-pose fit (12 tip points, friend 2026-12-20 + G 2026-12-21) on the bottom-up mass model (2026-12-22: "
-            "slicer part masses, head 210 g, one fastener line) puts the total CoM shift at 14.0 mm (tip RMS 1.83 deg; the "
-            "calibrated-mass model of before was 12.8 mm / 1.56); the window width excess then lands on these ends: the friend's "
-            "forward tips: the sim holds 2-2.5 deg further forward than the robot; G's back tips 2.5-3 deg further back. "
-            "The head moment is 21.8 g.m against the 25.7 the robot's tip windows imply. "
-            "A centre fitted to one pose alone (13.8 mm, friend) put G's back tips 2.5-3 deg off. "
-            "No single CoM, joint-zero pair or bottom-up model fits both poses inside 1.5 deg")
-KNOWN_GAPS = {   # sim values of the 2026-12-22 bottom-up mass model (head 210 g, CoM shift 14.0 mm, tip RMS 1.83)
-    "tip neck_-15 forward": dict(sim=-7.0, date="2026-12-22", why=_TIP_WHY),
-    "tip neck_0 forward": dict(sim=-9.5, date="2026-12-22", why=_TIP_WHY),
-    "tip neck_+15 forward": dict(sim=-12.0, date="2026-12-22", why=_TIP_WHY),
-    "tip window width neck_-15": dict(sim=17.0, date="2026-12-22", why=_WIDTH_WHY),
-    "tip window width neck_0": dict(sim=17.0, date="2026-12-22", why=_WIDTH_WHY),
-    "tip window width neck_+15": dict(sim=17.0, date="2026-12-22", why=_WIDTH_WHY),
-    "G tip neck_-15 back": dict(sim=11.5, date="2026-12-22", why=_TIP_WHY),
-    "G tip neck_0 back": dict(sim=9.0, date="2026-12-22", why=_TIP_WHY),
-    "G tip neck_+15 back": dict(sim=6.5, date="2026-12-22", why=_TIP_WHY),
-    "G tip window width neck_-15": dict(sim=18.5, date="2026-12-22", why=_WIDTH_WHY),
-    "G tip window width neck_0": dict(sim=19.0, date="2026-12-22", why=_WIDTH_WHY),
-    "G tip window width neck_+15": dict(sim=19.0, date="2026-12-22", why=_WIDTH_WHY),
-}
+KNOWN_GAPS: dict = {}   # none since the fitted sole edges (2026-12-22, cad/measured_model.py SOLE_*_INSET_MM): every
+#                        tip point, width and the neck tip within tolerance; 13-point RMS 0.67 deg
 KNOWN_GAP_SLACK = 0.5
 
 
@@ -319,6 +324,9 @@ def compare(servo: bool = True) -> list[dict]:
         st, real = still_pose(psim), facts[still_key]["value"]
         add(f"{pre}still pitch", st["pitch_deg"], real["pitch"], STILL_TOL_DEG)
         add(f"{pre}still roll", st["roll_deg"], real["roll"], STILL_TOL_DEG)
+        if pose == "G":
+            nt = neck_tip(psim)
+            add("G neck tip forward", nt, facts["neck_tip_forward_deg_G"]["value"], TIP_TOL_DEG, ok=False if nt is None else None)
     add("roll per hip roll", roll_per_hip_roll(sim)["slope"], facts["trunk_roll_per_hip_roll"]["value"],
         ROLL_TOL_DEG_AT_10 / 10.0)
     if servo:
