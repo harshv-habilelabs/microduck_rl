@@ -291,25 +291,26 @@ SERVO_RMS_MAX_DEG = 2.0
 #: moves further than KNOWN_GAP_SLACK from the recorded value, and the test flips (strict
 #: xfail) the day one is fixed, so the entry has to be removed. Nothing here is a robot
 #: candidate's excuse: a gap is a reason the model is still provisional.
-_MASS_WHY = ("the masses are provisional (bottom-up parts, one fastener line, head 210 g, trunk CoM shift 14 mm: a "
+_MASS_WHY = ("back side only since the servo refit (forward tips and the neck tip match): the robot tips 3-3.7 deg "
+             "earlier backward, the model CoM sits 7-9 mm inside the CAD heel (robot session, 2026-12-22); with the CAD sole. "
+             "Also: the masses are provisional (bottom-up parts, one fastener line, head 210 g, trunk CoM shift 14 mm: a "
              "mass-derived number put in as a distance). The user, 2026-12-22: CAD dimensions are known, masses are not; "
              "segment masses come from the robot sweep set (joint sweeps in the air, slow ankle lean), then the model is "
              "rebuilt from them at the CAD centroids with no shift. Measured meanwhile: CoM height 0.80 x the model's, "
              "head moment ~17 g.m (model 21.8); not applied")
-KNOWN_GAPS = {   # sim values of the 2026-12-22 model (CAD sole, hip yaw sign-corrected), until the segment masses
-    "tip neck_-15 forward": dict(sim=-7.0, date="2026-12-22", why=_MASS_WHY),
-    "tip neck_0 forward": dict(sim=-9.5, date="2026-12-22", why=_MASS_WHY),
-    "tip neck_+15 forward": dict(sim=-12.0, date="2026-12-22", why=_MASS_WHY),
-    "tip window width neck_-15": dict(sim=17.5, date="2026-12-22", why=_MASS_WHY),
-    "tip window width neck_0": dict(sim=17.5, date="2026-12-22", why=_MASS_WHY),
-    "tip window width neck_+15": dict(sim=17.5, date="2026-12-22", why=_MASS_WHY),
-    "G tip neck_-15 back": dict(sim=11.5, date="2026-12-22", why=_MASS_WHY),
-    "G tip neck_0 back": dict(sim=9.0, date="2026-12-22", why=_MASS_WHY),
-    "G tip neck_+15 back": dict(sim=6.5, date="2026-12-22", why=_MASS_WHY),
-    "G tip window width neck_-15": dict(sim=18.5, date="2026-12-22", why=_MASS_WHY),
-    "G tip window width neck_0": dict(sim=18.5, date="2026-12-22", why=_MASS_WHY),
-    "G tip window width neck_+15": dict(sim=19.0, date="2026-12-22", why=_MASS_WHY),
-    "G neck tip forward": dict(sim=-59.0, date="2026-12-22", why=_MASS_WHY),
+KNOWN_GAPS = {   # sim values of the 2026-12-22 model (CAD sole, hip yaw sign-corrected, servo at the measured duty->torque scale)
+    "servo held-out RMS neck_pitch": dict(sim=2.59, date="2026-12-22", why=(
+        "the servo set at the measured duty->torque scale (bench_params/st3215hs/m6_robot_set_20261222_torque_scale.json, "
+        "no optimiser): the neck in the air carries the head's 17-22 g.m, the old model 1.82 deg; the legs stay 0.4-1.3")),
+    "tip window width neck_-15": dict(sim=16.5, date="2026-12-22", why=_MASS_WHY),
+    "tip window width neck_0": dict(sim=16.5, date="2026-12-22", why=_MASS_WHY),
+    "tip window width neck_+15": dict(sim=16.5, date="2026-12-22", why=_MASS_WHY),
+    "G tip neck_-15 back": dict(sim=12.0, date="2026-12-22", why=_MASS_WHY),
+    "G tip neck_0 back": dict(sim=9.5, date="2026-12-22", why=_MASS_WHY),
+    "G tip neck_+15 back": dict(sim=7.0, date="2026-12-22", why=_MASS_WHY),
+    "G tip window width neck_-15": dict(sim=17.5, date="2026-12-22", why=_MASS_WHY),
+    "G tip window width neck_0": dict(sim=18.0, date="2026-12-22", why=_MASS_WHY),
+    "G tip window width neck_+15": dict(sim=18.5, date="2026-12-22", why=_MASS_WHY),
 }
 KNOWN_GAP_SLACK = 0.5
 

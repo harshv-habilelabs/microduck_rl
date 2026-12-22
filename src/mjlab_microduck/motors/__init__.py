@@ -5,16 +5,14 @@ real parts -- ``mjlab_microduck.bench`` is for that, and its output should repla
 the JSON files here.
 
 ``st3215hs.json`` (BAM m6)
-    FITTED ON THE ROBOT (2026-12-20) by ``scripts/servo_char_fit.py``: the "bam" block
-    of ``bench_params/st3215hs/m6_robot_fit_20261220_char.json`` (result, losses and
-    data split are in that file). ONE parameter set for the 11 ST3215-HS, fitted to
-    the robot hung in the air at P32: steps and 2 / 6 deg chirps of the left leg and
-    neck_pitch. Held out: the right leg, every full-speed move, the backlash
-    triangles, the P16 blocks. Held-out RMS 1.07 deg (the 2026-12-19 fit: 8.34).
-    Stall torque 12.1 V x kt / R = 7.4 N.m (never reached: the 1.5 A limit caps it at
-    kt x 1.5 = 2.5 N.m); no-load speed 12.1 / kt = 7.28 rad/s (the robot reaches
-    7.68). Known gaps (facts file, open_items): the gain does not carry to P16, and
-    the static dead band is under-predicted by 0.3-0.9 deg.
+    SET FROM MEASUREMENTS (2026-12-22): ``bench_params/st3215hs/m6_robot_set_20261222_torque_scale.json``.
+    The 2026-12-20 air fit (``scripts/servo_char_fit.py``) and the 2026-12-21 load-friction refit, with the
+    duty->torque scale fixed at the robot's: full duty = 12.1 V x kt / R = 2.97 N.m (337 load counts per N.m;
+    measured 321-343). kt kept (no-load speed 12.1 / kt = 7.28 rad/s; the robot 7.68). Free air kept by dividing
+    armature, base friction and the total damping (kt^2/R + viscous) by the same factor R/R_old = 2.51; load
+    friction x0.6, set from the squat ladder (char_20261222_130057). The 1.5 A limit caps torque at kt x 1.5 =
+    2.5 N.m. Known gaps (facts file, open_items): the gain does not carry to P16, the static dead band is
+    under-predicted by 0.3-0.9 deg, the neck's held-out air RMS is 2.6 deg (was 1.8).
 
 ``scs0009.json`` (BAM m1)
     No published measurement exists. kt and R from the datasheet (2.3 kg.cm and

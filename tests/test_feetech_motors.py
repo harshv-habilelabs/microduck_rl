@@ -26,7 +26,7 @@ def test_scs0009_stall_torque_and_speed_match_datasheet():
 
 
 # the 2026-12-20 air fit with the load-friction refit of 2026-12-21 (external load friction x0.6)
-FIT = REPO / "bench_params" / "st3215hs" / "m6_robot_fit_20261221_loadfric.json"
+FIT = REPO / "bench_params" / "st3215hs" / "m6_robot_set_20261222_torque_scale.json"
 
 
 def test_st3215hs_is_the_robot_fit():
@@ -49,6 +49,8 @@ def test_st3215hs_is_the_robot_fit():
     # the model's gain = P register x kp_scale x the duty-per-error measured at P16 (2.15 / 16)
     assert a.kp == motors.ST3215_KP_FW == 32.0
     assert 16.0 * a.error_gain == pytest.approx(2.15 * fit["kp_scale"], rel=0.01)
+    # full duty gives the measured torque: 337 load counts (0.1 % duty) per N.m (robot 321-343, 2026-12-22)
+    assert 1000.0 * m.R.value / (m.kt.value * motors.ST3215_VIN) == pytest.approx(337.0, abs=0.5)
     # the model's no-load speed is 5 % under the robot's measured top speed (440 deg/s)
     assert motors.ST3215_VIN / m.kt.value == pytest.approx(7.28, abs=0.01)
     assert motors.ST3215_VIN / m.kt.value < motors.ST3215_TOP_SPEED_MEASURED_RAD_S == pytest.approx(math.radians(440), abs=0.01)

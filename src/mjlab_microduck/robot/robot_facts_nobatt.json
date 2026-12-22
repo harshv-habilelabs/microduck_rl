@@ -101,9 +101,15 @@
  "joint_friction": {
   "value": null,
   "status": "UNMEASURED",
-  "date": "2026-12-20",
-  "placeholder": "motors/st3215hs.json: friction terms of the 2026-12-20 air fit, with the external load-friction terms x0.6 from the 2026-12-21 refit on loaded robot logs (bench_params/st3215hs/m6_robot_fit_20261221_loadfric.json; held-out 6 s rise: sim pitch peak 1.35 deg vs robot 0.96; identifiability weak, loss flat for x0.3-0.8); SCS0009 friction estimated",
+  "date": "2026-12-22",
+  "placeholder": "motors/st3215hs.json (2026-12-22, bench_params/st3215hs/m6_robot_set_20261222_torque_scale.json): R at the measured duty->torque scale (337 counts/N.m), armature / friction_base / total damping / 2.51 to keep the air fit, load friction x0.6 from the squat ladder knee pair (friction/gravity sim 0.61, robot 0.74); SCS0009 friction estimated",
   "source": "fit covers only 8 deg in-air moves and small squats at P16/P32; not checked near the 1.5 A limit or under walking loads"
+ },
+ "st3215_duty_counts_per_nm": {
+  "value": 337.0,
+  "status": "MEASURED",
+  "date": "2026-12-22",
+  "source": "robot session: load register (PWM duty, 0.1 %/count) against gravity torque, 321-343 counts/N.m (knee pair pass mean in the squat ladder char_20261222_130057 against CAD-mass gravity, 321 +- 6; neck register; older knee logs); datasheet ~337. The model: 1000 R / (kt 12.1 V) = 337 (motors/st3215hs.json R = 6.78)"
  },
  "sole_friction": {
   "value": null,

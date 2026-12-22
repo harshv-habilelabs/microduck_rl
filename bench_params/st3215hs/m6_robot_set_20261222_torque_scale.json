@@ -1,0 +1,63 @@
+{
+  "_doc": "ST3215-HS BAM m6 set from measurements, 2026-12-22, no optimiser: the 2026-12-21 model (m6_robot_fit_20261221_loadfric.json) with the duty->torque scale fixed at the measured value. R = kt x 12.1 V x 337 counts/N.m / 1000 (load register = PWM duty, 0.1 %/count; measured 321-343 counts/N.m on the robot: knee pairs, neck, the squat ladder char_20261222_130057; datasheet ~337), kt kept (no-load speed matches). Free air kept: every motor torque per duty is 1/s of the old model's (s = R/R_old = 2.506), so armature, friction_base and the total damping kt^2/R + b are divided by s. Load friction (all load_friction_* terms) x0.6 of the old values, set from the squat ladder's knee pair: friction/gravity (half-difference / pass mean of down and up duty) sim 0.61, robot 0.74.",
+  "bam": {
+    "kt": 1.662937458469079,
+    "R": 6.780960074399363,
+    "armature": 0.001260356481878111,
+    "q_offset": 0.0,
+    "friction_base": 0.021386825472473975,
+    "friction_stribeck": 1.53142610115594e-08,
+    "load_friction_motor": 2.158406039369803e-08,
+    "load_friction_external": 0.0884499378744076,
+    "load_friction_motor_stribeck": 0.13770547887318688,
+    "load_friction_external_stribeck": 0.14700678950979618,
+    "load_friction_motor_quad": 0.0016966494107490426,
+    "load_friction_external_quad": 0.0006569067618660743,
+    "dtheta_stribeck": 0.2730750305347245,
+    "alpha": 9.985459798456905,
+    "friction_viscous": 0.01643692928948648,
+    "model": "m6",
+    "actuator": "st3215hs_sim"
+  },
+  "kp_scale": 0.8421365303153551,
+  "delay_ms": 12.790014469419194,
+  "vin": 12.1,
+  "duty_slew_per_s": 7.705453733811314,
+  "max_current_a": 1.5,
+  "replay": {
+    "kt": 1.662937458469079,
+    "R": 6.780960074399363,
+    "armature": 0.001260356481878111,
+    "friction_base": 0.021386825472473975,
+    "friction_viscous": 0.01643692928948648,
+    "load_friction_scale": 1.0,
+    "kp_scale": 0.8421365303153551,
+    "delay_ms": 12.790014469419194,
+    "duty_slew": 7.705453733811314,
+    "max_current": 1.5,
+    "kp": 26.948368970091362
+  },
+  "fit": {
+    "evals": 250,
+    "train_loss_deg": 0.7532554014369869,
+    "sub": 1,
+    "use_vin": false
+  },
+  "notes": {
+    "delay_ms": "from t_write (start of the goal write, ~12.5 ms after t_read); loss 0.818/0.768/0.753/0.809/0.971 deg at 4/8/12.8/18/25 ms. 12-19 value (17.4) used a different reference (200 Hz cmd time, q 1 ms after).",
+    "no_load_speed_rad_s": [
+      11.028180714395559,
+      7.276280859738051
+    ],
+    "stall_torque_at_1.5A_Nm": [
+      1.6457836945225268,
+      2.4944061877036185
+    ],
+    "vin": "12.1 kept: servo volt register median 12.10 V; <11.8 V in 0.6% of rows, scattered (also with torque off) = ripple/reading, not load sag; per-block measured vin changes valid RMS by <0.01 deg",
+    "backlash": "not fitted. Sim XML backlash 2.0 deg total (+-1 deg passive joints) but the sim encoder (link side) shows only 0.6 deg reversal band in the triangle test (gravity keeps the play loaded); real 0.9-1.5 deg. Old and new params both 0.6.",
+    "p16": "kp_scale fitted at P32 only; P16 blocks (valid) got worse: step 0.55->0.84, chirp 0.80->1.21 deg RMS",
+    "trunk": "held by hand: gyro rms 6-8 deg/s, tilt median 4.8 deg (p95 11); not modelled",
+    "goal_speed": "v3400/v1500 replayed with FeetechActuator.target_speed = register x 2pi/4096 rad/s (diagnostic; policy uses 0)"
+  },
+  "checks_20261222": " table loss 2.61\n lean -8 | LK down duty r  -14 s  -28 err r-0.03 s-0.35 | LK up   duty r -123 s -132 err r-1.71 s-2.18 | RK down duty r   +9 s  +36 err r-0.13 s+0.47 | RK up   duty r +101 s +144 err r+1.41 s+2.38\n lean +0 | LK down duty r  -19 s  -32 err r-0.11 s-0.41 | LK up   duty r -132 s -138 err r-1.80 s-2.28 | RK down duty r  +16 s  +38 err r-0.03 s+0.50 | RK up   duty r +107 s +149 err r+1.48 s+2.47\n lean +8 | LK down duty r  -24 s  -35 err r-0.18 s-0.45 | LK up   duty r -142 s -141 err r-1.91 s-2.32 | RK down duty r  +17 s  +39 err r-0.03 s+0.52 | RK up   duty r +111 s +151 err r+1.51 s+2.49\n  hip_pitch: |duty err| 37 counts, |pos err diff| 0.60 deg\n  ankle: |duty err| 23 counts, |pos err diff| 0.30 deg\n  knee: |duty diff| 22 counts, |pos err diff| 0.57 deg\n  static holds |err| robot vs sim (deg), per joint type:\n   knee      robot 0.79  sim 1.12  ratio 0.7   duty robot -12 sim +7\n   hip_pitch robot 0.39  sim 0.57  ratio 0.7   duty robot +20 sim +3\n   ankle     robot 0.43  sim 0.23  ratio 1.9   duty robot +10 sim +4\n  rise 0: LK err r-2.03 s-2.08 duty r-136 s-120 qRMS 0.28 jerk r0.066 s0.021 stuck r0.05 s0.00; RK err r+1.53 s+2.49 duty r+96 s+146 qRMS 0.98 jerk r0.063 s0.041 stuck r0.05 s0.00; pitch peak r1.48 s0.89\n  rise 1: LK err r-2.09 s-2.08 duty r-139 s-121 qRMS 0.30 jerk r0.066 s0.025 stuck r0.05 s0.00; RK err r+1.50 s+2.49 duty r+93 s+146 qRMS 1.01 jerk r0.058 s0.042 stuck r0.05 s0.00; pitch peak r1.11 s0.84\n  rise 2: LK err r-2.08 s-2.09 duty r-140 s-121 qRMS 0.30 jerk r0.060 s0.023 stuck r0.05 s0.00; RK err r+1.50 s+2.49 duty r+92 s+146 qRMS 1.01 jerk r0.057 s0.039 stuck r0.05 s0.00; pitch peak r1.29 s0.92\n  air (Dec 20): train RMS 0.887 deg, held-out RMS 1.168 deg\n  hold left_knee        robot +1.09 deg/100c, err span 1.25 @ duty span 109 | sim +1.60, err span 0.94 @ 58\n  hold right_knee       robot +1.15 deg/100c, err span 1.24 @ duty span 93 | sim +1.60, err span 1.17 @ 72\n  hold left_hip_pitch   robot +1.41 deg/100c, err span 1.03 @ duty span 74 | sim +1.61, err span 0.91 @ 57\n  hold right_hip_pitch  robot +1.42 deg/100c, err span 1.07 @ duty span 76 | sim +1.60, err span 0.59 @ 36\n  hold left_ankle       robot +1.28 deg/100c, err span 1.20 @ duty span 96 | sim +1.60, err span 0.51 @ 32\n  hold right_ankle      robot +1.46 deg/100c, err span 0.89 @ duty span 64 | sim +1.61, err span 0.20 @ 12\n"
+}
