@@ -15,6 +15,7 @@ steps (20 s), each env's first episode. Three splits:
 | standing | exact-zero twist for every env | envs_fell, drift_mm (trunk travel of the survivors) |
 | moving | the training mix (no standing envs) | envs_fell, lin_err (mean \|v_xy - cmd_xy\|, m/s), head_err (rad) |
 | turning | vx = vy = 0, \|wz\| in 40-100 % of its range | envs_fell, yaw_err (rad/s) |
+| stop | vx = 0.10 or 0.15 m/s straight ahead, then the command drops to exact zero in ONE step at step 250 (5 s) | fell_before_stop, fell_after_stop, stop_overrun_mm, settle_speed (m/s, last 1 s), peak_tilt_after_stop_deg |
 
 ## The lines
 Each line is a fraction of the ZERO-ACTION robot (it holds pose G and does nothing), measured with the
@@ -34,6 +35,8 @@ A fall line never goes below 2 envs of 256 (the CoM-randomisation tails). The ru
 missed line; a stopped run is not restarted with a changed reward.
 
 ## What the lines do NOT judge (read separately, never a stop)
+- The abrupt stop (`--split stop --stop-from 0.10` and `0.15`, added 2026-12-22): reported next to the
+  stop-rule evals, no line yet (a line needs its zero-action baseline and the user's call).
 - Whether the gait has hip-roll weight shift at a sane period: the CPU deployment sim
   (`walk_kill_criteria.py --robot nobatt_g --commands 0.10,0.15`) on the exported ONNX. If it does not,
   the reference arm is the next run (AGENTS.md path step 5).

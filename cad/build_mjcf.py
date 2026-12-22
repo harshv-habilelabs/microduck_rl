@@ -130,8 +130,10 @@ SCS0009_G = 13.2        # datasheet
 #   driver   (designer head) Waveshare Bus Servo Adapter (A): 42 x 33 mm, the
 #            "Driver 1/2" outline; 16 g Waveshare product page (a retailer lists
 #            21.2 g). 16 vendor, unverified
+#   driver_urt  FE-URT-1 (BOM "Driver for Motor2", the SCS0009 bus board): 12.5 Seeed listing,
+#            unverified; drawn as the CAD's "Driver 2" outline
 LUMP_G = {"horn": 1.0, "compute": 13.5, "camera": 5.0, "speaker": 8.0, "amp": 2.0,
-          "mic": 1.2, "wiring": 8.0, "driver": 16.0}
+          "mic": 1.2, "wiring": 8.0, "driver": 16.0, "driver_urt": 12.5}
 # Body electronics, lumped on the trunk: name -> (grams, lower corner (trunk
 # frame, mm), size (mm), source). Every mass is an ESTIMATE until weighed; the
 # vendor-listed ones are marked so. PLACEMENT IS AN ASSUMPTION: the Dec 9 torso
@@ -162,14 +164,34 @@ BODY_ELEC = {
     # 2026-12-22): the tether supplies 12 V and the two UBECs make the 5 V.
     # GY-521 (MPU-6050): ~21 x 16, 1.6 PCB, ~2.5 over the chip, 1.8 g (vendor)
     "elec_gy521": (1.8, None, (16.0, 21.0, 2.5), "vendor 1.8 g; position from the IMU Holder"),
+    # Piezo buzzer (BOM "Buzzer", 3-24 V electromagnetic): no published mass; 2 g ESTIMATE.
+    # Not in the CAD and not placed by the user: at the torso wiring's centroid (ASSUMED).
+    "elec_buzzer": (2.0, (-2.0, -6.0, 23.0), (12.0, 12.0, 6.0), "ESTIMATE 2 g; placement ASSUMED"),
     # Torso wiring: 11 ST3215 bus leads, power leads, connectors. ESTIMATE
     "elec_torso_wiring": (30.0, (-27.0, -30.0, 6.0), (60.0, 60.0, 40.0), "ESTIMATE"),
 }
 # The designer head carries the two servo bus boards ("Driver 1/2"), so with
 # --head designer these trunk lumps are dropped (they are the same boards).
 HEAD_MOVED_ELEC = ("elec_servo_driver", "elec_fe_urt_1")
-# Part name -> grams measured on a scale. Overrides the shell/infill model.
-MEASURED_G: dict[str, float] = {}
+# Printed-part masses come from ONE table, cad/part_masses.json (part name -> grams, with
+# a source column per column). Its "use" picks the column: "model" = the shell/infill
+# estimate above, scaled by MASS_CALIBRATION (today's training model); "cad_friend_g" =
+# the CAD friend's weights (2026-12-21, approx), used AS GIVEN, with no scale factor
+# ("calibrate": false). A part given a mass here is never scaled by the calibration.
+PART_MASS_TABLE = HERE / "part_masses.json"
+
+
+def load_part_masses(path: Path = PART_MASS_TABLE) -> tuple[dict, dict[str, float]]:
+    """(the table, {part: grams} of the column in use; empty for "model")."""
+    t = json.loads(Path(path).read_text())
+    col = t["use"]
+    if col == "model":
+        return t, {}
+    return t, {n: float(r[col]) for n, r in t["parts"].items() if r.get(col) is not None}
+
+
+# Part name -> grams. Overrides the shell/infill model (from the table above).
+PART_MASSES, MEASURED_G = load_part_masses()
 
 # MASS CALIBRATION (2026-12-18). The part-by-part model above (printed shell +
 # infill, estimated electronics, datasheet servos) came out at 1257.4 g without the
@@ -195,12 +217,15 @@ MASS_CALIBRATION = {
     "source": "real robot weighed tethered, battery out: 1087-1150 g (user, 2026-12-18), "
               "target 1120; head ~50 g lighter than modelled (user's estimate)",
 }
+if not PART_MASSES.get("calibrate", True):
+    MASS_CALIBRATION = None          # the table's masses as given: no uniform scale factor
 SERVO_KINDS = ("servo", "scs0009")
 
 
-def cal_group(body: str, kind: str) -> str:
-    """Calibration group of a part: 'fixed' (servos, battery), 'head' or 'rest'."""
-    if kind in SERVO_KINDS or kind == "battery":
+def cal_group(body: str, kind: str, name: str | None = None) -> str:
+    """Calibration group of a part: 'fixed' (servos, battery, parts given a mass in the
+    table), 'head' or 'rest'."""
+    if kind in SERVO_KINDS or kind == "battery" or name in MEASURED_G:
         return "fixed"
     return "head" if body in HEAD_BODY_NAMES else "rest"
 
@@ -212,10 +237,10 @@ def mass_calibration(raw) -> dict:
     g = {"fixed": 0.0, "head": 0.0, "rest": 0.0}
     head_fixed = 0.0
     for b, parts in raw.items():
-        for _, kind, m0, _, _ in parts:
+        for pname, kind, m0, _, _ in parts:
             if kind == "battery":
                 continue
-            grp = cal_group(b, kind)
+            grp = cal_group(b, kind, pname)
             g[grp] += m0
             if grp == "fixed" and b in HEAD_BODY_NAMES:
                 head_fixed += m0
@@ -772,7 +797,7 @@ def build(asm: Path, batt: Path | None, robot_dir: Path, vis_grid: float, no_bat
         M0, M1, M2 = 0.0, np.zeros(3), np.zeros((3, 3))
         partmass = {}
         for name, kind, m0, m1, m2 in parts:
-            k = factors["factor"][cal_group(b, kind)]       # same k on m0, m1, m2: CoM kept
+            k = factors["factor"][cal_group(b, kind, name)]  # same k on m0, m1, m2: CoM kept
             m0, m1, m2 = m0 * k, m1 * k, m2 * k
             partmass[name] = round(float(m0), 2)
             M0 += m0; M1 = M1 + m1; M2 = M2 + m2

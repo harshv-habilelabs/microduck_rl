@@ -115,9 +115,9 @@
  "mass_split": {
   "value": null,
   "status": "UNMEASURED",
-  "source": "only the total (1120 g) and the head (210 g) were weighed. Power parts (user, 2026-12-21, repeated 2026-12-22): NO 300 W buck on the robot; two small UBECs (12 V -> 5 V for the Radxa, and one for the head servos) at the BACK of the torso in the old battery bay. The bill of materials was not found.",
+  "source": "only the total (1120 g) and the head (210 g) were weighed. Power parts (user, 2026-12-21, repeated 2026-12-22): NO 300 W buck on the robot; two small UBECs (12 V -> 5 V for the Radxa, and one for the head servos) at the BACK of the torso in the old battery bay. Bill of materials: BOM-robot 8.xlsx (user, 2026-12-22; names and counts, no masses). Printed-part masses: cad/part_masses.json (one table; the CAD friend's approximate weights of 2026-12-21 are a second column, not used until the friend answers the open questions).",
   "date": "2026-12-20",
-  "placeholder": "non-servo head parts x0.70 and every other non-servo part x0.925 to hit the weighed total and head (cad/build_mjcf.py MASS_CALIBRATION; was x0.70 with the old electronics lumps); trunk electronics lumps: 2 x UBEC 18 g in the rear bay (spot in the bay assumed), wiring 30 g at an assumed centroid, no buck (2026-12-22); the head's extra 58.1 g is taken out of trunk_base; see total_com_shift_mm"
+  "placeholder": "non-servo head parts x0.673 and every other non-servo part x0.917 to hit the weighed total and head (cad/build_mjcf.py MASS_CALIBRATION; was x0.70 with the old electronics lumps); trunk electronics lumps: 2 x UBEC 18 g in the rear bay (spot in the bay assumed), wiring 30 g at an assumed centroid, buzzer 2 g (estimate, spot assumed), no buck (2026-12-22); head lumps from the BOM: speaker 8 g + I2S module 2 g (estimates, in the head at an assumed spot), FE-URT-1 12.5 g as the head's Driver 2; the head's extra 57.9 g is taken out of trunk_base; see total_com_shift_mm"
  },
  "head_mass_g": {
   "value": 210,

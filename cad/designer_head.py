@@ -72,12 +72,17 @@ PARTS = {
     "F Motor Jaw": ("jaw_soft", "printed"),
     "Controller": ("jaw_soft", "compute"),
     "Driver 1": ("jaw_soft", "driver"),
-    "Driver 2": ("jaw_soft", "driver"),
+    "Driver 2": ("jaw_soft", "driver_urt"),   # BOM: FE-URT-1 drives the SCS0009s (which outline is which: open)
     "Camera": ("jaw_soft", "camera"),
     "Mic": ("jaw_soft", "mic"),
 }
 # Not in the CAD: cable slack in the head, a lumped box (mass only). ESTIMATE.
 WIRING = ("head_wiring", "wiring", (20.0, 20.0, 10.0))
+# In the BOM, not in the designer's CAD: the 2440 speaker (24 x 40 x 7) and the WeAct I2S
+# speaker module (18.3 x 18.3 x 3), lumped boxes (mass only, LUMP_G estimates). Head vs trunk
+# and the spot are ASSUMED (open question to the user): centred on the Head Cover's mass
+# centre, the module on the speaker.
+HEAD_EXTRA = {"head_speaker": ("speaker", (24.0, 40.0, 7.0)), "head_amp": ("amp", (18.3, 18.3, 3.0))}
 # joint -> its motor; the joint axis is that motor's spline axis
 MOTOR_OF = {"head_pitch": "Motor Pitch", "head_yaw": "Motor Yaw", "head_roll": "Motor Roll"}
 JAW_MOTOR = "Motor Jaw"
@@ -163,6 +168,8 @@ class DesignerHead:
         """Trunk-frame triangles (mm) of a part as drawn."""
         if name == WIRING[0]:
             return self._wiring_box()
+        if name in HEAD_EXTRA:
+            return self._extra_box(name)
         if name not in self._tri:
             T = self.read_tris(self.files[name])
             self._tri[name] = self.to_trunk(T.reshape(-1, 3)).reshape(-1, 3, 3)
@@ -180,6 +187,17 @@ class DesignerHead:
             h = trimesh.Trimesh(self.tris(name).reshape(-1, 3)).convex_hull
             return np.asarray(h.triangles)
         return None
+
+    def _extra_box(self, name):
+        import trimesh
+        P = trimesh.Trimesh(self.tris("Head Cover").reshape(-1, 3)).convex_hull
+        c = np.array(P.center_mass)
+        size = np.array(HEAD_EXTRA[name][1])
+        if name == "head_amp":
+            c = c + np.array([0.0, 0.0, (HEAD_EXTRA["head_speaker"][1][2] + size[2]) / 2])
+        b = trimesh.creation.box(extents=size)
+        b.apply_translation(c)
+        return np.asarray(b.triangles)
 
     def _wiring_box(self):
         """Cable slack: a box on the Bae Plate's centre line, between the roll
@@ -205,6 +223,8 @@ class DesignerHead:
     def describe(self):
         parts = {n: {"body": b, "kind": k} for n, (b, k) in PARTS.items()}
         parts[WIRING[0]] = {"body": "jaw_soft", "kind": WIRING[1]}
+        for n, (k, _) in HEAD_EXTRA.items():
+            parts[n] = {"body": "jaw_soft", "kind": k}
         anchors, axes, servos = {}, {}, {}
         for j, mot in MOTOR_OF.items():
             ax, tip = self.spline(mot)
