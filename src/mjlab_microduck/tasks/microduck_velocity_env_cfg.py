@@ -59,7 +59,7 @@ COM_RANDOMIZATION_RANGE = 0.003  # ±3mm initial, ramped to ±8mm via curriculum
 # it is the right-hip-yaw link (child of trunk_base). It was listed here by
 # mistake (moving only the RIGHT leg's CoM) and is removed for the CAD-built model.
 HEAD_COM_RANDOMIZATION_RANGE = 0.003  # ±3mm initial, ramped via curriculum
-TRUNK_COM_X_RANDOMIZATION = 0.013  # m, trunk CoM x, every task, never ramped or halved (see randomize_trunk_com_x)
+TRUNK_COM_X_RANDOMIZATION = 0.023  # m, trunk CoM x, every task, never ramped or halved (see randomize_trunk_com_x); was 0.013
 HEAD_BODY_NAMES = (
     "neck",
     "neck_pitch",
@@ -519,10 +519,13 @@ def make_microduck_velocity_env_cfg(
             },
         )
 
-    # Trunk CoM along x: at least +-13 mm in EVERY task (chief ruling 2026-12-20). The
-    # model's trunk CoM carries the whole "total CoM measured by tip windows 2026-12-20;
-    # attribution to trunk assumed" shift (13.8 mm of total CoM, cad/measured_model.py),
-    # which is provisional and non-physical. This event comes AFTER randomize_com and
+    # Trunk CoM along x: +-23 mm in EVERY task (chief 2026-12-22; was +-13 from 2026-12-20).
+    # The model's trunk CoM carries the whole "total CoM measured by tip windows 2026-12-20;
+    # attribution to trunk assumed" shift (14.0 mm of total CoM, cad/measured_model.py),
+    # which is provisional and non-physical. +-23 mm on the 242 g trunk = +-5.0 mm of total
+    # CoM: it spans every total shift from 9 to 19 mm, the band where the two-pose tip fit
+    # stays within ~3 deg everywhere (tip RMS 1.83 at 14, 2.5 at 10, 3.1 at 19), and the
+    # 3.9 g.m head-moment shortfall (~3.5 mm of total CoM). This event comes AFTER randomize_com and
     # writes only the x axis (default + offset), so no curriculum, LightDR halving or
     # per-task CoM range can make x narrower. y and z stay with randomize_com.
     cfg.events["randomize_trunk_com_x"] = EventTermCfg(

@@ -262,27 +262,31 @@ SERVO_RMS_MAX_DEG = 2.0
 #: moves further than KNOWN_GAP_SLACK from the recorded value, and the test flips (strict
 #: xfail) the day one is fixed, so the entry has to be removed. Nothing here is a robot
 #: candidate's excuse: a gap is a reason the model is still provisional.
-_WIDTH_WHY = ("the sim's fore-aft tip window is 2-2.5 deg wider than the robot's in both measured poses (friend "
-              "16.5-17.5 vs 14; G 17.5-18.5 vs 15-16): the convex-hull sole holds to its very edge. Neither a total CoM "
+_WIDTH_WHY = ("the sim's fore-aft tip window is 3-3.5 deg wider than the robot's in both measured poses (friend "
+              "17 vs 14; G 18.5-19 vs 15-16; 2-2.5 on the calibrated masses before 2026-12-22): the convex-hull sole holds to its very edge. Neither a total CoM "
               "shift, a hip/ankle joint-zero pair nor the bottom-up mass model changes the width (two-pose fit "
               "2026-12-21, side-session-notes bottom_up/twopose). Open: backlash band (sim 0.6, robot 0.9-1.5 deg), "
               "sole compliance, the provisional trunk CoM placement")
-_TIP_WHY = ("the two-pose fit (12 tip points, friend 2026-12-20 + G 2026-12-21) puts the total CoM shift at 12.8 mm "
-            "(tip RMS 1.56 deg, max 3.0; refitted 2026-12-22 after the electronics fix, was 11.8 / 1.44); the window width excess then lands on these ends: the friend's forward "
-            "tips: the sim holds 2-2.5 deg further forward than the robot; G at neck -15: 2 deg further back. "
+_TIP_WHY = ("the two-pose fit (12 tip points, friend 2026-12-20 + G 2026-12-21) on the bottom-up mass model (2026-12-22: "
+            "slicer part masses, head 210 g, one fastener line) puts the total CoM shift at 14.0 mm (tip RMS 1.83 deg; the "
+            "calibrated-mass model of before was 12.8 mm / 1.56); the window width excess then lands on these ends: the friend's "
+            "forward tips: the sim holds 2-2.5 deg further forward than the robot; G's back tips 2.5-3 deg further back. "
+            "The head moment is 21.8 g.m against the 25.7 the robot's tip windows imply. "
             "A centre fitted to one pose alone (13.8 mm, friend) put G's back tips 2.5-3 deg off. "
             "No single CoM, joint-zero pair or bottom-up model fits both poses inside 1.5 deg")
-KNOWN_GAPS = {
-    "tip window width neck_-15": dict(sim=16.5, date="2026-12-21", why=_WIDTH_WHY),
-    "tip window width neck_0": dict(sim=16.5, date="2026-12-21", why=_WIDTH_WHY),
-    "tip window width neck_+15": dict(sim=17.5, date="2026-12-22", why=_WIDTH_WHY),   # 16.5 before the 2026-12-22 refit
-    "G tip window width neck_-15": dict(sim=17.5, date="2026-12-21", why=_WIDTH_WHY),
-    "G tip window width neck_0": dict(sim=18.0, date="2026-12-21", why=_WIDTH_WHY),
-    "G tip window width neck_+15": dict(sim=18.0, date="2026-12-21", why=_WIDTH_WHY),
-    "tip neck_-15 forward": dict(sim=-6.5, date="2026-12-21", why=_TIP_WHY),
-    "tip neck_0 forward": dict(sim=-9.5, date="2026-12-21", why=_TIP_WHY),
-    "tip neck_+15 forward": dict(sim=-12.5, date="2026-12-21", why=_TIP_WHY),
-    "G tip neck_-15 back": dict(sim=11.0, date="2026-12-21", why=_TIP_WHY),
+KNOWN_GAPS = {   # sim values of the 2026-12-22 bottom-up mass model (head 210 g, CoM shift 14.0 mm, tip RMS 1.83)
+    "tip neck_-15 forward": dict(sim=-7.0, date="2026-12-22", why=_TIP_WHY),
+    "tip neck_0 forward": dict(sim=-9.5, date="2026-12-22", why=_TIP_WHY),
+    "tip neck_+15 forward": dict(sim=-12.0, date="2026-12-22", why=_TIP_WHY),
+    "tip window width neck_-15": dict(sim=17.0, date="2026-12-22", why=_WIDTH_WHY),
+    "tip window width neck_0": dict(sim=17.0, date="2026-12-22", why=_WIDTH_WHY),
+    "tip window width neck_+15": dict(sim=17.0, date="2026-12-22", why=_WIDTH_WHY),
+    "G tip neck_-15 back": dict(sim=11.5, date="2026-12-22", why=_TIP_WHY),
+    "G tip neck_0 back": dict(sim=9.0, date="2026-12-22", why=_TIP_WHY),
+    "G tip neck_+15 back": dict(sim=6.5, date="2026-12-22", why=_TIP_WHY),
+    "G tip window width neck_-15": dict(sim=18.5, date="2026-12-22", why=_WIDTH_WHY),
+    "G tip window width neck_0": dict(sim=19.0, date="2026-12-22", why=_WIDTH_WHY),
+    "G tip window width neck_+15": dict(sim=19.0, date="2026-12-22", why=_WIDTH_WHY),
 }
 KNOWN_GAP_SLACK = 0.5
 

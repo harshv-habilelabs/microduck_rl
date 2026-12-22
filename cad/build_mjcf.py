@@ -94,6 +94,12 @@ INFILL = 0.15           # sparse infill fraction (slicer default 15 %)
 ST3215_G = 55.0
 # The robot, weighed tethered: 1087-1150 g (user, 2026-12-18); the model targets the middle.
 NOBATT_TOTAL_G = 1120.0
+# The head past the neck link (neck_pitch, yaw_roll_motion, jaw_soft), weighed with its boards by
+# the user: 200-220 g (2026-12-20); the model takes 210. The parts give 193.0 g; the missing grams
+# are ONE line, "head wiring and fasteners", a point mass at the head's centroid (joint zero), on
+# jaw_soft (chief, 2026-12-22). Then the trunk/leg fastener line closes the total.
+HEAD_PAST_NECK_G = 210.0
+HEAD_PAST_NECK_BODIES = ("neck_pitch", "yaw_roll_motion", "jaw_soft")
 # Head (cad/head/design_head.py): parts are STLs already in the trunk frame.
 HEAD_DIR = HERE / "head" / "stl"
 HEAD_BODIES = {"head_pitch": ("neck_pitch", "neck"), "head_yaw": ("yaw_roll_motion", "neck_pitch"),
@@ -182,6 +188,26 @@ def load_part_masses(path: Path = PART_MASS_TABLE) -> tuple[dict, dict[str, floa
 
 PART_MASSES, MEASURED_G, SHELL_PER_SLICER = load_part_masses()
 SERVO_KINDS = ("servo", "scs0009")
+
+
+def head_line(raw, frames) -> dict:
+    """Append to jaw_soft the one line that brings the head past the neck link to HEAD_PAST_NECK_G:
+    a point mass at the head's centroid at joint zero (raw is changed in place)."""
+    m, c = 0.0, np.zeros(3)
+    for b in HEAD_PAST_NECK_BODIES:
+        R, o = frames[b]
+        for _, _, m0, m1, _ in raw[b]:
+            m += m0
+            c += R @ m1 + m0 * o                       # body-frame first moment -> trunk frame
+    c = c / m
+    g = HEAD_PAST_NECK_G - m
+    if g < 0:
+        raise SystemExit(f"head parts {m:.1f} g already exceed HEAD_PAST_NECK_G {HEAD_PAST_NECK_G}")
+    R, o = frames["jaw_soft"]
+    cj = (c - o) @ R                                   # trunk -> jaw_soft frame
+    raw["jaw_soft"].append(("head wiring and fasteners", "head_line", g, g * cj, g * np.outer(cj, cj)))
+    return {"head_parts_g": round(m, 2), "head_wiring_and_fasteners_g": round(g, 2),
+            "at_trunk_mm": np.round(c, 2).tolist(), "head_past_neck_g": HEAD_PAST_NECK_G}
 
 
 def fastener_line(raw) -> dict:
@@ -684,11 +710,13 @@ def build(asm: Path, robot_dir: Path, vis_grid: float):
         old.unlink()
     geoms = {}
     raw = {}                       # body -> [(name, kind, m0, m1, m2)] before the fastener line
+    frames = {}                    # body -> (R, anchor): trunk = body @ R.T + anchor (mm)
     for b, info in bodies.items():
         if not info["parts"]:
             continue
         R = Rb.get(b, np.eye(3)) if b != "trunk_base" else np.eye(3)
         o = info["anchor"]
+        frames[b] = (R, o)
         glist, raw[b] = [], []
         for name, kind in info["parts"]:
             Tt = get(name)                                   # trunk frame, mm
@@ -717,6 +745,7 @@ def build(asm: Path, robot_dir: Path, vis_grid: float):
             glist.append(dict(slug=slug, kind=kind, name=name, tb=Tb))
         geoms[b] = glist
 
+    report["head_line"] = head_line(raw, frames)
     fl = fastener_line(raw)
     report["mass_lines"] = fl
     for b, parts in raw.items():

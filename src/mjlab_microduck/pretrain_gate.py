@@ -45,6 +45,7 @@ also imports the task registry and the servo sim (cached, ~2 min when the model 
 from __future__ import annotations
 
 import json
+import os
 import math
 import re
 import sys
@@ -176,7 +177,11 @@ def load_inputs(robot: str = "nobatt", constants: str | Path | None = None) -> G
     limits = mjcf_joint_limits(_ROBOT_DIR / f"robot_walk{suffix}.xml")
     facts_path = _PKG / "robot" / f"robot_facts_{robot}.json"
     facts = json.loads(facts_path.read_text()) if facts_path.exists() else None
+    # --constants, else $MICRODUCK_GATE_CONSTANTS (how `train`'s own gate gets it), else the default file
+    constants = constants or os.environ.get("MICRODUCK_GATE_CONSTANTS")
     dc_path = Path(constants) if constants else _REPO / "deploy" / f"policy_constants{suffix}.json"
+    if not dc_path.is_absolute():
+        dc_path = _REPO / dc_path
     deploy = json.loads(dc_path.read_text()) if dc_path.exists() else None
     scene = _ROBOT_DIR / f"scene_walk{suffix}.xml"
 

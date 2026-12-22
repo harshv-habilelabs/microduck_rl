@@ -97,12 +97,12 @@ def test_measured_model_masses_and_label(xml):
     m = _model(xml)
     assert m.body_mass[1:].sum() == pytest.approx(1.120, abs=1e-4)
     head = sum(m.body(b).mass[0] for b in ("neck_pitch", "yaw_roll_motion", "jaw_soft"))
-    # the head is NOT forced (2026-12-22): bottom-up parts, against the user's scale 200-220 g
-    assert head == pytest.approx(0.1930, abs=1e-4) and not hasattr(mm, "HEAD_G")
+    # the head: bottom-up parts 193.0 g + one head wiring/fasteners line = the user's 200-220 g taken at 210
+    assert head == pytest.approx(0.2100, abs=1e-4) and not hasattr(mm, "HEAD_G")
     assert m.body("neck").mass[0] == pytest.approx(0.07368, abs=1e-4)
-    assert m.body("trunk_base").mass[0] == pytest.approx(0.24558, abs=1e-4)   # 190.8 g with the forced head (57.9 g moved to it)
+    assert m.body("trunk_base").mass[0] == pytest.approx(0.24217, abs=1e-4)   # 190.8 g with the old forced head (57.9 g moved to it)
     # PROVISIONAL and non-physical: the trunk CoM carries the whole total-CoM shift
-    assert m.body("trunk_base").ipos[0] == pytest.approx(0.04910, abs=1e-4)
+    assert m.body("trunk_base").ipos[0] == pytest.approx(0.04990, abs=1e-4)
     text = (ROBOT_DIR / xml).read_text()
     assert mm.MARK in text and mm.TRUNK_SHIFT_LABEL in text and "non-physical" in text
     assert mm.TRUNK_SHIFT_LABEL == FACTS["total_com_shift_mm"]["source"] == "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed"
@@ -110,7 +110,7 @@ def test_measured_model_masses_and_label(xml):
 
 
 def test_head_lever_is_not_forced():
-    """The bottom-up head's lever about neck pitch, in the friend's pose: 103.8 mm (20.0 g.m). The robot's
+    """The bottom-up head's lever about neck pitch, in the friend's pose: 103.8 mm (21.8 g.m at 210 g). The robot's
     tip windows imply 1.57 x the CAD head's moment (facts head_moment_scale); not applied since 2026-12-22."""
     m = _model()
     d = mujoco.MjData(m)

@@ -17,6 +17,7 @@ def test_no_uniform_factor_and_the_servo_listing():
     assert not hasattr(bm, "MASS_CALIBRATION") and not hasattr(bm, "BATTERY_G")
     assert bm.ST3215_G == 55.0 and bm.NOBATT_TOTAL_G == 1120.0
     assert bm.SLICER_TO_SCALE == pytest.approx(36.0 / 46.0)
+    assert bm.HEAD_PAST_NECK_G == 210.0
 
 
 def test_slicer_grams_scaled_by_the_weighed_part():

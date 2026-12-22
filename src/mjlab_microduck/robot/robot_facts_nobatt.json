@@ -117,12 +117,12 @@
   "status": "UNMEASURED",
   "source": "only the total (1120 g, tethered: 1087-1150 g) and the head (200-220 g) were weighed, plus one printed part, the head cover (36 g on the scale vs 46 g in the slicer, user 2026-12-22). Power parts (user, 2026-12-21, repeated 2026-12-22): NO 300 W buck on the robot; two small UBECs (12 V -> 5 V for the Radxa, and one for the head servos) at the BACK of the torso in the old battery bay. Bill of materials: BOM-robot 8.xlsx (user, 2026-12-22; names and counts, no masses). Printed-part masses: cad/part_masses.json.",
   "date": "2026-12-22",
-  "placeholder": "bottom-up, no uniform factor (cad/build_mjcf.py, 2026-12-22): ST3215 55 g (RobotShop, DFRobot, servodatabase; Waveshare lists 69); printed parts = the CAD friend's slicer grams x 36/46 (feet: the middle of 27-38 g), the head cover weighed 36 g, parts the friend did not list = own shell+infill estimate x 0.7826 / 0.8208 (median estimate/slicer ratio); trunk electronics lumps: 2 x UBEC 18 g in the rear bay (spot assumed), wiring 30 g at an assumed centroid, buzzer 2 g, GY-521 1.8 g, FE-URT-1 12.5 g as the head's Driver 2; head lumps from the BOM (estimates). Parts total 1063.1 g; the 56.9 g missing to 1120 g is one line, fasteners / horns / leg wiring, 5.69 g on each of the 10 trunk and leg ST3215 cases. The head is not forced: 193.0 g past the neck link (user's scale 200-220). See total_com_shift_mm"
+  "placeholder": "bottom-up, no uniform factor (cad/build_mjcf.py, 2026-12-22): ST3215 55 g (RobotShop, DFRobot, servodatabase; Waveshare lists 69); printed parts = the CAD friend's slicer grams x 36/46 (feet: the middle of 27-38 g), the head cover weighed 36 g, parts the friend did not list = own shell+infill estimate x 0.7826 / 0.8208 (median estimate/slicer ratio); trunk electronics lumps: 2 x UBEC 18 g in the rear bay (spot assumed), wiring 30 g at an assumed centroid, buzzer 2 g, GY-521 1.8 g, FE-URT-1 12.5 g as the head's Driver 2; head lumps from the BOM (estimates). Head: the parts give 193.0 g past the neck link; the user's 200-220 g is taken at 210 g, the missing 17.05 g one line, head wiring and fasteners, a point mass at the head's centroid on jaw_soft. Parts then total 1080.2 g; the 39.8 g missing to 1120 g is one line, fasteners / horns / leg wiring, 3.98 g on each of the 10 trunk and leg ST3215 cases. See total_com_shift_mm"
  },
  "head_mass_g": {
   "value": 210,
   "status": "MEASURED",
-  "source": "the user weighed the head with its boards on 2026-12-20: 200-220 g. NOT forced in the model since 2026-12-22: the bottom-up parts give 193.0 g past the neck link (neck_pitch, yaw_roll_motion, jaw_soft), neck link 73.7 g. Was forced to 210 g by cad/measured_model.py HEAD_G (removed)",
+  "source": "the user weighed the head with its boards on 2026-12-20: 200-220 g. The model takes 210 g past the neck link (neck_pitch, yaw_roll_motion, jaw_soft): parts 193.0 g + one 17.05 g line, head wiring and fasteners, at the head's centroid (cad/build_mjcf.py HEAD_PAST_NECK_G, 2026-12-22); neck link 73.7 g. Head moment about neck pitch (friend pose) 21.8 g.m",
   "date": "2026-12-20"
  },
  "joint_zeros": {
@@ -602,7 +602,7 @@
   "status": "UNMEASURED",
   "source": "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed",
   "date": "2026-12-22",
-  "placeholder": "the whole 14.0 mm of total CoM is carried by trunk_base: NON-PHYSICAL and PROVISIONAL; becomes a randomised range in training. 14.0 mm = the shift that best fits the robot's 12 tip points in two poses (friend steps 2026-12-20, pose G 2026-12-21; elliptic cone, impratio 10) on the 2026-12-22 bottom-up mass model: tip RMS 2.07 deg, mean error 0.04 deg (13.9 mm gives the same RMS). On the earlier calibrated masses it was 12.8 mm, RMS 1.56. Every task randomises the trunk CoM x by +-13 mm (randomize_trunk_com_x). cad/measured_model.py TOTAL_COM_SHIFT_MM; fit: side-session-notes model_rev_20261222"
+  "placeholder": "the whole 14.0 mm of total CoM is carried by trunk_base: NON-PHYSICAL and PROVISIONAL. 14.0 mm = the shift that best fits the robot's 12 tip points in two poses (friend steps 2026-12-20, pose G 2026-12-21; elliptic cone, impratio 10) on the 2026-12-22 bottom-up mass model with the head at 210 g: tip RMS 1.83 deg (14.5 mm the same; 10 mm 2.54, 19 mm 3.09). On the earlier calibrated masses it was 12.8 mm, RMS 1.56. Every task randomises the trunk CoM x by +-23 mm (randomize_trunk_com_x) = +-5.0 mm of total CoM, covering 9-19 mm. cad/measured_model.py TOTAL_COM_SHIFT_MM; fit: side-session-notes model_rev_20261222"
  },
  "sole": {
   "value": {

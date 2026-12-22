@@ -106,7 +106,7 @@
     <!-- Link trunk_base -->
     <body name="trunk_base" pos="0 0 0.12" quat="1 0 0 0" childclass="microduck">
       <freejoint name="trunk_base_freejoint" />
-      <inertial pos="0.0490953 -0.0008500142 0.01806648" mass="0.245583" fullinertia="0.0001344517 0.0001621319 0.0002221149 -6.472194e-06 3.749589e-06 2.962665e-07" />
+      <inertial pos="0.04989744 -0.0008618702 0.01812791" mass="0.242173" fullinertia="0.000132928 0.0001610829 0.0002201929 -6.457599e-06 3.620878e-06 2.847369e-07" />
       <!-- CAD parts (cad/build_mjcf.py) -->
       <geom type="mesh" class="visual" mesh="cad_body_left" material="cad_printed" />
       <geom type="mesh" mesh="cad_body_left_hull" rgba="0.9 0.2 0.2 0.3" class="self_collision_only" />
@@ -135,7 +135,7 @@
         <!-- Joint from trunk_base to yaw2roll -->
         <joint axis="0 0 1" name="left_hip_yaw" type="hinge" range="-0.74351 0.328122" class="chosen_actuator" />
         <joint axis="0 0 1" name="passive_left_hip_yaw_backlash" type="hinge" class="backlash" />
-        <inertial pos="0.0001401104 -0.003181003 0.02794318" mass="0.0661663" fullinertia="1.813651e-05 1.56568e-05 8.760774e-06 2.244503e-08 -1.241982e-07 3.078637e-07" />
+        <inertial pos="0.0001397667 -0.003177531 0.02790338" mass="0.0644613" fullinertia="1.77228e-05 1.529731e-05 8.555354e-06 2.185628e-08 -1.210766e-07 2.950616e-07" />
         <!-- CAD parts (cad/build_mjcf.py) -->
         <geom type="mesh" class="visual" mesh="cad_hip_motorplate_left" material="cad_printed" />
         <geom type="mesh" mesh="cad_hip_motorplate_left_hull" rgba="0.9 0.2 0.2 0.3" class="self_collision_only" />
@@ -157,7 +157,7 @@
             <!-- Joint from hip_l to upper_leg_left -->
             <joint axis="0 0 1" name="left_hip_pitch" type="hinge" range="-2.27129 2.96469" class="chosen_actuator" />
             <joint axis="0 0 1" name="passive_left_hip_pitch_backlash" type="hinge" class="backlash" />
-            <inertial pos="0.0168689 -0.02230713 0.01982978" mass="0.137518" fullinertia="3.825668e-05 7.120993e-05 8.290231e-05 1.744707e-05 -8.585904e-08 -2.41009e-07" />
+            <inertial pos="0.01685594 -0.02232111 0.01985795" mass="0.134108" fullinertia="3.742227e-05 6.954054e-05 8.092811e-05 1.697552e-05 -1.001922e-07 -2.548783e-07" />
             <!-- CAD parts (cad/build_mjcf.py) -->
             <geom type="mesh" class="visual" mesh="cad_shell_left" material="cad_printed" />
             <geom type="mesh" mesh="cad_shell_left_hull" rgba="0.9 0.2 0.2 0.3" class="self_collision_only" />
@@ -172,7 +172,7 @@
               <!-- Joint from upper_leg_left to leg -->
               <joint axis="0 0 1" name="left_knee" type="hinge" range="-1.09432 2.42077" class="chosen_actuator" />
               <joint axis="0 0 1" name="passive_left_knee_backlash" type="hinge" class="backlash" />
-              <inertial pos="-0.0001706774 0.03671302 -0.01481957" mass="0.0653837" fullinertia="2.074789e-05 9.494718e-06 1.713225e-05 -9.3942e-08 6.149239e-09 2.636072e-06" />
+              <inertial pos="-0.0001704165 0.03665936 -0.01478138" mass="0.0636787" fullinertia="2.032107e-05 9.280981e-06 1.676896e-05 -9.087346e-08 5.670939e-09 2.624612e-06" />
               <!-- CAD parts (cad/build_mjcf.py) -->
               <geom type="mesh" class="visual" mesh="cad_knee_left" material="cad_printed" />
               <geom type="mesh" mesh="cad_knee_left_hull" rgba="0.9 0.2 0.2 0.3" class="self_collision_only" />
@@ -238,7 +238,7 @@
               <!-- Joint from yaw_roll_motion to jaw_soft -->
               <joint axis="0 0 1" name="head_roll" type="hinge" range="-0.514872 0.514872" class="chosen_actuator_small" />
               <joint axis="0 0 1" name="passive_head_roll_backlash" type="hinge" class="backlash" />
-              <inertial pos="0.01340416 0.002215217 -0.02567035" mass="0.167072" fullinertia="0.0002336773 0.0001739743 0.0001446786 2.377267e-06 7.102805e-06 -1.374981e-07" />
+              <inertial pos="0.01311514 0.002147885 -0.02546423" mass="0.184122" fullinertia="0.0002337622 0.0001742017 0.0001448375 2.342156e-06 7.21029e-06 -1.124579e-07" />
               <!-- CAD parts (cad/build_mjcf.py) -->
               <geom type="mesh" class="visual" mesh="cad_motor_roll" material="cad_servo" />
               <geom type="mesh" mesh="cad_motor_roll_hull" rgba="0.9 0.2 0.2 0.3" class="self_collision_only" />
@@ -280,7 +280,7 @@
         <!-- Joint from trunk_base to bearing_roll -->
         <joint axis="0 0 1" name="right_hip_yaw" type="hinge" range="-0.328122 0.74351" class="chosen_actuator" />
         <joint axis="0 0 1" name="passive_right_hip_yaw_backlash" type="hinge" class="backlash" />
-        <inertial pos="-0.0001400444 -0.003156442 0.02794318" mass="0.0661663" fullinertia="1.813651e-05 1.56568e-05 8.760774e-06 -2.244333e-08 1.241975e-07 3.078642e-07" />
+        <inertial pos="-0.0001397008 -0.00315297 0.02790338" mass="0.0644613" fullinertia="1.77228e-05 1.529731e-05 8.555354e-06 -2.185458e-08 1.210759e-07 2.950622e-07" />
         <!-- CAD parts (cad/build_mjcf.py) -->
         <geom type="mesh" class="visual" mesh="cad_hip_motorplate_right" material="cad_printed" />
         <geom type="mesh" mesh="cad_hip_motorplate_right_hull" rgba="0.9 0.2 0.2 0.3" class="self_collision_only" />
@@ -302,7 +302,7 @@
             <!-- Joint from hip_l_2 to upper_leg_right -->
             <joint axis="0 0 1" name="right_hip_pitch" type="hinge" range="-2.96469 2.27129" class="chosen_actuator" />
             <joint axis="0 0 1" name="passive_right_hip_pitch_backlash" type="hinge" class="backlash" />
-            <inertial pos="-0.01687438 -0.0223154 0.01981406" mass="0.137518" fullinertia="3.823862e-05 7.120527e-05 8.293586e-05 -1.746548e-05 5.976464e-08 -2.364488e-07" />
+            <inertial pos="-0.01686141 -0.02232936 0.01984228" mass="0.134108" fullinertia="3.74048e-05 6.953615e-05 8.09607e-05 -1.699342e-05 7.478534e-08 -2.504485e-07" />
             <!-- CAD parts (cad/build_mjcf.py) -->
             <geom type="mesh" class="visual" mesh="cad_shell_right" material="cad_printed" />
             <geom type="mesh" mesh="cad_shell_right_hull" rgba="0.9 0.2 0.2 0.3" class="self_collision_only" />
@@ -317,7 +317,7 @@
               <!-- Joint from upper_leg_right to leg_2 -->
               <joint axis="0 0 1" name="right_knee" type="hinge" range="-2.42077 1.09432" class="chosen_actuator" />
               <joint axis="0 0 1" name="passive_right_knee_backlash" type="hinge" class="backlash" />
-              <inertial pos="-0.03671302 0.0001706775 -0.0148195" mass="0.0653837" fullinertia="9.494717e-06 2.074789e-05 1.713226e-05 -9.394232e-08 -2.636073e-06 -6.149165e-09" />
+              <inertial pos="-0.03665936 0.0001704167 -0.01478131" mass="0.0636787" fullinertia="9.28098e-06 2.032107e-05 1.676896e-05 -9.087378e-08 -2.624612e-06 -5.67087e-09" />
               <!-- CAD parts (cad/build_mjcf.py) -->
               <geom type="mesh" class="visual" mesh="cad_knee_right" material="cad_printed" />
               <geom type="mesh" mesh="cad_knee_right_hull" rgba="0.9 0.2 0.2 0.3" class="self_collision_only" />
