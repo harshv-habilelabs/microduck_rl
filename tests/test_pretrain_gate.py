@@ -65,7 +65,7 @@ def test_targets_that_outrun_the_servo_fail():
     assert pg.check_target_speed(_inputs(ref)).status == pg.FAIL
 
 
-@pytest.mark.parametrize("period,status", [(0.35, pg.FAIL), (0.45, pg.PASS), (0.6, pg.PASS), (1.0, pg.FAIL)])
+@pytest.mark.parametrize("period,status", [(0.35, pg.FAIL), (0.45, pg.PASS), (0.6, pg.PASS), (1.0, pg.PASS), (1.2, pg.FAIL)])
 def test_cadence_band(period, status):
     assert pg.check_cadence(_inputs(_reference(period=period))).status == status
 

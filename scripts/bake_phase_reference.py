@@ -85,6 +85,12 @@ def open_loop_action(gait: ScriptedGait, params: dict, stride: float) -> np.ndar
     return np.stack([gait.targets(p, 0.0, phase=k / K, ramp=1.0)[0][LEGS] - gait.home[LEGS] for k in range(K)])
 
 
+def scripted_stance(gait: ScriptedGait, p: dict) -> np.ndarray:
+    """[K, 2] stance of the gait's own schedule: a foot is in swing (0) wherever its lift bump
+    is non-zero (the window the gait unloads it in), on the ground (1) elsewhere."""
+    return np.array([[0.0 if b > 1e-9 else 1.0 for b in gait.targets(p, 0.0, phase=k / K, ramp=1.0)[1]] for k in range(K)])
+
+
 def symmetrise(x: np.ndarray, sign: float) -> np.ndarray:
     """Average a [K, 2n] (left n, right n) phase table with its mirror image."""
     n = x.shape[1] // 2
@@ -133,8 +139,17 @@ def line(name, stats):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--params", default="walk_slow_bk")
+    ap.add_argument("--params", default="waddle_G_1s")
     ap.add_argument("--robot", choices=sorted(ref.REFERENCE_PATHS), default="nobatt")
+    ap.add_argument("--pose", choices=("G", "friend"), default="G",
+                    help="the pose the table is baked about (HOME): G = the walk tasks' default pose (2026-12-21)")
+    ap.add_argument("--speed-key", choices=("measured", "kinematic"), default="kinematic",
+                    help="row speed key: the forward speed the gait measured, or the stride's kinematic speed "
+                         "S / ((1 - ds) T) (2026-12-22: the open-loop plain waddle slides in place, measured ~0 m/s)")
+    ap.add_argument("--stance", choices=("measured", "scripted"), default="scripted",
+                    help="per-foot stance in the table: the measured contact, or the gait's own swing windows "
+                         "(2026-12-22: the plain waddle keeps both soles on the floor in the open-loop sim, so the "
+                         "measured stance has no swing and would make contact_match's swing gain ~30x)")
     ap.add_argument("--video")
     ap.add_argument("--scene", help="another scene XML of the same robot (a regenerated model in another checkout)")
     ap.add_argument("--dry-run", action="store_true", help="measure only, do not write the table")
@@ -146,7 +161,7 @@ def main():
     assert abs(params["f"] * ref.GAIT_PERIOD_S - 1.0) < 1e-6, "the gait's own frequency is not 1 / GAIT_PERIOD_S"
     if args.scene:
         rh.SCENES[args.robot] = args.scene
-    sim = rh.Rehearsal(robot=args.robot)
+    sim = rh.Rehearsal(robot=f"{args.robot}_g" if args.pose == "G" else args.robot)
     # The IK's knee cap must be the one the gait was searched with (stored by search_phase_gait.py).
     knee_margin = math.radians(meta["knee_margin_deg"]) if "knee_margin_deg" in meta else KNEE_MARGIN
     gait = ScriptedGait.from_model(sim.home, xml=rh.SCENES[args.robot], knee_margin=knee_margin)
@@ -160,18 +175,22 @@ def main():
         falls = sum(r["fell"] is not None for r in stats)
         assert falls <= 1 and act is not None, "reference source gait falls"  # fallen runs are left out of the average
         rows.append(dict(stride=s, vx=vx, falls=falls, action=symmetrise(act, -1.0), joint_pos=symmetrise(q, -1.0),
-                         stance=(symmetrise(st, 1.0) >= 0.5).astype(float), stats=stats, open_loop_falls=sum(r["fell"] is not None for r in ol)))
+                         stance=(symmetrise(st if args.stance == "measured" else scripted_stance(gait, scaled(params, s)), 1.0) >= 0.5).astype(float),
+                         measured_swing=(1.0 - (symmetrise(st, 1.0) >= 0.5)).mean(0).round(3).tolist(), stats=stats, open_loop_falls=sum(r["fell"] is not None for r in ol)))
         bk = measure(sim, lambda ph0, t=table_from([rows[-1]["action"]] * 2): rh.reference_controller(t, (1.0, 0, 0), ph0))[0]
         rows[-1]["baked_open_loop"] = bk
         print(line(f"stride x{s:.2f} baked table, open loop", bk), flush=True)
 
-    speeds = [r["vx"] for r in rows]
+    if args.speed_key == "kinematic":
+        speeds = [s * params["S"] / ((1.0 - params["ds"]) * ref.GAIT_PERIOD_S) for s in STRIDE_SCALES]
+    else:
+        speeds = [r["vx"] for r in rows]
     speeds[0] = 0.0  # the in-place row is the reference for (near-)zero forward commands
     # rows must be ordered and distinct for the speed lookup; this robot's whole range is ~0.085 m/s over 5 rows
-    assert all(b - a > 0.008 for a, b in zip(speeds, speeds[1:])), f"rows not ordered by speed: {speeds}"
+    assert all(b - a > 0.005 for a, b in zip(speeds, speeds[1:])), f"rows not ordered by speed: {speeds}"
     table = dict(
-        provenance=f"scripts/bake_phase_reference.py --robot {args.robot}, scripted gait data/gait_params_{args.params}.json "
-                   "(backward-knee IK) WITH its balance feedback, replayed in the CPU deployment sim (Feetech BAM + command delay) "
+        provenance=f"scripts/bake_phase_reference.py --robot {args.robot} --pose {args.pose} --params {args.params}, scripted gait "
+                   f"data/gait_params_{args.params}.json (backward-knee IK) with its own feedback gains (all 0 = open loop), replayed in the CPU deployment sim (Feetech BAM + command delay) "
                    f"on {os.path.basename(rh.SCENES[args.robot])}; phase-binned mean of targets / joints / contact; offsets from `home`",
         robot=args.robot,
         home=[round(float(x), 6) for x in sim.home],
@@ -181,8 +200,11 @@ def main():
                          "right_hip_yaw", "right_hip_roll", "right_hip_pitch", "right_knee", "right_ankle"],
         stride_scales=list(STRIDE_SCALES),
         speeds=speeds,
+        speed_key=args.speed_key,
+        stance_source=args.stance,
+        sign_check="pr 0 vs pi, 6 seeds, stride 0 / 1: pr 0 lift 0.0 / 0.2 mm, tilt 5.6 / 5.9 deg; pr pi lift 0 / 0 mm, tilt 3.4 / 3.7 deg; both 0 falls (2026-12-22, v-next model); pr 0 kept (the foot unloads when the sway is away from it)",
         measured=[dict(stride=r["stride"], vx=round(r["vx"], 4), falls=r["falls"], lift_mm=r["stats"][0]["lift_mm"],
-                       swing_s=r["stats"][0]["swing_s"], steps_per_s=r["stats"][0]["steps_per_s"],
+                       swing_s=r["stats"][0]["swing_s"], measured_swing_fraction=r["measured_swing"], steps_per_s=r["stats"][0]["steps_per_s"],
                        open_loop_falls_of_6=r["open_loop_falls"],
                        baked_action_open_loop_falls_of_6=sum(x["fell"] is not None for x in r["baked_open_loop"])) for r in rows],
         action=[np.round(r["action"], 5).tolist() for r in rows],

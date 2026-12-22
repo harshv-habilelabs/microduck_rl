@@ -83,7 +83,8 @@ def test_tasks_registered_with_their_own_experiments():
             assert cfg.scene.entities["robot"].spec_fn is mc.get_walk_backlash_nobatt_spec
             (s,) = [s for s in cfg.scene.sensors if s.name == cfg.terminations["trunk_ground"].params["sensor_name"]]
             assert s.name == "trunk_ground_contact" and s.primary.pattern == r"^batteryholder_collision$"
-            assert cfg.events["reset_base"].params["pose_range"]["z"][0] == mc.NOBATT_HOME_TRUNK_Z
+            assert cfg.events["reset_base"].params["pose_range"]["z"][0] == mc.NOBATT_G_TRUNK_Z  # pose G (2026-12-22)
+            assert cfg.scene.entities["robot"].init_state.joint_pos[r"^left_knee$"] == mc.POSE_G_RAD["left_knee"]
             for k in ("imitation", "contact_match"):
                 assert cfg.rewards[k].params.get("reference", "nobatt") == "nobatt"
     assert len(exps) == len(TASKS)

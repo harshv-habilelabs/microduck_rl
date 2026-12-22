@@ -1,5 +1,16 @@
 # Phase-walk task
 
+> Updated 2026-12-22: **1.0 s gait clock, pose G, plain-waddle reference.** `GAIT_PERIOD_S` = 1.00 (the
+> user's ~1 s rhythm, taken as given). The table is baked about pose G (`bake_phase_reference.py --pose G`,
+> the default) from `data/gait_params_waddle_G_1s.json`: both hip rolls swing together as a 5 deg sine,
+> the foot gets a 10 mm IK lift over 40 % of the cycle, stride 20 mm, NO feedback. Not searched, and not the
+> friend's gait. In the open-loop deployment sim it stands 10 s in 6 of 6 seeds at every stride, but the soles
+> barely leave the floor (lift <= 0.2 mm) and it does not move forward (<= 0.004 m/s). So the rows are keyed by
+> the stride's kinematic speed (0 / 0.008 / 0.017 / 0.025 / 0.033 m/s; `--speed-key kinematic`), and the stance
+> columns are the gait's own swing windows (`--stance scripted`), not the measured contact, which has no swing.
+> The commanded vx range is 0 to the fastest row. No stop rules (docs/walk_stop_rules.md is withdrawn).
+> The 0.50 s figures below are history.
+
 > Updated 2026-12-20: there is one robot (no battery, tethered). The battery tasks, their reference
 > table and the head / body pose command inputs were removed; the observation is 51-D (53-D with the
 > gait phase). Battery figures further down are kept only as history.

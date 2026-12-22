@@ -18,7 +18,7 @@ from mjlab_microduck.tasks import microduck_velocity_env_cfg as vel
 DT = 0.02
 PERIOD = ref.GAIT_PERIOD_S
 TICKS = 35 * 20  # 40 gait cycles
-SPEED_TOP = (0.07, 0.12)  # measured forward speed of the fastest reference row, m/s
+SPEED_TOP = (0.025, 0.05)  # speed key of the fastest row, m/s: kinematic, stride 20 mm / 0.6 s stance (1.0 s pose-G waddle, 2026-12-22)
 
 
 # --------------------------------------------------------------------------- cfg
@@ -64,7 +64,7 @@ def test_bringup_conditions():
     assert "push_robot" not in cfg.events
     assert "phase_walk_reset_phase" in cfg.events and cfg.events["phase_walk_reset_phase"].mode == "reset"
     tw = cfg.commands["twist"]
-    assert tw.ranges.lin_vel_x == (0.0, 0.085)
+    assert tw.ranges.lin_vel_x == (0.0, round(ref.load_reference().speeds[-1], 4))  # up to the table's fastest row
     for r in (tw.ranges.lin_vel_y, tw.ranges.ang_vel_z):
         assert r[0] < 0 < r[1] and r[1] <= 0.05  # alive but tiny
     assert tw.rel_forward_envs == 0.0 and tw.rel_turn_in_place_envs == 0.0
@@ -250,10 +250,10 @@ def _env(cmd, n=None, ticks=0, phase0=None):
 
 
 def test_phase_rule_constants():
-    assert ref.GAIT_PERIOD_S == 0.50 and ref.CONTROL_DT == DT  # 25 control ticks per cycle
+    assert ref.GAIT_PERIOD_S == 1.00 and ref.CONTROL_DT == DT  # 50 control ticks per cycle (user's ~1 s rhythm)
     assert ref.phase_at(0) == 0.0
-    assert abs(float(ref.phase_at(1)) - DT / 0.50) < 1e-12
-    assert abs(float(ref.phase_at(25))) < 1e-9 or abs(float(ref.phase_at(25)) - 1) < 1e-9  # 25 ticks = 1 cycle
+    assert abs(float(ref.phase_at(1)) - DT / 1.00) < 1e-12
+    assert abs(float(ref.phase_at(50))) < 1e-9 or abs(float(ref.phase_at(50)) - 1) < 1e-9  # 50 ticks = 1 cycle
     assert pw.VEL_TAU_S == ref.GAIT_PERIOD_S  # the velocity terms average over one gait cycle
 
 
@@ -339,7 +339,9 @@ def test_reference_is_a_stepping_gait(robot):
     swing = 1.0 - t.stance  # [S, K, 2]
     assert np.all((swing.mean(1) > 0.35) & (swing.mean(1) < 0.55))  # each foot swings ~45 % of the cycle
     assert np.all(swing.sum(-1) <= 1.0), "never both feet in the air"
-    assert np.all(np.abs(t.joint_pos).max(axis=(1, 2)) > 0.2)  # real leg motion (0.26 rad on the 0.50 s no-battery table)
+    assert np.all(np.abs(t.joint_pos).max(axis=(1, 2)) > 0.2)  # real leg motion (0.33 rad on the 1.0 s pose-G waddle table)
+    hip_roll = t.joint_pos[:, :, 1]  # the waddle: both hip rolls swing ~5 deg (the robot's own sway test amplitude)
+    assert np.all((np.ptp(hip_roll, axis=1) / 2 > np.radians(4)) & (np.ptp(hip_roll, axis=1) / 2 < np.radians(6)))
 
 
 @pytest.mark.parametrize("robot", ROBOTS)

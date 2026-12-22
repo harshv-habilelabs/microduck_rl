@@ -38,9 +38,15 @@ def make_microduck_phase_walk_nobatt_env_cfg(
     rough: bool = False,
     light_dr: bool = False,
 ) -> ManagerBasedRlEnvCfg:
+    # Lazy: microduck_velocity_nobatt_env_cfg imports this module.
+    from mjlab_microduck.tasks.microduck_velocity_nobatt_env_cfg import apply_pose_g
+
     cfg = make_microduck_phase_walk_env_cfg(play=play, rough=rough, light_dr=light_dr)
     swap_to_nobatt(cfg, light_dr=light_dr)
-    return cfg
+    # Default pose and spawn = pose G (2026-12-22), as the reference-free walk: the table is
+    # baked about G (scripts/bake_phase_reference.py --pose G); registration swaps in
+    # pose_g_robot_cfg (tasks/__init__.py).
+    return apply_pose_g(cfg)
 
 
 MicroduckPhaseWalkNoBattRlCfg = replace(

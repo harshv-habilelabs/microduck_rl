@@ -35,8 +35,8 @@ together. An `UNMEASURED` number gates deployment, not training.
 3. the sim matches the robot holding its poses and in small scripted moves;
 4. the WALK in pose G, the original's recipe (reference-free velocity task, the
    original's zero-command standing envs, exact-zero commands and pushes):
-   standing is walking at zero speed, so there is no separate stand task. Stop
-   rules on deterministic evals in `docs/walk_stop_rules.md`;
+   standing is walking at zero speed, so there is no separate stand task. No rule
+   stops a run (user, 2026-12-22): evals are logged as information, a person decides;
 5. only if that walk has no hip-roll weight shift at a sane period: waddle in
    place, then the reference arm (the original's reference motions re-solved on
    our model in pose G at the chosen period).
@@ -80,8 +80,8 @@ uv run --with pytest python -m pytest tests/ -q
 
 Tasks (each also as `-LightDR`, half-width randomisation):
 `Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt` (reference-free walk in pose G: THE training target),
-`Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt` (gait clock + reference; does
-not build until its reference is re-baked on the standing pose, path step 5),
+`Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt` (gait clock + reference in pose G: 1.0 s clock,
+plain hip-roll waddle reference, docs/phase_walk.md; path step 5, the relaunch proposed 2026-12-22),
 `Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt` (reference-free; kill criterion in its cfg),
 `Mjlab-GetUp-Flat[-Backlash]-MicroDuck-NoBatt`.
 

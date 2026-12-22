@@ -49,7 +49,7 @@ ENABLE_BACKWARD_COMMANDS = False     # vx down to -0.4 m/s (needs a backward ref
 ENABLE_FULL_COM_DR = False       # trunk CoM +-15 mm, head CoM +-10 mm (bring-up: +-5 mm both)
 
 # Commands (bring-up). vy / wz ranges are tiny but non-zero so those inputs stay alive.
-CMD_VX = (0.0, 0.085)  # the 0.50 s reference's fastest row walks 0.085 m/s (no-battery robot, 2026-12-20)
+CMD_VX = (0.0, 0.0333)  # the 1.0 s pose-G waddle table's fastest row: stride 20 mm / 0.6 s stance (kinematic key, 2026-12-22; was 0.085 for the 0.50 s table)
 CMD_VY = (-0.02, 0.02)
 CMD_WZ = (-0.05, 0.05)
 # Fraction of command samples that are the exact zero ("stand") command. Fixed, no ramp.

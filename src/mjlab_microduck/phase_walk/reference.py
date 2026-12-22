@@ -23,13 +23,15 @@ from pathlib import Path
 
 import numpy as np
 
-# One full left+right cycle: 0.50 s = 25 control ticks, 4 steps/s. THE gait period:
+# One full left+right cycle: 1.00 s = 50 control ticks, 2 steps/s (2026-12-22: the user's ~1 s
+# waddle rhythm, taken as given; the reference is the plain hip-roll waddle in pose G,
+# data/gait_params_waddle_G_1s.json). Was 0.50 s from 2026-12-20. THE gait period:
 # the bake, the imitation reward, the velocity-averaging window (phase-walk cfg
 # VEL_TAU_S) and deploy/make_constants.py all read this constant. It was 0.35 s
 # until 2026-12-20: at that cadence the reference needed the knee at 99 % of the
 # ST3215-HS's no-load speed (pretrain_gate.py). The original Microduck walks a
 # 0.45-0.50 s cycle on legs 1.3x shorter.
-GAIT_PERIOD_S = 0.50
+GAIT_PERIOD_S = 1.00
 CONTROL_DT = 0.02  # policy period (50 Hz)
 ZERO_COMMAND_EPS = 1e-3  # twist components at or below this (abs) count as "stand"
 # The table stores offsets from HOME and records the absolute HOME it was baked about

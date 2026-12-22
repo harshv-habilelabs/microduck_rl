@@ -93,9 +93,10 @@ LIMIT_MARGIN_CAD_DEG = 10.0
 #: Gait period (one left + right cycle). The original walks a 0.45-0.50 s cycle
 #: (same measurement as SPEED_FRACTION); this robot's legs are 1.30x longer
 #: (servo_specs.LEG_LENGTH_RATIO), which makes the natural cadence slower, never
-#: faster. Above 0.9 s a 15 cm biped is no longer walking dynamically.
+#: faster. The upper end is the robot's own waddle rhythm: ~1 s per left-right
+#: cycle (user, 2026-12-22, taken as given; was 0.90 s).
 PERIOD_MIN_S = 0.45
-PERIOD_MAX_S = 0.90
+PERIOD_MAX_S = 1.00
 
 MASS_TOLERANCE = 0.05          # servo_specs.MEASURED_MASS_TOLERANCE
 DELAY_EDGE_MS = 5.0            # measured delay this close to the range edge: warn

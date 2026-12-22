@@ -1,5 +1,11 @@
 # Stop rules for the pose-G walk (written 2026-12-21, before the run)
 
+> **WITHDRAWN 2026-12-22 (user).** No rule stops a run. A run goes to its time budget, saves a
+> checkpoint every 250 iterations, and logs the eval numbers (falls, speed error, foot unloading, trunk
+> roll) as information only; a person looks at the checkpoints in the viewer and decides. The lines below
+> came from predictions that turned out wrong (zero-action falls predicted 15-25 %, measured 50-61 %),
+> and the kill at iteration 1500 discarded a run before anyone had looked at the policy. Kept as history.
+
 Task `Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt`: the original's reference-free velocity recipe in
 pose G (zero-command standing envs 2 % -> 25 %, exact-zero commands, pushes +-0.3 m/s every 3-6 s,
 turn-in-place bucket 15 %), plus the head-look command. 5000 iterations, checkpoint every 250.
