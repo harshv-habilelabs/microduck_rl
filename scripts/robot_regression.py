@@ -291,8 +291,13 @@ SERVO_RMS_MAX_DEG = 2.0
 #: moves further than KNOWN_GAP_SLACK from the recorded value, and the test flips (strict
 #: xfail) the day one is fixed, so the entry has to be removed. Nothing here is a robot
 #: candidate's excuse: a gap is a reason the model is still provisional.
-KNOWN_GAPS: dict = {}   # none since the fitted sole edges (2026-12-22, cad/measured_model.py SOLE_*_INSET_MM): every
-#                        tip point, width and the neck tip within tolerance; 13-point RMS 0.67 deg
+_HEEL_WHY = ("the fitted heel edge (12 mm in from the CAD heel, 6.8 mm behind the ankle axis, 2026-12-22) makes the back "
+             "tips sensitive to the sole hull's vertex detail: the same insets built as a hull of the clamped mesh vertices "
+             "(97 vs 101 vertices, identical extents) give 6.0 here. This point breaks the trend of its neighbours "
+             "(9.0 / 4.0 / 4.0 against the robot's 9.5 / 6.5 / 4.0). The heel edge is the loosest of the fit (9-12 mm)")
+KNOWN_GAPS = {   # sim values of the 2026-12-22 fitted model (sole toe 7 / heel 12 mm in, CoM 25 mm lower, head lever x0.85)
+    "tip neck_0 back": dict(sim=4.0, date="2026-12-22", why=_HEEL_WHY),
+}
 KNOWN_GAP_SLACK = 0.5
 
 

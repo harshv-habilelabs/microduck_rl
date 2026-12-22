@@ -107,12 +107,15 @@ def test_pose_g_spawn_has_the_left_sole_flat_and_on_the_floor():
 
     th = mc.NOBATT_G_BASE_PITCH
     # the left sole lies flat: its points within 0.3 mm of the lowest span the whole contact length
-    # (CAD sole less the fitted toe/heel insets, 42 mm), and tilting 0.01 rad either way lifts an end
+    # (CAD sole less the fitted toe/heel insets), and tilting 0.02 rad either way lifts an end
     w = soles(th)[0]
-    assert np.ptp(w[w[:, 2] < w[:, 2].min() + 0.0003][:, 0]) > 0.040
-    for dt in (-0.01, 0.01):
+    import json as _json
+    ins = _json.loads(open(mc.__file__.replace("microduck_constants.py", "robot_facts_nobatt.json")).read())["sole_contact_inset_mm"]["value"]
+    length = (51.8 - ins["toe"] - ins["heel"]) / 1000.0          # CAD sole -18.8..+33.0 mm less the fitted insets
+    assert np.ptp(w[w[:, 2] < w[:, 2].min() + 0.0003][:, 0]) > 0.95 * length
+    for dt in (-0.02, 0.02):
         w = soles(th + dt)[0]
-        assert np.ptp(w[w[:, 2] < w[:, 2].min() + 0.0003][:, 0]) < 0.030
+        assert np.ptp(w[w[:, 2] < w[:, 2].min() + 0.0003][:, 0]) < 0.5 * length
     assert min(w[:, 2].min() for w in soles(th)) == pytest.approx(0.0, abs=5e-4)
 
 
@@ -158,7 +161,7 @@ def test_swing_target_fits_the_knee():
     leg, l1, l2, knee_room, _, _ = _leg_geometry()
     reach = lambda bend: math.sqrt(l1**2 + l2**2 + 2 * l1 * l2 * math.cos(bend))  # noqa: E731
     bend0 = math.acos((leg**2 - l1**2 - l2**2) / (2 * l1 * l2))
-    assert math.degrees(bend0) == pytest.approx(52.9, abs=0.5)   # pose G: left knee 84.7 deg, straight at 31.4 (friend pose: 23.3)
+    assert math.degrees(bend0) == pytest.approx(52.1, abs=0.5)   # pose G: left knee 84.7 deg, straight at 31.4 (friend pose: 23.3); 52.9 before the hip-yaw sign fix (sagittal projection)
     usable = reach(bend0) - reach(bend0 + knee_room - va.LIMIT_MARGIN_RAD)
     cfg = _load(TASK)
     for k in ("foot_clearance", "foot_swing_height"):

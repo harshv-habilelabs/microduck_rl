@@ -68,10 +68,10 @@ def get_walk_backlash_nobatt_spec() -> mujoco.MjSpec:
 # Joint zero = the CAD assembly pose; backward (bird-style) knees: left knee POSITIVE
 # bends the leg backward (right mirrored).
 STAND_POSE_RAD = {
-    "left_hip_yaw": 0.012272, "left_hip_roll": -0.041417, "left_hip_pitch": 0.644579,
+    "left_hip_yaw": -0.012272, "left_hip_roll": -0.041417, "left_hip_pitch": 0.644579,
     "left_knee": 0.954289, "left_ankle": 0.366315,
     "neck_pitch": 0.3491, "head_pitch": 0.3491, "head_yaw": 0.0, "head_roll": 0.0,
-    "right_hip_yaw": -0.001534, "right_hip_roll": -0.024544, "right_hip_pitch": -0.681394,
+    "right_hip_yaw": 0.001534, "right_hip_roll": -0.024544, "right_hip_pitch": -0.681394,
     "right_knee": -0.973004, "right_ankle": -0.366008,
 }
 HOME_NECK_PITCH = STAND_POSE_RAD["neck_pitch"]   # rad
@@ -101,12 +101,13 @@ NOBATT_BACKLASH_HOME_FRAME = EntityCfg.InitialStateCfg(
 # with mirrored sagittal deltas (LEFT sign: hip pitch +15.67, knee +30, ankle +14.32
 # deg), solved on the f11db929 model for flat soles and the CoM over the support
 # centre; neck/head 20/20 and the hip yaw/roll the friend's. Values = the robot's
-# deploy/pose_G.json (map md5 eb560ae0), so the policy's default pose is the robot's.
+# deploy/pose_G.json (map md5 eb560ae0), so the policy's default pose is the robot's; hip yaws
+# negated 2026-12-22 (robot_map servos 3 and 4 sign +1 -> -1, the user's hand reading).
 POSE_G_RAD = {
-    "left_hip_yaw": 0.012272, "left_hip_roll": -0.041417, "left_hip_pitch": 0.918043,
+    "left_hip_yaw": -0.012272, "left_hip_roll": -0.041417, "left_hip_pitch": 0.918043,
     "left_knee": 1.477945, "left_ankle": 0.616276,
     "neck_pitch": 0.3491, "head_pitch": 0.3491, "head_yaw": 0.0, "head_roll": 0.0,
-    "right_hip_yaw": -0.001534, "right_hip_roll": -0.024544, "right_hip_pitch": -0.95487,
+    "right_hip_yaw": 0.001534, "right_hip_roll": -0.024544, "right_hip_pitch": -0.95487,
     "right_knee": -1.49662, "right_ankle": -0.616101,
 }
 # Spawn in G, measured on the model as for HOME (tests/test_pose_g.py): the left sole

@@ -134,14 +134,20 @@ def test_viewer_holds_the_home_pose_on_feetech_motors():
     qa = model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT,
                                              "trunk_base_freejoint")]
     joints = model.jnt_qposadr[model.actuator_trnid[:, 0]]
-    data.qpos[qa + 2] = 0.1433
-    data.qpos[qa + 3:qa + 7] = [1, 0, 0, 0]
-    data.qpos[joints] = ip.DEFAULT_POSE
+    # pose G, the pose the robot stands and trains in, spawned as training does (2026-12-22: the viewer's
+    # DEFAULT_POSE, knees straight, is not a pose the robot stands in; it tips forward in under 1 s)
+    from mjlab_microduck.robot import microduck_constants as mc
+    pose = np.array([mc.POSE_G_RAD[n] for n in names])
+    th = mc.NOBATT_G_BASE_PITCH
+    data.qpos[qa + 2] = mc.NOBATT_G_TRUNK_Z
+    data.qpos[qa + 3:qa + 7] = [np.cos(th / 2), 0, np.sin(th / 2), 0]
+    data.qpos[joints] = pose
     ctrl.reset(data.qpos)
+    ctrl.q_target[:] = pose
     mujoco.mj_forward(model, data)
-    for _ in range(100):  # 0.5 s: long enough to sag, short of a slow tip-over
+    for _ in range(400):  # 2 s
         ctrl.update()
         mujoco.mj_step(model, data)
     assert not np.isnan(data.qpos).any()
-    assert data.qpos[qa + 2] > 0.12
-    assert np.abs(data.qpos[joints] - ip.DEFAULT_POSE).max() < 0.15
+    assert data.qpos[qa + 2] > 0.135
+    assert np.abs(data.qpos[joints] - pose).max() < 0.05

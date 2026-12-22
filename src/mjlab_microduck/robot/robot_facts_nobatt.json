@@ -86,9 +86,9 @@
   },
   "hip_yaw": {
    "status": "UNMEASURED",
-   "date": "2026-12-20",
-   "placeholder": "the friend's powered stops (limits.py, raw steps; ~/robot_scripts/joint_limits.json on the robot). The model currently uses the 2026-12-20 hand readings left [-44.6, 31.8], right [-20.8, 50.6] minus 2 deg",
-   "source": "hand readings are not symmetric left/right and not confirmed; re-measure powered"
+   "date": "2026-12-22",
+   "placeholder": "the friend's powered stops (limits.py, raw steps; ~/robot_scripts/joint_limits.json on the robot). The model uses the 2026-12-20 hand readings, sign-corrected 2026-12-22 (robot_map servos 3 and 4 were +1, are -1 by the user's hand reading): left [-31.8, +44.6], right [-50.6, +20.8] deg minus 2 deg, made left/right symmetric: left [-18.8, +42.6], right [-42.6, +18.8] (+ = toe to the robot's right). After the correction the robot has more toe-in (44.6 / 50.6) than toe-out (31.8 / 20.8) travel; the CAD sweep's first contacts are toe-in 32.0 / 28.0 and toe-out 27.5 / 32.0 deg (left / right). The robot's readings are used.",
+   "source": "hand readings are not symmetric left/right and not confirmed; re-measure powered; sign corrected 2026-12-22 by the user's hand reading of servos 3 and 4 (side-session-notes hip_yaw_direction_20261222.md)"
   }
  },
  "backlash_deg": {
@@ -576,12 +576,24 @@
  },
  "sole_contact_inset_mm": {
   "value": {
-   "toe": 6.0,
-   "heel": 4.0
+   "toe": 7.0,
+   "heel": 12.0
   },
   "status": "FITTED",
   "date": "2026-12-22",
-  "source": "cad/measured_model.py SOLE_TOE_INSET_MM / SOLE_HEEL_INSET_MM: the sole's contact edges moved in along the foot from the CAD ends (CAD sole -18.8..+33.0 mm along the foot -> -14.8..+27.0). Least-squares fit to the robot's 13 balance points (tip_windows_deg, tip_windows_deg_G, neck_tip_forward_deg_G): RMS 0.67 deg on the rebuilt model (4.01 with the CAD sole). Of sole edges, CoM height, fore-aft shift and head moment (17-22 g.m), alone or in pairs, the sole edges fit best. Cause not established. Fit: side-session-notes model_rev_20261222/fit13"
+  "source": "cad/measured_model.py SOLE_TOE_INSET_MM / SOLE_HEEL_INSET_MM: the sole's contact edges moved in along the foot from the CAD ends (CAD sole -18.8..+33.0 mm along the foot from the ankle -> -6.8..+26.0). Least-squares fit to the robot's 13 balance points (tip_windows_deg, tip_windows_deg_G, neck_tip_forward_deg_G) with the CoM height, fore-aft shift and head moment HELD at their measured values (com_height_drop_mm, total_com_shift_mm, head_lever_scale), hip yaw sign-corrected: grid RMS 0.77 deg, the built model 1.13, neck tip -47. Toe edge 7-7.5 mm across the CoM-height band (0.73-0.87 x), heel 9-12 mm (looser: back tips change up to 2.5 deg with the hull's vertex detail at this heel edge). Cause not established. Fit: side-session-notes model_rev_20261222/fit13"
+ },
+ "com_height_drop_mm": {
+  "value": 25.0,
+  "status": "MEASURED",
+  "date": "2026-12-22",
+  "source": "robot session, slow ankle leans in the existing logs: ankle torque slope against lean = M g h gives the CoM height above the ankle axis 0.80 +- 0.07 x the CAD model's (about 100-108 mm against 119-128 mm; per-run 85-117 mm). The model's total CoM is put 25 mm lower, on the trunk (cad/measured_model.py TOTAL_COM_DROP_MM): h = 102.5 mm (friend pose), 94.1 (G). The trunk CoM then sits 83.5 mm below the trunk origin: NON-PHYSICAL attribution, like the fore-aft shift"
+ },
+ "head_lever_scale": {
+  "value": 0.85,
+  "status": "MEASURED",
+  "date": "2026-12-22",
+  "source": "robot session, neck load register on the slow way back of the necktip run (char_20261222_105206): head moment about neck pitch ~17 g.m (+-5), 0.73-0.83 x the model's. The model scales the head CoM lever about the neck axis by 0.85 (cad/measured_model.py HEAD_LEVER_SCALE): 21.8 -> 18.4 g.m (friend pose), the head mass stays 210 g, the total CoM x held by the trunk"
  },
  "open_items": {
   "status": "UNMEASURED",
@@ -634,7 +646,7 @@
  },
  "standing_pose_rad": {
   "value": {
-   "left_hip_yaw": 0.012272,
+   "left_hip_yaw": -0.012272,
    "left_hip_roll": -0.041417,
    "left_hip_pitch": 0.644579,
    "left_knee": 0.954289,
@@ -643,7 +655,7 @@
    "head_pitch": 0.3491,
    "head_yaw": 0.0,
    "head_roll": 0.0,
-   "right_hip_yaw": -0.001534,
+   "right_hip_yaw": 0.001534,
    "right_hip_roll": -0.024544,
    "right_hip_pitch": -0.681394,
    "right_knee": -0.973004,
@@ -652,7 +664,7 @@
    "trunk_z_m": 0.1513
   },
   "status": "MEASURED",
-  "source": "the friend's hand-set standing pose: his leg servo steps read on the robot and converted with the calibrated robot map (md5 eb560ae0), deploy/pose_friend_steps.json. Neck 20 deg, head 20/0/0. Chief ruling 2026-12-20: THE default pose; the HOME solved on the CAD model is gone. base_pitch (left sole flat) and trunk_z_m (soles on the floor) are read off the model in this pose.",
+  "source": "the friend's hand-set standing pose: his leg servo steps read on the robot and converted with the calibrated robot map (md5 eb560ae0), deploy/pose_friend_steps.json. Neck 20 deg, head 20/0/0. Chief ruling 2026-12-20: THE default pose; the HOME solved on the CAD model is gone. base_pitch (left sole flat) and trunk_z_m (soles on the floor) are read off the model in this pose.; hip yaws negated 2026-12-22 (robot_map servos 3/4 sign -1, user's hand reading)",
   "date": "2026-12-20"
  },
  "still_pose_deg": {

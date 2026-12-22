@@ -34,12 +34,12 @@
    150.9
   ],
   "left_hip_yaw": [
-   -44.6,
-   31.8
+   -31.8,
+   44.6
   ],
   "right_hip_yaw": [
-   -20.8,
-   50.6
+   -50.6,
+   20.8
   ]
  },
  "frame": "sim joint frame, deg (sign*(steps-zero)*2pi/4096)",
@@ -55,5 +55,6 @@
   "left_hip_yaw": 2004.0,
   "right_hip_yaw": 1997.0
  },
- "left_ankle_note": "2026-12-21: the hand test (2026-12-20 11:16) read [-68.4, 57.2] with the left ankle zero at 2023.6 steps; the zero was corrected twice that afternoon to 2099.8 (+6.70 deg), which every run since uses, so the stops are [-61.7, 63.9] in today's zero. Unpowered at the start of char_20261221_071355 the left ankle hung at 66.0 deg (steps 1349), past 63.9, so the high stop is set to 66.0. The other joints' zeros used here (hip rolls, right ankle, right knee) are unchanged since the test."
+ "left_ankle_note": "2026-12-21: the hand test (2026-12-20 11:16) read [-68.4, 57.2] with the left ankle zero at 2023.6 steps; the zero was corrected twice that afternoon to 2099.8 (+6.70 deg), which every run since uses, so the stops are [-61.7, 63.9] in today's zero. Unpowered at the start of char_20261221_071355 the left ankle hung at 66.0 deg (steps 1349), past 63.9, so the high stop is set to 66.0. The other joints' zeros used here (hip rolls, right ankle, right knee) are unchanged since the test.",
+ "hip_yaw_sign_note": "2026-12-22: the hip-yaw readings of 2026-12-20 were taken through robot_map signs +1 for servos 3 and 4; the user read both by hand on 2026-12-22 (servo 3: 'count goes low while left toe goes in'; servo 4: 'servo 4 count goes up when right toe comes in'), so both signs are -1 and the stops here are the hand readings negated: left [-44.6, 31.8] -> [-31.8, 44.6], right [-20.8, 50.6] -> [-50.6, 20.8] (sim joint frame: + = toe to the robot's right; left + = toe in). Zeros unchanged. Side-session-notes hip_yaw_direction_20261222.md"
 }
