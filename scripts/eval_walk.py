@@ -1,5 +1,5 @@
 """Deterministic evaluation of a walk checkpoint (or of zero actions) in the TRAINING
-sim, for the stop rules of the pose-G walk (docs/walk_stop_rules.md).
+sim. The numbers are information for a person; no rule stops a run (user, 2026-12-22).
 
 Same task cfg, randomisation and pushes as training (play=False); the curricula are
 evaluated at --iteration (CoM ranges), except the standing-env fraction, which is
@@ -27,7 +27,7 @@ Metrics, over each env's FIRST episode from a common reset, capped at --steps:
   stop: envs_fell split into fell_before_stop / fell_after_stop, plus, over envs alive at the
   stop: stop_overrun_mm (mean trunk travel from the stop to the first episode's end, fallen
   envs excluded), settle_speed (mean |v_xy| over the last 1 s, m/s), peak_tilt_after_stop_deg
-  (mean of each env's largest trunk tilt after the stop). Reported, not a stop line yet.
+  (mean of each env's largest trunk tilt after the stop).
 
   uv run python scripts/eval_walk.py --zero --split standing --iteration 0 [--no-push]
   uv run python scripts/eval_walk.py --checkpoint logs/.../model_2000.pt --iteration 2000 --split moving

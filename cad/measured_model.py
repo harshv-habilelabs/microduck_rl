@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Second stage of the model generator: put the ROBOT's measurements on the CAD model.
 
-`cad/build_mjcf.py --no-battery` writes robot_*_nobatt.xml from the CAD (geometry) and
+`cad/build_mjcf.py` writes robot_*_nobatt.xml from the CAD (geometry, part masses) and
 calls `apply()` on each. This stage changes only what was measured on the robot on
 2026-12-20 (docs/handoff_v5_model_20261220.md, model "v5b"; every number is in
 robot/robot_facts_nobatt.json):
@@ -21,13 +21,8 @@ robot/robot_facts_nobatt.json):
    surface. With the 2026-12-20 servo refit that model's window is the right width
    but 1.25 deg too far forward. The hull keeps the geom name every sensor, friction
    and randomisation term uses.)
-2. HEAD. The bodies past the neck link weigh HEAD_G (the user weighed the head with
-   its boards: 200-220 g) and their CoM is moved radially out from the neck-pitch
-   axis until the head-subtree moment is HEAD_MOMENT_SCALE x the CAD model's (from
-   the tip windows: the window centre moves 2.75 deg per 15 deg of neck). The extra
-   mass comes out of trunk_base (total stays 1120 g).
-3. TRUNK CoM SHIFT, PROVISIONAL. The total CoM is measured by the tip windows; the
-   CAD model with (2) is TOTAL_COM_SHIFT_MM behind it. The whole difference is put on
+2. TRUNK CoM SHIFT, PROVISIONAL. The total CoM is measured by the tip windows; the
+   CAD model is TOTAL_COM_SHIFT_MM behind it. The whole difference is put on
    trunk_base as a CoM shift along trunk +x. Label, verbatim: "total CoM measured by
    tip windows 2026-12-20; attribution to trunk assumed". It is known to be
    NON-PHYSICAL: the trunk CoM lands at about +67.5 mm, outside the trunk shell
@@ -35,7 +30,7 @@ robot/robot_facts_nobatt.json):
 
 Run on its own (the *_nobatt.xml must be the CAD stage's output, not already measured):
 
-    python -I cad/measured_model.py            # all six *_nobatt.xml
+    python -I cad/measured_model.py            # all four *_nobatt.xml
 """
 
 from __future__ import annotations
@@ -55,23 +50,13 @@ ROBOT_DIR = HERE.parent / "src" / "mjlab_microduck" / "robot" / "microduck"
 MARK = "MEASURED MODEL v5b"
 
 # --- measured on the robot, 2026-12-20 (robot_facts_nobatt.json: measured_model) -----
-HEAD_G = 210.0                # head past the neck link, weighed by the user (200-220 g)
-HEAD_MOMENT_SCALE = 1.57      # measured head-subtree moment / the CAD model's (tip windows)
-TOTAL_COM_SHIFT_MM = 12.8     # total CoM: least-squares fit to the robot's 12 tip points in two poses (friend 2026-12-20 + G 2026-12-21, elliptic contact), RMS 1.56 deg, refitted 2026-12-22 after the trunk electronics fix (no 300 W buck, UBECs in the rear bay; the 2026-12-21 fit on the old lumps was 11.8, RMS 1.44); was 13.8 from the friend pose alone
+TOTAL_COM_SHIFT_MM = 14.0     # total CoM: least-squares fit to the robot's 12 tip points in two poses (friend 2026-12-20 + G 2026-12-21, elliptic contact), RMS 2.07 deg, refitted 2026-12-22 on the part-mass rebuild (ST3215 55 g, slicer x 36/46, one fastener line, head not forced); was 12.8 (RMS 1.56) on the calibrated masses. Becomes a randomised range in training
 TRUNK_SHIFT_LABEL = "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed"
 SOLE_FLATTEN_BELOW_MM = 1.0   # fore-aft relief below this is removed
 SOLE_BAND_MM = 6.0            # the sole = the CAD foot within this height of its lowest point
-#: The standing pose the head moment was measured in (deploy/pose_friend_steps.json,
-#: robot map md5 eb560ae0): rad, policy joint order.
-STAND_JOINTS = ("left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_ankle",
-                "neck_pitch", "head_pitch", "head_yaw", "head_roll",
-                "right_hip_yaw", "right_hip_roll", "right_hip_pitch", "right_knee", "right_ankle")
-STAND_POSE_RAD = (0.012272, -0.041417, 0.644579, 0.954289, 0.366315, 0.3491, 0.3491, 0.0, 0.0,
-                  -0.001534, -0.024544, -0.681394, -0.973004, -0.366008)
-HEAD_BODIES_ROOT_JOINT = "neck_pitch"     # its body is the neck link (servo case), left as is
 SOLE_MESH = "cad/cad_foot_{side}_sole_measured.stl"
 
-VARIANTS = [f"robot_{f}{b}_nobatt.xml" for f in ("walk", "groundcontact", "allcollisions") for b in ("", "_backlash")]
+VARIANTS = [f"robot_{f}{b}_nobatt.xml" for f in ("walk", "allcollisions") for b in ("", "_backlash")]
 
 
 def _write_stl(path: Path, T: np.ndarray):
@@ -94,12 +79,11 @@ def _subtree(m, root):
     return out
 
 
-def _pose(m, d, pose=None):
+def _pose(m, d):
+    """Joint zero, trunk at the origin."""
     mujoco.mj_resetData(m, d)
     d.qpos[:3] = 0
     d.qpos[3:7] = [1, 0, 0, 0]
-    for n, v in zip(STAND_JOINTS, pose or ()):
-        d.joint(n).qpos[0] = v
     mujoco.mj_forward(m, d)
 
 
@@ -167,49 +151,30 @@ def apply(xml: Path) -> dict:
         text = text.replace(old, f'<mesh name="cad_foot_{side}_hull" file="{SOLE_MESH.format(side=side)}" />')
         rep[f"{side}_flat_span_foot_x_mm"] = span
 
-    # 2 head, at the standing pose
-    _pose(m, d, STAND_POSE_RAD)
-    j = m.joint(HEAD_BODIES_ROOT_JOINT).id
-    neck, ax, anc = m.jnt_bodyid[j], d.xaxis[j].copy(), d.xanchor[j].copy()
-    perp = lambda r: r - ax * (r @ ax)  # noqa: E731
-    sub = _subtree(m, neck)
-    head = [i for i in sub if i != neck]
-    mh = m.body_mass[head].sum()
-    com_h = (m.body_mass[head, None] * d.xipos[head]).sum(0) / mh
-    mom_model = sum(m.body_mass[i] * perp(d.xipos[i] - anc) for i in sub)
-    target = HEAD_MOMENT_SCALE * mom_model - m.body_mass[neck] * perp(d.xipos[neck] - anc)
-    kmass = (HEAD_G / 1000.0) / mh
-    lev_old, lev_new = np.linalg.norm(perp(com_h - anc)), np.linalg.norm(target) / (HEAD_G / 1000.0)
-    for i in head:
-        r = d.xipos[i] - anc
-        new_w = anc + ax * (r @ ax) + (lev_new / lev_old) * perp(r)
-        ipos = d.xmat[i].reshape(3, 3).T @ (new_w - d.xpos[i])
-        text = _set_inertial(text, m.body(i).name, ipos, m.body_mass[i] * kmass, kmass)
-    rep.update(head_g=[round(mh * 1000, 1), HEAD_G], head_lever_mm=[round(lev_old * 1000, 1), round(lev_new * 1000, 1)])
-
-    # 3 trunk: gives the head its extra mass, then carries the whole total-CoM difference
+    # 2 trunk: carries the whole total-CoM difference (mass unchanged)
     t = m.body("trunk_base").id
-    tm, add = m.body_mass[t], HEAD_G / 1000.0 - mh
+    tm = m.body_mass[t]
     total = m.body_mass[1:].sum()
-    shift = TOTAL_COM_SHIFT_MM / 1000.0 * total / (tm - add)
+    shift = TOTAL_COM_SHIFT_MM / 1000.0 * total / tm
     ipos = m.body_ipos[t] + d.xmat[t].reshape(3, 3).T @ np.array([shift, 0, 0])
-    text = _set_inertial(text, "trunk_base", ipos, tm - add, (tm - add) / tm)
-    rep.update(trunk_base_g=[round(tm * 1000, 1), round((tm - add) * 1000, 1)],
+    text = _set_inertial(text, "trunk_base", ipos, tm, 1.0)
+    rep.update(trunk_base_g=round(tm * 1000, 1),
                trunk_ipos_x_mm=[round(m.body_ipos[t][0] * 1000, 2), round(ipos[0] * 1000, 2)],
                trunk_shift_label=TRUNK_SHIFT_LABEL)
 
     note = (f"<!-- {MARK} (cad/measured_model.py): sole = CAD footprint with fore-aft relief under "
-            f"{SOLE_FLATTEN_BELOW_MM:g} mm flattened; head {HEAD_G:g} g at the measured moment; trunk CoM shift = "
+            f"{SOLE_FLATTEN_BELOW_MM:g} mm flattened; trunk CoM shift = "
             f"{TRUNK_SHIFT_LABEL} (PROVISIONAL, non-physical: outside the trunk shell). -->\n")
     text = text.replace('<mujoco model="microduck">', note + '<mujoco model="microduck">', 1)
     xml.write_text(text)
 
     m2 = mujoco.MjModel.from_xml_path(str(xml))
     d2 = mujoco.MjData(m2)
-    _pose(m2, d2, STAND_POSE_RAD)
-    ank = np.mean([d2.xanchor[m2.joint(f"{s}_ankle").id] for s in ("left", "right")], 0)
+    _pose(m2, d2)
+    neck = m2.body("neck").id
+    head = [i for i in _subtree(m2, neck) if i != neck]
     rep.update(total_g=round(m2.body_mass[1:].sum() * 1000, 1),
-               com_x_ahead_of_ankle_mm=round((d2.subtree_com[1][0] - ank[0]) * 1000, 1))
+               head_past_neck_link_g=round(m2.body_mass[head].sum() * 1000, 1))
     return rep
 
 

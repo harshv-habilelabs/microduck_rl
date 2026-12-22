@@ -261,7 +261,7 @@ def main():
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--seconds", type=float, default=10.0)
     ap.add_argument("--video", help="write an mp4 here (one 5 s clip per command)")
-    ap.add_argument("--robot", choices=sorted(SCENES), default="nobatt", help="robot (and its reference table)")
+    ap.add_argument("--robot", choices=sorted(SCENES), default="nobatt_g", help="robot and default pose (nobatt_g = pose G, the walk tasks; nobatt = the friend pose)")
     args = ap.parse_args()
     assert bool(args.onnx) != bool(args.reference), "give --onnx PATH or --reference"
 

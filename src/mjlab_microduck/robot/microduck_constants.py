@@ -37,12 +37,9 @@ _ROBOT_DIR: Path = Path(os.path.dirname(__file__)) / "microduck"
 # (passive_<joint>_backlash hinges).
 MICRODUCK_WALK_NOBATT_XML: Path = _ROBOT_DIR / "robot_walk_nobatt.xml"
 MICRODUCK_WALK_BACKLASH_NOBATT_XML: Path = _ROBOT_DIR / "robot_walk_backlash_nobatt.xml"
-MICRODUCK_GROUNDCONTACT_NOBATT_XML: Path = _ROBOT_DIR / "robot_groundcontact_nobatt.xml"
-MICRODUCK_GROUNDCONTACT_BACKLASH_NOBATT_XML: Path = _ROBOT_DIR / "robot_groundcontact_backlash_nobatt.xml"
 MICRODUCK_ALLCOLLISIONS_NOBATT_XML: Path = _ROBOT_DIR / "robot_allcollisions_nobatt.xml"
 MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_XML: Path = _ROBOT_DIR / "robot_allcollisions_backlash_nobatt.xml"
 for _p in (MICRODUCK_WALK_NOBATT_XML, MICRODUCK_WALK_BACKLASH_NOBATT_XML,
-           MICRODUCK_GROUNDCONTACT_NOBATT_XML, MICRODUCK_GROUNDCONTACT_BACKLASH_NOBATT_XML,
            MICRODUCK_ALLCOLLISIONS_NOBATT_XML, MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_XML):
     assert _p.exists(), f"XML not found: {_p}"
 
@@ -60,21 +57,6 @@ def get_walk_nobatt_spec() -> mujoco.MjSpec:
 def get_walk_backlash_nobatt_spec() -> mujoco.MjSpec:
     return mujoco.MjSpec.from_file(str(MICRODUCK_WALK_BACKLASH_NOBATT_XML))
 
-
-def get_standup_nobatt_spec() -> mujoco.MjSpec:
-    return mujoco.MjSpec.from_file(str(MICRODUCK_GROUNDCONTACT_NOBATT_XML))
-
-
-def get_backlash_nobatt_spec() -> mujoco.MjSpec:
-    return mujoco.MjSpec.from_file(str(MICRODUCK_GROUNDCONTACT_BACKLASH_NOBATT_XML))
-
-
-def get_allcollisions_nobatt_spec() -> mujoco.MjSpec:
-    return mujoco.MjSpec.from_file(str(MICRODUCK_ALLCOLLISIONS_NOBATT_XML))
-
-
-def get_allcollisions_backlash_nobatt_spec() -> mujoco.MjSpec:
-    return mujoco.MjSpec.from_file(str(MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_XML))
 
 
 # THE STANDING POSE = the friend's hand-set standing pose, read off the robot
@@ -158,22 +140,6 @@ FULL_COLLISION = CollisionCfg(
     friction={r"^(left|right)_foot_collision$": (1.0,)},
 )
 
-# Get-up task: the robot lies on, pushes off and pivots on any part, so every
-# hull needs real friction. FULL_COLLISION gives non-foot hulls condim 1
-# (frictionless): a face-down get-up that props on the head would slide.
-# Printed shell (PLA/PETG) on a hard floor is ~0.3-0.5; NON_FOOT_FRICTION is
-# the nominal value, randomized per env in the get-up task. priority 1 on every
-# robot geom so the ROBOT's friction is used against the floor (MuJoCo takes
-# the higher-priority geom's value; at equal priority it takes the max, and the
-# floor is 1.0). Every hull is named *_collision by cad/build_mjcf.py.
-NON_FOOT_FRICTION = 0.5
-GETUP_COLLISION = CollisionCfg(
-    geom_names_expr=[".*_collision"],
-    condim=3,
-    priority=1,
-    friction={r"^(left|right)_foot_collision$": (1.0,), ".*_collision": (NON_FOOT_FRICTION,)},
-)
-
 # Actuators: two BAM groups on purpose. Each group owns a supply, and the robot has
 # two: the tether for legs + neck_pitch, a 6 V regulator for the head. Values and
 # their provenance: mjlab_microduck/motors/__init__.py and robot_facts_nobatt.json.
@@ -223,10 +189,4 @@ def _nobatt_cfg(spec_fn, backlash: bool, collision: CollisionCfg) -> EntityCfg:
 
 MICRODUCK_WALK_NOBATT_ROBOT_CFG = _nobatt_cfg(get_walk_nobatt_spec, False, FULL_COLLISION)
 MICRODUCK_WALK_BACKLASH_NOBATT_ROBOT_CFG = _nobatt_cfg(get_walk_backlash_nobatt_spec, True, FULL_COLLISION)
-MICRODUCK_STANDUP_NOBATT_ROBOT_CFG = _nobatt_cfg(get_standup_nobatt_spec, False, FULL_COLLISION)
-MICRODUCK_BACKLASH_NOBATT_ROBOT_CFG = _nobatt_cfg(get_backlash_nobatt_spec, True, FULL_COLLISION)
-MICRODUCK_ALLCOLLISIONS_NOBATT_ROBOT_CFG = _nobatt_cfg(get_allcollisions_nobatt_spec, False, FULL_COLLISION)
-MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_ROBOT_CFG = _nobatt_cfg(get_allcollisions_backlash_nobatt_spec, True, FULL_COLLISION)
-# Get-up: every hull collides with friction (GETUP_COLLISION).
-MICRODUCK_GETUP_NOBATT_ROBOT_CFG = _nobatt_cfg(get_allcollisions_nobatt_spec, False, GETUP_COLLISION)
-MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG = _nobatt_cfg(get_allcollisions_backlash_nobatt_spec, True, GETUP_COLLISION)
+

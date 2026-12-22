@@ -18,8 +18,7 @@ from mjlab_microduck.robot import microduck_constants as mc
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 
 TASKS = ("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt", "Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt-LightDR",
-         "Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt", "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt",
-         "Mjlab-GetUp-Flat-MicroDuck-NoBatt")
+         "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt")
 
 
 def test_constants():

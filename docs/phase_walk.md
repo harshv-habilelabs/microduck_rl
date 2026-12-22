@@ -8,7 +8,7 @@
 > barely leave the floor (lift <= 0.2 mm) and it does not move forward (<= 0.004 m/s). So the rows are keyed by
 > the stride's kinematic speed (0 / 0.008 / 0.017 / 0.025 / 0.033 m/s; `--speed-key kinematic`), and the stance
 > columns are the gait's own swing windows (`--stance scripted`), not the measured contact, which has no swing.
-> The commanded vx range is 0 to the fastest row. No stop rules (docs/walk_stop_rules.md is withdrawn).
+> The commanded vx range is 0 to the fastest row. No rule stops a run (user, 2026-12-22).
 > The 0.50 s figures below are history.
 
 > Updated 2026-12-20: there is one robot (no battery, tethered). The battery tasks, their reference
@@ -33,7 +33,7 @@ inputs appended at indices 51 and 52 (53-D). One definition:
 `mdp.phase_walk_*`, and by `scripts/infer_policy.py --phase-obs`).
 
 ```
-phase(k)   = frac(phase0 + k * 0.02 / 0.50)        k = policy tick, 0 at the first inference
+phase(k)   = frac(phase0 + k * 0.02 / GAIT_PERIOD_S) GAIT_PERIOD_S = 1.00 s (was 0.50); k = policy tick
 walking    = max(|vx|, |vy|, |wz|) > 1e-3          the twist fed to the policy (obs 48..50)
 obs[51:53] = [sin(2 pi phase), cos(2 pi phase)]    if walking, else [0, 0]
 ```

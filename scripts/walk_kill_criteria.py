@@ -21,7 +21,7 @@ delay, 200 Hz physics, 50 Hz control). Per forward command, SEEDS x SECONDS:
 
     uv run scripts/walk_kill_criteria.py --robot nobatt --onnx policy.onnx              # velocity walk (51-D obs)
     uv run scripts/walk_kill_criteria.py --robot nobatt --onnx policy.onnx --phase-obs  # phase walk (53-D obs)
-    uv run scripts/walk_kill_criteria.py --robot nobatt --gait walk_slow_bk             # the scripted reference gait
+    uv run scripts/walk_kill_criteria.py --robot nobatt_g --gait waddle_G_1s             # the scripted reference gait
 
 Exit code 0 = every criterion passed, 1 = at least one failed.
 """
@@ -168,7 +168,7 @@ def limits_for(robot: str, names) -> tuple[np.ndarray, int]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--robot", default="nobatt", choices=("nobatt", "nobatt_g"))
+    ap.add_argument("--robot", default="nobatt_g", choices=("nobatt", "nobatt_g"))
     ap.add_argument("--onnx", help="policy to judge")
     ap.add_argument("--phase-obs", action="store_true", help="the ONNX takes the 53-D phase-walk obs")
     ap.add_argument("--gait", help="judge the scripted gait data/gait_params_<name>.json instead (with its feedback); "

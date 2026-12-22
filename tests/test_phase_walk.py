@@ -115,14 +115,6 @@ _BASELINE_EVENT_RANGES = {
     ("randomize_joint_friction", "scale_range"): (0.8, 1.25),
     ("randomize_armature", "ranges"): (0.85, 1.2),
 }
-# The reference table (phase_walk/data/phase_walk_reference_nobatt.json) was baked about the HOME
-# that was solved on the CAD model. On 2026-12-20 the default pose became the standing pose read
-# off the robot, so the table is STALE and the phase-walk tasks refuse to build (by design:
-# phase_walk_imitation checks the table's home against the robot's). Re-baking it on the new pose
-# is step 5 of the agreed path (walking, with the original's reference motions on our model).
-# strict: these flip to failures the day the table is re-baked, so the marks come off with it.
-STALE_REFERENCE = pytest.mark.xfail(strict=True, reason="phase-walk reference baked about the old HOME; re-bake on the standing pose (path step 5)")
-
 _BASELINE_VIN = [((11.8, 12.2), (0.0, 0.2)), ((5.8, 6.2), None)]  # legs + neck_pitch, head
 
 
@@ -293,7 +285,7 @@ def _cfg_home(robot):
 
     from mjlab_microduck.robot import microduck_constants as mc
 
-    frame = {"nobatt": mc.NOBATT_HOME_FRAME}[robot]
+    frame = {"nobatt": mc.NOBATT_G_FRAME}[robot]   # the phase task's default pose: pose G (2026-12-21)
     names = [f"left_{j}" for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]
     names += ["neck_pitch", "head_pitch", "head_yaw", "head_roll"]
     names += [f"right_{j}" for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]
@@ -312,7 +304,6 @@ def _walk_model():
     return mujoco.MjModel.from_xml_path(str(ROBOT_XML))
 
 
-@STALE_REFERENCE
 @pytest.mark.parametrize("robot", ROBOTS)
 def test_reference_is_baked_about_the_robots_own_home(robot):
     t = ref.load_reference(robot)
@@ -367,7 +358,6 @@ def test_reference_stays_inside_the_joint_ranges_with_the_knee_bent_backward(rob
         assert np.all(home[8] + arr[..., 8] < -(straight + 0.02))
 
 
-@STALE_REFERENCE
 @pytest.mark.parametrize("robot", ROBOTS)
 def test_gait_ik_is_the_backward_knee_branch_about_home(robot):
     """ScriptedGait.ik (the source of the reference): zero offsets at HOME; an exact
@@ -380,7 +370,7 @@ def test_gait_ik_is_the_backward_knee_branch_about_home(robot):
     home = _cfg_home(robot)
     g = ScriptedGait.from_model(home)
     assert np.allclose(g.ik(0.0, 0.0), 0.0, atol=1e-9)
-    assert g.bend0 == pytest.approx(np.radians(30.0), abs=np.radians(0.5))  # HOME: 30 deg backward bend
+    assert g.bend0 == pytest.approx(0.9227, abs=np.radians(0.5))  # pose G: 52.9 deg backward bend (the friend pose's was 30)
     m = _walk_model()
     d = mujoco.MjData(m)
     adr = {n: m.jnt_qposadr[m.joint(n).id] for n in ("left_hip_pitch", "left_knee", "left_ankle")}
@@ -476,7 +466,6 @@ def _robot(q_legs, home="nobatt", shift=0.0):
     return SimpleNamespace(joint_names=names, data=SimpleNamespace(joint_pos=q + default, default_joint_pos=default))
 
 
-@STALE_REFERENCE
 def test_imitation_is_one_on_the_reference_and_low_at_home_while_walking():
     env = _env([[0.2, 0, 0], [0.2, 0, 0], [0.0, 0, 0]], ticks=4, phase0=[0.2, 0.2, 0.2])
     q_ref, _, _ = mdp.phase_walk_reference(env)
@@ -492,7 +481,6 @@ def test_imitation_is_one_on_the_reference_and_low_at_home_while_walking():
     assert mdp.phase_walk_imitation(env, std=pw.IMITATION_STD)[1].item() < r[1].item()
 
 
-@STALE_REFERENCE
 def test_imitation_refuses_a_table_baked_about_another_home():
     env = _env([[0.2, 0, 0]], ticks=4, phase0=[0.2])
     env.scene["robot"] = _robot(torch.zeros(1, 10), shift=0.05)  # a robot cfg whose HOME moved after the bake
@@ -533,7 +521,6 @@ def test_lin_vel_ema_lets_sway_cancel_and_resets():
 
 # ------------------------------------------------------ built env (slow, CPU)
 
-@STALE_REFERENCE
 @pytest.mark.parametrize("task", ["Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt",
                                   "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR"])
 def test_env_builds_53d_and_steps(task):
@@ -557,9 +544,12 @@ def test_env_builds_53d_and_steps(task):
             assert torch.isfinite(obs["actor"]).all() and torch.isfinite(rew).all()
         tw.vel_command_b[:] = torch.tensor([[0.2, 0, 0], [0.2, 0, 0], [0, 0, 0], [0, 0, 0]])
         o = env.observation_manager.compute()["actor"]
-        assert torch.all(o[2:, 51:] == 0)  # zero command -> [0, 0]
-        assert torch.allclose(o[:2, 51:].norm(dim=1), torch.ones(2), atol=1e-5)
-        assert torch.allclose(o[:, 48:51], tw.vel_command_b, atol=1e-6)  # first 51 keep their layout
+        # a standing env (rel_standing_envs) reads the exact-zero twist in its observation, whatever
+        # vel_command_b holds; the phase input follows the twist the policy sees
+        walking = (o[:, 48:51].abs().amax(dim=1) > 1e-3).float()
+        assert walking[0] == 1 and torch.all(walking[2:] == 0)
+        assert torch.allclose(o[:, 51:].norm(dim=1), walking, atol=1e-5)
+        assert torch.allclose(o[0, 48:51], tw.vel_command_b[0], atol=1e-6)  # first 51 keep their layout
         # The ranges the managers and actuators actually hold (they copy the cfg at construction).
         light = task.endswith("-LightDR")
         em = env.event_manager
@@ -567,7 +557,10 @@ def test_env_builds_53d_and_steps(task):
         # +-0.04 in both twins: servo zero calibration, not narrowed by LightDR.
         assert em.get_term_cfg("encoder_bias").params["bias_range"] == pytest.approx((-0.04, 0.04))
         legs = env.scene["robot"].actuators[0]
-        lo, hi = (11.7, 12.3) if light else (11.4, 12.6)
+        lo, hi = motors.ST3215_VIN_RANGE   # the tether, measured (12.1 V); LightDR: half the width
+        if light:
+            c, w = (lo + hi) / 2, (hi - lo) / 4
+            lo, hi = c - w, c + w
         assert legs.cfg.vin_range == pytest.approx((lo, hi)) and bool(((legs.vin_tensor >= lo) & (legs.vin_tensor <= hi)).all())
         assert (legs.cfg.delay_min_lag, legs.cfg.delay_max_lag) == (motors.DELAY_MIN_LAG, motors.DELAY_MAX_LAG)
     finally:

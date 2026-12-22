@@ -330,21 +330,6 @@ def test_actor_obs_is_54_with_the_head_look_last():
         env.close()
 
 
-def test_stop_rules_follow_the_zero_action_baselines():
-    base = {"standing_1000": dict(envs_fell=40, drift_mm=12.0), "standing_2000": dict(envs_fell=48, drift_mm=10.0),
-            "moving_2000": dict(envs_fell=50, lin_err=0.075, head_err=0.4), "turning_2000": dict(envs_fell=1, yaw_err=0.6)}
-    rules = va.stop_rules(base)
-    assert {r["iteration"] for r in rules} == set(va.STOP_ITERATIONS)
-    assert {n for n, _, _ in va.BASELINE_RUNS} == set(base)
-    get = lambda it, s, m: [r["max"] for r in rules if (r["iteration"], r["split"], r["metric"]) == (it, s, m)]  # noqa: E731
-    assert get(1000, "standing", "envs_fell") == [40] and get(3000, "standing", "envs_fell") == [12]
-    assert get(2000, "standing", "drift_mm") == [50.0]                  # floor
-    assert get(1500, "moving", "lin_err") == [0.06] and get(3000, "moving", "lin_err") == [0.0375]
-    assert get(3000, "turning", "envs_fell") == [va.MIN_FELL_LINE]      # floor
-    assert get(3000, "moving", "head_err") == [0.2] and not get(2000, "moving", "head_err")
-    assert all(r["iteration"] % 250 == 0 for r in rules)               # every line has a checkpoint
-
-
 @pytest.mark.parametrize("task", TASKS)
 def test_turn_in_place_bucket_is_the_originals(task):
     """On a table the robot mostly turns on the spot: the original's explicit bucket (15 %) stays on."""

@@ -16,7 +16,7 @@ is just this robot's name in the code.
 
 | Source | Role |
 |---|---|
-| **CAD** | geometry only (shapes, joint axes, positions). `cad/build_mjcf.py` writes the robot XMLs from it, then its stage 2 (`cad/measured_model.py`) applies what was measured on the robot (sole, head mass and lever, CoM). Never hand-edit the XMLs |
+| **CAD** | geometry only (shapes, joint axes, positions). `cad/build_mjcf.py` writes the robot XMLs from it (part masses: `cad/part_masses.json`, no uniform factor; one fastener line closes the weighed 1120 g), then its stage 2 (`cad/measured_model.py`) applies what was measured on the robot (sole, total-CoM shift). Never hand-edit the XMLs |
 | **The robot** | every other number: joint zeros, limits, servo behaviour, delay, supply, IMU, mass. Measured on the robot, never estimated |
 | **The sim** | a copy that must reproduce the robot. When they disagree, the sim is wrong |
 | **The original Microduck** | the training recipe, and later its reference motions re-solved on our model. Never a source of numbers |
@@ -50,17 +50,15 @@ Known gaps are listed there with their evidence (the fore-aft tip window is 2-2.
 wider in the sim in both poses; with the two-pose CoM fit that excess lands on the
 friend pose's three forward tips and G's neck -15 back tip); a new miss refuses
 training. The walk tasks' default pose is pose G (`POSE_G_RAD`, the robot's
-`deploy/pose_G.json`); the stand and get-up tasks keep the friend's standing pose
-(`STAND_POSE_RAD`). The trunk CoM placement is provisional, so every task randomises
+`deploy/pose_G.json`); the friend's standing pose (`STAND_POSE_RAD`) stays as a
+measured regression pose. The trunk CoM placement is provisional, so every task randomises
 trunk CoM x by +-13 mm. Contact: elliptic friction cone, impratio 10
 (`CONTACT_CONE` / `CONTACT_IMPRATIO`) in training AND in the deployment sim; the
 default pyramidal cone let a standing sole creep under any steady sideways force.
 
 Also read `docs/robot_settings.md` (what the robot and sim must agree on) and
-`docs/phase_walk.md`. `docs/ROADMAP.md`, `docs/servo_retarget.md`,
-`docs/run4_recipe.md`, `docs/bracket_design.md`, `docs/bam_bench.md` and
-`docs/servo_guardrails.md` are **history**: they describe earlier builds and
-plans, and their numbers are not to be used.
+`docs/phase_walk.md`. Older plans and builds were removed on 2026-12-22 (git keeps
+them); `docs/bam_bench.md` is history, its numbers are not to be used.
 
 ## Commands
 
@@ -74,31 +72,30 @@ uv run play <TASK_ID> --wandb-run-path <entity/project/run_id>
 uv run scripts/export.py <TASK_ID> --wandb-run-path <...>   # -> ONNX (bakes the obs normalizer: the only allowed path)
 uv run scripts/phase_walk_rehearsal.py --onnx out.onnx      # CPU deployment sim (servo model + command delay as trained)
 uv run scripts/walk_kill_criteria.py --robot nobatt_g --onnx out.onnx [--phase-obs]   # pass/fail numbers for a walk (pose G)
-uv run python scripts/eval_walk.py --checkpoint model_N.pt --iteration N --split standing|moving|turning   # deterministic eval, stop rules
+uv run python scripts/eval_walk.py --checkpoint model_N.pt --iteration N --split standing|moving|turning   # deterministic eval, information only
 uv run --with pytest python -m pytest tests/ -q
 ```
 
 Tasks (each also as `-LightDR`, half-width randomisation):
 `Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt` (reference-free walk in pose G: THE training target),
 `Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt` (gait clock + reference in pose G: 1.0 s clock,
-plain hip-roll waddle reference, docs/phase_walk.md; path step 5, the relaunch proposed 2026-12-22),
-`Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt` (reference-free; kill criterion in its cfg),
-`Mjlab-GetUp-Flat[-Backlash]-MicroDuck-NoBatt`.
+plain hip-roll waddle reference, docs/phase_walk.md; path step 5, the relaunch proposed 2026-12-22).
+No stand or get-up task (removed 2026-12-22): standing is walking at zero command.
 
 ## Repo map
 
 - `src/mjlab_microduck/robot/robot_facts_nobatt.json` — the facts file (above).
 - `src/mjlab_microduck/robot/microduck_constants.py` — robot cfgs, HOME, actuator groups.
 - `src/mjlab_microduck/robot/microduck/` — robot XMLs **written by `cad/build_mjcf.py`**
-  (`*_nobatt.xml` is the robot; `_backlash` twins from `add_backlash.py`). Collision
-  families: `walk` (feet + trunk-floor box), `groundcontact`, `allcollisions`.
+  (`robot_{walk,allcollisions}{,_backlash}_nobatt.xml`; each file is its own template).
+  Collision families: `walk` (feet + trunk-floor box), `allcollisions`. `scene_walk.xml`
+  is only a text template deploy/make_constants.py reads.
 - `src/mjlab_microduck/motors/` — the servo models (`st3215hs.json` refitted on the
   robot 2026-12-20; `scs0009.json` datasheet) and the command delay.
 - `src/mjlab_microduck/tasks/mdp.py` — all custom MDP functions.
 - `src/mjlab_microduck/tasks/microduck_velocity_env_cfg.py` — the shared base
   (robot, randomisation, observations, noise, delays). The registered tasks are
-  built on it: `microduck_velocity_nobatt_env_cfg.py`, `microduck_phase_walk*_env_cfg.py`,
-  `microduck_stand_nobatt_env_cfg.py`, `microduck_getup_env_cfg.py`.
+  built on it: `microduck_velocity_nobatt_env_cfg.py`, `microduck_phase_walk*_env_cfg.py`.
 - `src/mjlab_microduck/tasks/__init__.py` — task registration; `backlash.py` wraps a cfg onto the backlash model.
 - `src/mjlab_microduck/phase_walk/` — gait clock rule and the reference table.
 - `src/mjlab_microduck/pretrain_gate.py` — checks run before every training run.
@@ -111,15 +108,14 @@ plain hip-roll waddle reference, docs/phase_walk.md; path step 5, the relaunch p
 
 - **Observation layout** (retrain everything if it changes; the harness must match):
   `base_ang_vel 3, projected_gravity 3, joint_pos 14, joint_vel 14, last action 14,
-  twist command 3` = **51**. Phase-walk and stand tasks append
-  `gait phase [sin, cos] 2` = **53** (`[0, 0]` at zero command; always `[0, 0]` for
-  the stand, which has no gait clock). The walk (`...-Velocity-...-NoBatt`, pose G)
+  twist command 3` = **51**. The phase walk appends
+  `gait phase [sin, cos] 2` = **53** (`[0, 0]` at zero command). The walk (`...-Velocity-...-NoBatt`, pose G)
   appends the **head-look command** `[neck_pitch, head_pitch, head_yaw]` 3 = **54**:
   deltas in rad from the default pose (pose G), zero = look straight ahead; head_roll
   is held at the default pose. Trained caps: neck +-0.26 (+-15 deg, the range measured
   on the robot), head pitch +-1.10, head yaw +-1.40, neck/head pitch kept inside the
   collision map `cad/head_pose_map.json`. Action: 14, offsets from the default pose
-  (pose G for the walk, the friend's standing pose for the stand and get-up).
+  (pose G).
 - **Joint layout** (14 servos): 0–4 left leg (hip_yaw, hip_roll, hip_pitch, knee,
   ankle), 5–8 neck_pitch, head_pitch, head_yaw, head_roll, 9–13 right leg. On
   backlash models passive joints INTERLEAVE — never hardcode joint indices in mdp

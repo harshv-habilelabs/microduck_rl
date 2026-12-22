@@ -21,7 +21,7 @@ import pytest
 from mjlab_microduck.robot import servo_specs as ss
 
 _ROBOT_DIR = Path(ss.__file__).resolve().parent / "microduck"
-_SCENES = ("robot_walk_nobatt.xml", "robot_groundcontact_backlash_nobatt.xml", "robot_allcollisions_nobatt.xml")
+_SCENES = ("robot_walk_nobatt.xml", "robot_walk_backlash_nobatt.xml", "robot_allcollisions_nobatt.xml")
 
 # Keep the commanded range this far inside the servo's mechanical travel. A
 # bus servo driven onto its stop reports position error forever and heats up.

@@ -62,7 +62,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_mjcf as bm  # noqa: E402
 
-XML = HERE.parent / "src/mjlab_microduck/robot/microduck/robot_walk.xml"
+XML = HERE.parent / "src/mjlab_microduck/robot/microduck/robot_walk_nobatt.xml"
 OUT = HERE / "head_pose_map.json"
 CLEARANCE_MM = 3.0
 SAMPLE_MM = 0.5

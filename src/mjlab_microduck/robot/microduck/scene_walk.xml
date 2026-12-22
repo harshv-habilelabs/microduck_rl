@@ -1,4 +1,6 @@
 <mujoco model="scene">
+    <!-- Not loaded as is: deploy/make_constants.py reads this text and swaps the include
+         below for robot_walk_nobatt.xml (the battery robot_walk.xml was removed 2026-12-22). -->
     <include file="robot_walk.xml" />
 
     <visual>

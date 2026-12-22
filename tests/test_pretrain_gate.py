@@ -111,9 +111,6 @@ def test_gated_tasks():
     assert pg.gated_robot("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR") == "nobatt"
     # the reference-free walk on the no-battery robot is gated too
     assert pg.gated_robot(ARM_A) == "nobatt" and pg.gated_robot(ARM_A + "-LightDR") == "nobatt"
-    # 2026-12-20: the robot regression gates ANY training run, stand and get-up included
-    assert pg.gated_robot("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt") == "nobatt"
-    assert pg.gated_robot("Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt-LightDR") == "nobatt"
     assert pg.gated_robot("Mjlab-Some-Other-Robot") is None
 
 
@@ -123,8 +120,6 @@ def test_model_checks_for_every_nobatt_walk_reference_checks_only_for_phase():
     assert names(pg.REFERENCE_CHECKS) == ["joint_speed", "target_speed", "limit_margin", "cadence", "home"]
     assert pg.checks_for_task(ARM_A) == pg.MODEL_CHECKS == pg.checks_for_task(ARM_A + "-LightDR")
     assert pg.checks_for_task("Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt") == pg.CHECKS
-    assert pg.checks_for_task("Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt") == pg.MODEL_CHECKS
-    assert pg.checks_for_task("Mjlab-GetUp-Flat-MicroDuck-NoBatt") == pg.MODEL_CHECKS
     assert pg.checks_for_task("Mjlab-Some-Other-Robot") == ()
 
 

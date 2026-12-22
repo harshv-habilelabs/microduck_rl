@@ -102,9 +102,9 @@ def test_the_agreed_unmeasured_list_is_marked_unmeasured():
     # the trunk CoM shift is provisional: the total is measured, where it sits is assumed, and it
     # must stay labelled so until the mass split is measured
     shift = FACTS["total_com_shift_mm"]
-    assert shift["status"] == "UNMEASURED" and shift["value"] == 12.8
+    assert shift["status"] == "UNMEASURED" and shift["value"] == 14.0
     assert shift["source"] == "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed"
-    assert "NON-PHYSICAL" in shift["placeholder"] and "outside" in shift["placeholder"].lower()
+    assert "NON-PHYSICAL" in shift["placeholder"]
     assert FACTS["joint_limits_status"]["hip_yaw"]["status"] == "UNMEASURED"
     for side in ("left", "right"):
         assert FACTS["joint_limits_deg"][f"{side}_hip_yaw"] is None

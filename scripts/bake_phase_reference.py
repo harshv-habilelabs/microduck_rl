@@ -3,29 +3,26 @@
 
 The table is a function of gait phase only: leg targets (`action`), leg joint
 angles (`joint_pos`) and per-foot stance, for several forward speeds. Rows =
-stride scales of ONE scripted gait (data/gait_params_walk_slow_bk.json, found by
-scripts/search_phase_gait.py under the pre-training gate's limits): stride 0 = stepping in place, stride 1 =
-the full walk. Each robot's table is baked on its own model about its own HOME
-(stored in the table as `home`).
+stride scales of ONE scripted gait, data/gait_params_waddle_G_1s.json (the plain
+hip-roll waddle at the 1.0 s clock, 2026-12-22): stride 0 = waddling in place,
+stride 1 = the full stride. The table is baked in pose G about the robot's own
+default pose (stored in the table as `home`).
 
-Measured 2026-12-11: that gait replayed WITHOUT its balance feedback (pure
-function of phase) falls within ~1.2 s in the deployment sim at stride 0, 0.25,
-0.75 and 1.0, where the feedback version walks 10 s with 0 falls in 5 seeds. So
-the table is baked from the FEEDBACK gait's measured trajectory:
-
-  1. Each row is replayed from HOME in the CPU deployment sim
+  1. Each row is replayed from the default pose in the CPU deployment sim
      (scripts/phase_walk_rehearsal.py: Feetech BAM + command delay) with the
-     gait's roll/pitch feedback on and the phase clock of reference.py.
+     gait's own feedback (all 0 for the waddle: open loop) and the phase clock of
+     reference.py.
   2. Per phase bin, averaged over cycles and seeds: the leg targets sent
      (-> action), the joint angles reached (-> joint_pos, what the imitation
-     reward compares with) and foot contact (-> stance).
+     reward compares with); foot contact (-> stance) is the scripted swing
+     (`--stance scripted`, default) or the measured one.
   3. All three are mirror-symmetrised (left/right exact mirrors half a cycle
-     apart) and written. The row's speed key is the measured forward speed.
+     apart) and written. The row's speed key is the stride's kinematic speed
+     (`--speed-key kinematic`, default) or the measured forward speed.
 
-The baked `action` replayed open-loop is NOT a stable walk (it is the feedback
-gait's average); the policy has to supply the balance. `--video` shows both.
+The policy has to supply the balance. `--video` shows the replay.
 
-    uv run scripts/bake_phase_reference.py [--robot nobatt]
+    uv run scripts/bake_phase_reference.py [--robot nobatt] [--pose G]
     uv run scripts/bake_phase_reference.py --video sim_videos/reference_gait.mp4
 """
 
@@ -47,7 +44,7 @@ from mjlab_microduck.phase_walk.scripted_gait import DATA_DIR, KNEE_MARGIN, Scri
 
 TICKS = round(ref.GAIT_PERIOD_S / ref.CONTROL_DT)
 assert abs(TICKS * ref.CONTROL_DT - ref.GAIT_PERIOD_S) < 1e-9, "the gait period must be a whole number of control ticks"
-K = 2 * TICKS  # phase bins, two per control tick (50 at 0.50 s). The clock visits phases j/TICKS, so runs
+K = 2 * TICKS  # phase bins, two per control tick (100 at 1.00 s). The clock visits phases j/TICKS, so runs
 # start at phase0 = 0 and 1/K to fill every bin; even, so half a cycle is exactly K/2 bins.
 STRIDE_SCALES = (0.0, 0.25, 0.5, 0.75, 1.0)
 SEEDS = (0, 1, 2, 3, 4, 5)
@@ -162,7 +159,7 @@ def main():
     if args.scene:
         rh.SCENES[args.robot] = args.scene
     sim = rh.Rehearsal(robot=f"{args.robot}_g" if args.pose == "G" else args.robot)
-    # The IK's knee cap must be the one the gait was searched with (stored by search_phase_gait.py).
+    # The IK's knee cap: the gait file's own if it stores one, else KNEE_MARGIN.
     knee_margin = math.radians(meta["knee_margin_deg"]) if "knee_margin_deg" in meta else KNEE_MARGIN
     gait = ScriptedGait.from_model(sim.home, xml=rh.SCENES[args.robot], knee_margin=knee_margin)
     rows = []

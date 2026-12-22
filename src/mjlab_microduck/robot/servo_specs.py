@@ -192,8 +192,8 @@ RETARGET_BLOCKERS = (
     "motors.DELAY_*_LAG) = servo dead time 17-25 ms (measured) + 11-20 ms of "
     "harness work per tick (measured); keep the harness tick that fast",
     "mass split: the total is the weighed 1120 g, but the split between parts and "
-    "the CoM are not measured (non-servo parts scaled x0.70, head 237 g guessed; "
-    "cad/build_mjcf.py MASS_CALIBRATION)",
+    "the CoM are not measured (slicer grams x 36/46, one fastener line closes the "
+    "total; robot_facts_nobatt.json mass_split)",
     "the head (cad/head) is a design, not yet printed: its mass (189 g above "
     "head_pitch) is estimated and its moment, 5.6 g.m, is over the 4.9 g.m "
     "SCS0009 budget (head_spec.md); weigh it, and the head-pitch servo's "

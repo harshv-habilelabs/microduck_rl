@@ -33,12 +33,6 @@ class MicroduckOnPolicyRunner(VelocityOnPolicyRunner):
             alg["symmetry_cfg"] = {k: v for k, v in sym.items() if k != "_env"}
 
 
-from .microduck_getup_env_cfg import (
-    make_microduck_getup_env_cfg,
-    MicroduckGetUpNoBattLightDrRlCfg,
-    MicroduckGetUpNoBattRlCfg,
-)
-from .microduck_phase_walk_env_cfg import light_dr_robot_cfg
 from .microduck_phase_walk_nobatt_env_cfg import (
     make_microduck_phase_walk_nobatt_env_cfg,
     nobatt_robot_cfg,
@@ -51,33 +45,11 @@ from .microduck_velocity_nobatt_env_cfg import (
     MicroduckVelocityNoBattLightDrRlCfg,
     MicroduckVelocityNoBattRlCfg,
 )
-from .microduck_stand_nobatt_env_cfg import (
-    make_microduck_stand_nobatt_env_cfg,
-    stand_robot_cfg,
-    MicroduckStandNoBattLightDrRlCfg,
-    MicroduckStandNoBattRlCfg,
-)
 from .backlash import make_backlash_variant
-from mjlab_microduck.robot.microduck_constants import MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG
 
-# ONE ROBOT: every task here is for the rebuilt, tethered (no battery pack) Microduck.
-# "NoBatt" stays in the ids because deploy/ and the notebooks refer to them.
-
-# Get-up without the backlash model (docs/getup.md).
-register_mjlab_task(
-    task_id="Mjlab-GetUp-Flat-MicroDuck-NoBatt",
-    env_cfg=make_microduck_getup_env_cfg(),
-    play_env_cfg=make_microduck_getup_env_cfg(play=True),
-    rl_cfg=MicroduckGetUpNoBattRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
-register_mjlab_task(
-    task_id="Mjlab-GetUp-Flat-MicroDuck-NoBatt-LightDR",
-    env_cfg=make_microduck_getup_env_cfg(light_dr=True),
-    play_env_cfg=make_microduck_getup_env_cfg(play=True, light_dr=True),
-    rl_cfg=MicroduckGetUpNoBattLightDrRlCfg,
-    runner_cls=MicroduckOnPolicyRunner,
-)
+# ONE ROBOT: every task here is for the rebuilt, tethered (no battery pack) Microduck, in
+# pose G. Standing is walking at zero command (no stand task). "NoBatt" stays in the ids
+# because deploy/ and the notebooks refer to them.
 
 # Backlash tasks: +-1 deg serial gear play per servo + encoder-through-backlash actuator
 # feedback and joint obs (tasks/backlash.py).
@@ -89,11 +61,6 @@ _BACKLASH_TASKS = (
     # Reference-free velocity recipe (microduck_velocity_nobatt_env_cfg.py).
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt", make_microduck_velocity_nobatt_env_cfg, {}, MicroduckVelocityNoBattRlCfg, pose_g_robot_cfg()),
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_velocity_nobatt_env_cfg, {"light_dr": True}, MicroduckVelocityNoBattLightDrRlCfg, pose_g_robot_cfg(light_dr=True)),
-    # Standing balance (microduck_stand_nobatt_env_cfg.py).
-    ("Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt", make_microduck_stand_nobatt_env_cfg, {}, MicroduckStandNoBattRlCfg, stand_robot_cfg()),
-    ("Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_stand_nobatt_env_cfg, {"light_dr": True}, MicroduckStandNoBattLightDrRlCfg, stand_robot_cfg(light_dr=True)),
-    ("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt", make_microduck_getup_env_cfg, {}, MicroduckGetUpNoBattRlCfg, MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG),
-    ("Mjlab-GetUp-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_getup_env_cfg, {"light_dr": True}, MicroduckGetUpNoBattLightDrRlCfg, light_dr_robot_cfg(MICRODUCK_GETUP_BACKLASH_NOBATT_ROBOT_CFG)),
 )
 for _task_id, _make_cfg, _kw, _rl_cfg, _robot_cfg in _BACKLASH_TASKS:
     register_mjlab_task(

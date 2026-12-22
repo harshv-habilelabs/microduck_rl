@@ -162,7 +162,9 @@ def mjcf_joint_limits(robot_xml: Path) -> dict[str, tuple[float, float]]:
     return out
 
 
-def load_inputs(robot: str = "nobatt") -> GateInputs:
+def load_inputs(robot: str = "nobatt", constants: str | Path | None = None) -> GateInputs:
+    """`constants`: a deploy constants file to check HOME and the gait period against
+    (default deploy/policy_constants_nobatt.json)."""
     from mjlab_microduck.phase_walk.reference import REFERENCE_PATHS
     from mjlab_microduck.robot import servo_specs
 
@@ -174,7 +176,7 @@ def load_inputs(robot: str = "nobatt") -> GateInputs:
     limits = mjcf_joint_limits(_ROBOT_DIR / f"robot_walk{suffix}.xml")
     facts_path = _PKG / "robot" / f"robot_facts_{robot}.json"
     facts = json.loads(facts_path.read_text()) if facts_path.exists() else None
-    dc_path = _REPO / "deploy" / f"policy_constants{suffix}.json"
+    dc_path = Path(constants) if constants else _REPO / "deploy" / f"policy_constants{suffix}.json"
     deploy = json.loads(dc_path.read_text()) if dc_path.exists() else None
     scene = _ROBOT_DIR / f"scene_walk{suffix}.xml"
 
@@ -468,6 +470,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--robot", default="nobatt", choices=("nobatt",))
     p.add_argument("--task", help="a task id: run the checks `train` would run for it (overrides --robot)")
     p.add_argument("--json", action="store_true", help="machine-readable results")
+    p.add_argument("--constants", help="deploy constants file for the home check (default deploy/policy_constants_nobatt.json)")
     a = p.parse_args(argv)
     robot, checks = a.robot, None
     if a.task:
@@ -475,7 +478,7 @@ def main(argv: list[str] | None = None) -> int:
         if robot is None:
             print(f"{a.task} is not a gated task")
             return 0
-    results = run_gate(load_inputs(robot), checks)
+    results = run_gate(load_inputs(robot, a.constants), checks)
     if a.json:
         print(json.dumps([r.__dict__ for r in results], indent=2))
     else:

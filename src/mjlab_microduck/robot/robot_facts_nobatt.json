@@ -115,14 +115,14 @@
  "mass_split": {
   "value": null,
   "status": "UNMEASURED",
-  "source": "only the total (1120 g) and the head (210 g) were weighed. Power parts (user, 2026-12-21, repeated 2026-12-22): NO 300 W buck on the robot; two small UBECs (12 V -> 5 V for the Radxa, and one for the head servos) at the BACK of the torso in the old battery bay. Bill of materials: BOM-robot 8.xlsx (user, 2026-12-22; names and counts, no masses). Printed-part masses: cad/part_masses.json (one table; the CAD friend's approximate weights of 2026-12-21 are a second column, not used until the friend answers the open questions).",
-  "date": "2026-12-20",
-  "placeholder": "non-servo head parts x0.673 and every other non-servo part x0.917 to hit the weighed total and head (cad/build_mjcf.py MASS_CALIBRATION; was x0.70 with the old electronics lumps); trunk electronics lumps: 2 x UBEC 18 g in the rear bay (spot in the bay assumed), wiring 30 g at an assumed centroid, buzzer 2 g (estimate, spot assumed), no buck (2026-12-22); head lumps from the BOM: speaker 8 g + I2S module 2 g (estimates, in the head at an assumed spot), FE-URT-1 12.5 g as the head's Driver 2; the head's extra 57.9 g is taken out of trunk_base; see total_com_shift_mm"
+  "source": "only the total (1120 g, tethered: 1087-1150 g) and the head (200-220 g) were weighed, plus one printed part, the head cover (36 g on the scale vs 46 g in the slicer, user 2026-12-22). Power parts (user, 2026-12-21, repeated 2026-12-22): NO 300 W buck on the robot; two small UBECs (12 V -> 5 V for the Radxa, and one for the head servos) at the BACK of the torso in the old battery bay. Bill of materials: BOM-robot 8.xlsx (user, 2026-12-22; names and counts, no masses). Printed-part masses: cad/part_masses.json.",
+  "date": "2026-12-22",
+  "placeholder": "bottom-up, no uniform factor (cad/build_mjcf.py, 2026-12-22): ST3215 55 g (RobotShop, DFRobot, servodatabase; Waveshare lists 69); printed parts = the CAD friend's slicer grams x 36/46 (feet: the middle of 27-38 g), the head cover weighed 36 g, parts the friend did not list = own shell+infill estimate x 0.7826 / 0.8208 (median estimate/slicer ratio); trunk electronics lumps: 2 x UBEC 18 g in the rear bay (spot assumed), wiring 30 g at an assumed centroid, buzzer 2 g, GY-521 1.8 g, FE-URT-1 12.5 g as the head's Driver 2; head lumps from the BOM (estimates). Parts total 1063.1 g; the 56.9 g missing to 1120 g is one line, fasteners / horns / leg wiring, 5.69 g on each of the 10 trunk and leg ST3215 cases. The head is not forced: 193.0 g past the neck link (user's scale 200-220). See total_com_shift_mm"
  },
  "head_mass_g": {
   "value": 210,
   "status": "MEASURED",
-  "source": "the user weighed the head with its boards on 2026-12-20: 200-220 g. The model: bodies past the neck link (neck_pitch, yaw_roll_motion, jaw_soft) = 210 g; the neck link stays 85.1 g. cad/measured_model.py HEAD_G",
+  "source": "the user weighed the head with its boards on 2026-12-20: 200-220 g. NOT forced in the model since 2026-12-22: the bottom-up parts give 193.0 g past the neck link (neck_pitch, yaw_roll_motion, jaw_soft), neck link 73.7 g. Was forced to 210 g by cad/measured_model.py HEAD_G (removed)",
   "date": "2026-12-20"
  },
  "joint_zeros": {
@@ -243,13 +243,6 @@
    "status": "SETTING",
    "source": "20 deg: the neck and head angle of the standing pose (standing_pose_rad); the tip windows were measured with it",
    "date": "2026-12-20"
-  },
-  "microduck_constants.NON_FOOT_FRICTION": {
-   "value": 0.5,
-   "status": "UNMEASURED",
-   "source": "PLA shell on the floor, not measured",
-   "date": "2026-12-20",
-   "placeholder": "0.5 (get-up randomises 0.3-0.8)"
   },
   "microduck_constants.NOBATT_VIN_RANGE": {
    "value": [
@@ -601,15 +594,15 @@
  "head_moment_scale": {
   "value": 1.57,
   "status": "MEASURED",
-  "source": "tip windows 2026-12-20: the window centre moves 2.75 deg per 15 deg of neck, 1.57 x what the CAD head gives. With 210 g this puts the head CoM 122.3 mm from the neck-pitch axis (CAD 103.5 mm). cad/measured_model.py HEAD_MOMENT_SCALE",
+  "source": "tip windows 2026-12-20: the window centre moves 2.75 deg per 15 deg of neck, 1.57 x what the CAD head gave then. NOT applied in the model since 2026-12-22 (cad/measured_model.py HEAD_MOMENT_SCALE removed with the forced head); kept as the robot's number",
   "date": "2026-12-20"
  },
  "total_com_shift_mm": {
-  "value": 12.8,
+  "value": 14.0,
   "status": "UNMEASURED",
   "source": "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed",
   "date": "2026-12-22",
-  "placeholder": "the whole 12.8 mm of total CoM is carried by trunk_base, its CoM OUTSIDE the trunk shell: NON-PHYSICAL and PROVISIONAL. 12.8 mm = the shift that best fits the robot's 12 tip points in two poses (friend steps 2026-12-20, pose G 2026-12-21; elliptic cone, impratio 10) after the 2026-12-22 electronics fix (no 300 W buck, UBECs in the rear bay): tip RMS 1.56 deg, max 3.0, still pitch within 0.47 deg in both poses; on the old electronics lumps it was 11.8 mm, RMS 1.44 deg (the total CoM is the same: 30.8 vs 30.9 mm ahead of the trunk origin). A joint-zero pair (hip -1 / ankle +1 deg) fits equally (1.45); the bottom-up mass model with a hip/ankle pair fits worse (1.78). No model closes the tip-window width excess (+2 to +2.5 deg in both poses). Was 13.8 from the friend pose alone. Every task randomises the trunk CoM x by +-13 mm (randomize_trunk_com_x), which moves the TOTAL CoM by +-2.5 mm. cad/measured_model.py TOTAL_COM_SHIFT_MM; fit: side-session-notes bottom_up/twopose 2026-12-21"
+  "placeholder": "the whole 14.0 mm of total CoM is carried by trunk_base: NON-PHYSICAL and PROVISIONAL; becomes a randomised range in training. 14.0 mm = the shift that best fits the robot's 12 tip points in two poses (friend steps 2026-12-20, pose G 2026-12-21; elliptic cone, impratio 10) on the 2026-12-22 bottom-up mass model: tip RMS 2.07 deg, mean error 0.04 deg (13.9 mm gives the same RMS). On the earlier calibrated masses it was 12.8 mm, RMS 1.56. Every task randomises the trunk CoM x by +-13 mm (randomize_trunk_com_x). cad/measured_model.py TOTAL_COM_SHIFT_MM; fit: side-session-notes model_rev_20261222"
  },
  "sole": {
   "value": {

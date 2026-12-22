@@ -121,8 +121,8 @@ LEG_JOINTS = (r"^(left|right)_(hip_yaw|hip_roll|hip_pitch|knee|ankle)$",)
 
 # Walking pose tolerances (std_walking, rad). The original's hip_roll 0.05 held the
 # original duck's toe-in stance; this robot's feet are 124 mm apart and the
-# scripted gait that walks under the gate's limits (search_phase_gait.py, 2026-12-20)
-# sways the hip roll by HIP_ROLL_SWAY. The others are the original's: the knee
+# scripted gait that walked under the gate's limits (2026-12-20) swayed the hip roll
+# by HIP_ROLL_SWAY. The others are the original's: the knee
 # (0.4 rad = 23 deg) already exceeds the 17.6 deg the knee may use.
 STD_WALKING = {
     r".*hip_yaw.*": 0.3,
@@ -177,62 +177,15 @@ YAW_VEL_STD = round(math.sqrt(0.5) * CMD_WZ[1] / 1.0, 3)   # 0.566 rad/s
 
 
 # --------------------------------------------------------------------------- #
-# STOP RULES (docs/walk_stop_rules.md), written before the run. Deterministic evals
-# (scripts/eval_walk.py: mean action, the training randomisation, pushes and head-look
-# commands, 256 envs x 1000 steps = 20 s) at STOP_ITERATIONS; the notebook stops the
-# run at the first line it misses. Every line is a fraction of the ZERO-ACTION robot
-# (holds pose G, does nothing) measured the same way, on the same GPU, by the
-# notebook before training (BASELINE_RUNS): the robot that does nothing is the line
-# a policy must beat, then beat by a margin.
+# EVALS (scripts/eval_walk.py: mean action, the training randomisation, pushes and
+# head-look commands, 256 envs x 1000 steps = 20 s), logged as information; no rule
+# stops a run (user, 2026-12-22). The zero-action robot (holds pose G, does nothing),
+# measured the same way, is the comparison the notebook prints next to each eval.
 # --------------------------------------------------------------------------- #
-STOP_ITERATIONS = (1000, 1500, 2000, 3000, 4000, 5000)
 #: (name, split, iteration) of the zero-action evals; iteration sets the curricula
 #: (CoM randomisation final from 1500, head-look ranges final from 2000).
 BASELINE_RUNS = (("standing_1000", "standing", 1000), ("standing_2000", "standing", 2000),
                  ("moving_2000", "moving", 2000), ("turning_2000", "turning", 2000))
-MIN_FELL_LINE = 2        # envs of 256: a fall line never goes below this (DR tails)
-MIN_DRIFT_LINE_MM = 50.0
-
-
-def stop_rules(base: dict) -> list[dict]:
-    """The lines, from the zero-action evals `base` = {name: EVAL dict} of BASELINE_RUNS.
-
-    standing (zero command, pushes): falls <= 1.0 x zero-action by 1000, 0.5 x by 2000,
-      0.25 x from 3000 (never below MIN_FELL_LINE); from 2000 the trunk travels no more
-      than 2 x the zero-action drift (>= 50 mm) in 20 s: zero command means stand.
-    moving (training command mix): from 1500 speed error <= 0.8 x standing still's,
-      from 3000 <= 0.5 x; falls <= zero-action, then half from 3000; from 3000 head-look
-      error <= 0.5 x the zero-action robot's (which does not move its head).
-    turning (on the spot): from 1500 yaw-rate error <= 0.8 x standing still's, from
-      3000 <= 0.5 x; falls as moving.
-    """
-    def fell(name, frac):
-        return max(int(frac * base[name]["envs_fell"]), MIN_FELL_LINE)
-
-    def stand_name(it):
-        return "standing_1000" if it < 1500 else "standing_2000"
-
-    rules = []
-
-    def add(it, split, metric, line, why):
-        rules.append(dict(iteration=it, split=split, metric=metric, max=line, why=why))
-
-    for it in STOP_ITERATIONS:
-        f = 1.0 if it < 2000 else 0.5 if it < 3000 else 0.25
-        add(it, "standing", "envs_fell", fell(stand_name(it), f), f"standing falls <= {f} x zero-action")
-        if it >= 2000:
-            add(it, "standing", "drift_mm", round(max(2 * base["standing_2000"]["drift_mm"], MIN_DRIFT_LINE_MM), 1),
-                "zero command means stand: no walking away")
-        if it >= 1500:
-            f = 0.8 if it < 3000 else 0.5
-            add(it, "moving", "lin_err", round(f * base["moving_2000"]["lin_err"], 4), f"speed error <= {f} x standing still's")
-            add(it, "turning", "yaw_err", round(f * base["turning_2000"]["yaw_err"], 4), f"turn-rate error <= {f} x standing still's")
-            g = 1.0 if it < 3000 else 0.5
-            add(it, "moving", "envs_fell", fell("moving_2000", g), f"moving falls <= {g} x zero-action")
-            add(it, "turning", "envs_fell", fell("turning_2000", g), f"turning falls <= {g} x zero-action")
-        if it >= 3000:
-            add(it, "moving", "head_err", round(0.5 * base["moving_2000"]["head_err"], 4), "head looks where commanded: <= 0.5 x a still head's error")
-    return sorted(rules, key=lambda r: (r["iteration"], r["split"], r["metric"]))
 
 
 def make_microduck_velocity_nobatt_env_cfg(

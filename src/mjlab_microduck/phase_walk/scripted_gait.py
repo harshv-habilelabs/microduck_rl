@@ -14,9 +14,7 @@ kept the knee-forward branch of the old knee-0 HOME. The IK is solved about
 HOME: (dx, dz) = (0, 0) gives zero offsets. The backward knee has little travel
 past HOME (left knee upper limit 1.553 rad vs HOME 1.0716), so the IK never
 shortens the leg past the knee upper limit minus KNEE_MARGIN (a deeper foot lift
-is cut off there) and walk_E's 30 mm lift / 9.5 mm crouch do not fit: the
-backward-knee parameter set is data/gait_params_walk_E_bk.json (walk_E's timing and
-stride, the rest re-searched; provenance in the file).
+is cut off there). The parameter set in use is data/gait_params_waddle_G_1s.json.
 """
 
 from __future__ import annotations

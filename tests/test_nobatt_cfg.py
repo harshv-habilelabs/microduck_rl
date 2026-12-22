@@ -13,8 +13,7 @@ from mjlab_microduck.robot import microduck_constants as mc
 from mjlab_microduck.tasks import microduck_phase_walk_nobatt_env_cfg as nb
 
 ROBOT_DIR = Path(mc.__file__).resolve().parent / "microduck"
-VARIANTS = ["robot_walk", "robot_walk_backlash", "robot_groundcontact",
-            "robot_groundcontact_backlash", "robot_allcollisions", "robot_allcollisions_backlash"]
+VARIANTS = ["robot_walk", "robot_walk_backlash", "robot_allcollisions", "robot_allcollisions_backlash"]
 TASKS = {
     "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt": "phase_walk_nobatt",
     "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt-LightDR": "phase_walk_nobatt_lightdr",
@@ -57,10 +56,8 @@ def test_home_is_the_standing_pose_read_off_the_robot():
 
 
 def test_robot_cfgs_share_one_actuator_set_and_home():
-    plain = (mc.MICRODUCK_WALK_NOBATT_ROBOT_CFG, mc.MICRODUCK_STANDUP_NOBATT_ROBOT_CFG,
-             mc.MICRODUCK_ALLCOLLISIONS_NOBATT_ROBOT_CFG)
-    backlash = (mc.MICRODUCK_WALK_BACKLASH_NOBATT_ROBOT_CFG, mc.MICRODUCK_BACKLASH_NOBATT_ROBOT_CFG,
-                mc.MICRODUCK_ALLCOLLISIONS_BACKLASH_NOBATT_ROBOT_CFG)
+    plain = (mc.MICRODUCK_WALK_NOBATT_ROBOT_CFG,)
+    backlash = (mc.MICRODUCK_WALK_BACKLASH_NOBATT_ROBOT_CFG,)
     for group, frame, acts in ((plain, mc.NOBATT_HOME_FRAME, mc.nobatt_actuator_groups),
                                (backlash, mc.NOBATT_BACKLASH_HOME_FRAME, mc.nobatt_backlash_actuator_groups)):
         for cfg in group:
@@ -110,7 +107,7 @@ def test_lightdr_env_builds_and_steps_on_the_nobatt_model():
         assert m.sensor_objid[i[0]] == m.geom("robot/" + HOLDER).id
         g = m.geom("robot/" + HOLDER).id
         assert m.geom_contype[g] and m.geom_conaffinity[g]
-        assert m.body_subtreemass[m.body("robot/trunk_base").id] == pytest.approx(1.1200, abs=2e-3)   # calibrated to the weighed robot (build_mjcf MASS_CALIBRATION, 2026-12-18)
+        assert m.body_subtreemass[m.body("robot/trunk_base").id] == pytest.approx(1.1200, abs=2e-3)   # the weighed robot (build_mjcf fastener_line closes it)
         dj = env.scene["robot"].data.default_joint_pos[0]
         names = list(env.scene["robot"].joint_names)
         assert float(dj[names.index("left_hip_pitch")]) == pytest.approx(mc.POSE_G_RAD["left_hip_pitch"])   # the walk trains in pose G

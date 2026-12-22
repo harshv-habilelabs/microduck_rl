@@ -70,8 +70,7 @@ def test_sim_reproduces_the_robot(rows, name, request):
 
 def test_the_gate_runs_the_regression_for_every_task():
     assert pg.check_robot_regression in pg.MODEL_CHECKS
-    for task in ("Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt", "Mjlab-GetUp-Flat-MicroDuck-NoBatt",
-                 "Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt", "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt"):
+    for task in ("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt", "Mjlab-Velocity-Flat-Backlash-MicroDuck-Phase-NoBatt"):
         assert pg.gated_robot(task) == "nobatt"
         assert pg.check_robot_regression in pg.checks_for_task(task), task
 
@@ -98,19 +97,21 @@ def test_measured_model_masses_and_label(xml):
     m = _model(xml)
     assert m.body_mass[1:].sum() == pytest.approx(1.120, abs=1e-4)
     head = sum(m.body(b).mass[0] for b in ("neck_pitch", "yaw_roll_motion", "jaw_soft"))
-    assert head == pytest.approx(FACTS["head_mass_g"]["value"] / 1000, abs=1e-4) == pytest.approx(mm.HEAD_G / 1000, abs=1e-4)
-    assert m.body("neck").mass[0] == pytest.approx(0.08491, abs=1e-4)          # neck link untouched by stage 2 (85.06 g before the BOM head lumps moved the head factor)
-    assert m.body("trunk_base").mass[0] == pytest.approx(0.1908, abs=1e-4)   # 212.1 g before the 2026-12-22 electronics fix; 189.8 before the BOM lumps
-    # PROVISIONAL and non-physical: the trunk CoM sits outside the trunk shell (-61.8..+41.2 mm)
-    assert m.body("trunk_base").ipos[0] == pytest.approx(0.06131, abs=1e-4)   # 56.97 mm before the electronics fix; 61.53 before the BOM lumps
+    # the head is NOT forced (2026-12-22): bottom-up parts, against the user's scale 200-220 g
+    assert head == pytest.approx(0.1930, abs=1e-4) and not hasattr(mm, "HEAD_G")
+    assert m.body("neck").mass[0] == pytest.approx(0.07368, abs=1e-4)
+    assert m.body("trunk_base").mass[0] == pytest.approx(0.24558, abs=1e-4)   # 190.8 g with the forced head (57.9 g moved to it)
+    # PROVISIONAL and non-physical: the trunk CoM carries the whole total-CoM shift
+    assert m.body("trunk_base").ipos[0] == pytest.approx(0.04910, abs=1e-4)
     text = (ROBOT_DIR / xml).read_text()
     assert mm.MARK in text and mm.TRUNK_SHIFT_LABEL in text and "non-physical" in text
     assert mm.TRUNK_SHIFT_LABEL == FACTS["total_com_shift_mm"]["source"] == "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed"
-    assert mm.TOTAL_COM_SHIFT_MM == FACTS["total_com_shift_mm"]["value"] == 12.8
-    assert mm.HEAD_MOMENT_SCALE == FACTS["head_moment_scale"]["value"]
+    assert mm.TOTAL_COM_SHIFT_MM == FACTS["total_com_shift_mm"]["value"] == 14.0
 
 
-def test_head_lever_is_the_measured_one():
+def test_head_lever_is_not_forced():
+    """The bottom-up head's lever about neck pitch, in the friend's pose: 103.8 mm (20.0 g.m). The robot's
+    tip windows imply 1.57 x the CAD head's moment (facts head_moment_scale); not applied since 2026-12-22."""
     m = _model()
     d = mujoco.MjData(m)
     for n, v in mc.STAND_POSE_RAD.items():
@@ -121,7 +122,7 @@ def test_head_lever_is_the_measured_one():
     ids = [m.body(b).id for b in ("neck_pitch", "yaw_roll_motion", "jaw_soft")]
     com = (m.body_mass[ids, None] * d.xipos[ids]).sum(0) / m.body_mass[ids].sum()
     r = com - anc
-    assert np.linalg.norm(r - ax * (r @ ax)) * 1000 == pytest.approx(122.3, abs=0.3)
+    assert np.linalg.norm(r - ax * (r @ ax)) * 1000 == pytest.approx(103.8, abs=0.3)
 
 
 @pytest.mark.parametrize("side", ("left", "right"))

@@ -703,7 +703,7 @@ def test_setup_takes_the_reference_from_the_named_ref_pose(tmp_path):
 
 def test_leg_kinematics_matches_mujoco():
     mujoco = pytest.importorskip("mujoco")
-    m = mujoco.MjModel.from_xml_path(os.path.join(ROOT, "src/mjlab_microduck/robot/microduck/scene_walk.xml"))
+    m = mujoco.MjModel.from_xml_path(os.path.join(ROOT, "src/mjlab_microduck/robot/microduck/scene_walk_nobatt.xml"))
     d = mujoco.MjData(m)
     qadr = [int(m.jnt_qposadr[m.actuator_trnid[i, 0]]) for i in range(m.nu)]
     kin = harness.LegKinematics(C)
