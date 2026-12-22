@@ -46,10 +46,11 @@ replays the robot's own measurements in the sim in BOTH measured poses (the frie
 standing pose and pose G: six tip points each and the still pitch / roll within 1.5 deg,
 trunk roll per hip roll 0.70, per-joint held-out servo RMS under 2 deg). It is the first
 check of the pre-training gate for every task and `tests/test_robot_regression.py`.
-G also has the neck-only forward tip (-47 deg, 2026-12-22). Known gaps would be listed
-there with their evidence; there are none since the sole's contact edges were fitted to
-these 13 points (cad/measured_model.py SOLE_*_INSET_MM, 2026-12-22). A new miss refuses
-training. The walk tasks' default pose is pose G (`POSE_G_RAD`, the robot's
+G also has the neck-only forward tip (-47 deg, 2026-12-22). Known gaps are listed
+there with their evidence: 13 of the 36 rows miss on the provisional masses
+(2026-12-22). CAD dimensions are known, masses are not (user, 2026-12-22): the sole stays
+the CAD sole, nothing geometric is fitted to tip data; the masses come from the robot's
+segment sweep. A new miss refuses training. The walk tasks' default pose is pose G (`POSE_G_RAD`, the robot's
 `deploy/pose_G.json`); the friend's standing pose (`STAND_POSE_RAD`) stays as a
 measured regression pose. The trunk CoM placement is provisional, so every task randomises
 trunk CoM x by +-23 mm (2026-12-22; = +-5 mm of total CoM, total shifts 9-19 mm). Contact: elliptic friction cone, impratio 10
