@@ -100,13 +100,13 @@ def test_measured_model_masses_and_label(xml):
     head = sum(m.body(b).mass[0] for b in ("neck_pitch", "yaw_roll_motion", "jaw_soft"))
     assert head == pytest.approx(FACTS["head_mass_g"]["value"] / 1000, abs=1e-4) == pytest.approx(mm.HEAD_G / 1000, abs=1e-4)
     assert m.body("neck").mass[0] == pytest.approx(0.08506, abs=1e-4)          # neck link untouched
-    assert m.body("trunk_base").mass[0] == pytest.approx(0.2121, abs=1e-4)
+    assert m.body("trunk_base").mass[0] == pytest.approx(0.1898, abs=1e-4)   # 212.1 g before the 2026-12-22 electronics fix
     # PROVISIONAL and non-physical: the trunk CoM sits outside the trunk shell (-61.8..+41.2 mm)
-    assert m.body("trunk_base").ipos[0] == pytest.approx(0.05697, abs=1e-4)
+    assert m.body("trunk_base").ipos[0] == pytest.approx(0.06153, abs=1e-4)   # 56.97 mm before the electronics fix
     text = (ROBOT_DIR / xml).read_text()
     assert mm.MARK in text and mm.TRUNK_SHIFT_LABEL in text and "non-physical" in text
     assert mm.TRUNK_SHIFT_LABEL == FACTS["total_com_shift_mm"]["source"] == "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed"
-    assert mm.TOTAL_COM_SHIFT_MM == FACTS["total_com_shift_mm"]["value"] == 11.8
+    assert mm.TOTAL_COM_SHIFT_MM == FACTS["total_com_shift_mm"]["value"] == 12.8
     assert mm.HEAD_MOMENT_SCALE == FACTS["head_moment_scale"]["value"]
 
 

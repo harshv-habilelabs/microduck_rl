@@ -75,3 +75,20 @@ def test_home_inside_every_leg_range():
     rng = bm.leg_joint_ranges()
     for name, (lo, hi) in rng.items():
         assert lo < mc.STAND_POSE_RAD[name] < hi, (name, mc.STAND_POSE_RAD[name], (lo, hi))
+
+
+def test_trunk_electronics_are_the_users_facts():
+    """No 300 W buck on the robot; the two UBECs sit at the back of the torso, in the old battery bay
+    (user, 2026-12-21 and 2026-12-22). Bay: trunk x -55.6..-34.6 mm (cad_battery.stl)."""
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parents[1]
+    src = (root / "cad" / "build_mjcf.py").read_text()
+    ns = {}
+    start = src.index("BODY_ELEC = {"); end = src.index("\n}\n", start) + 3
+    exec(src[start:end], ns)
+    elec = ns["BODY_ELEC"]
+    assert "elec_buck_300w" not in elec
+    for k in ("elec_ubec_l", "elec_ubec_r"):
+        g, lo, size, _ = elec[k]
+        cx = lo[0] + size[0] / 2
+        assert g == 18.0 and -55.6 <= cx <= -34.6, (k, cx)

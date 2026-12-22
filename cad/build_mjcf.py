@@ -42,9 +42,10 @@ the report this prints, and into docs):
     is a lumped box (no shape). Stand-in head: all lumped boxes (+ speaker, amp).
   - the IMU board itself: the CAD has its holder ("IMU Holder", a trunk part);
     the chip's place on it is assumed (IMU_BOARD_MM, IMU_CHIP_HALF_MM, see `imu_site`)
-  - the body electronics (servo bus boards, UBECs, 300 W buck, IMU board,
-    torso wiring): lumped masses in BODY_ELEC (ESTIMATES), placed by assumption,
-    mass only. At their real size they do NOT fit in the Dec 9 torso.
+  - the body electronics (servo bus boards, two UBECs, IMU board, torso wiring):
+    lumped masses in BODY_ELEC (ESTIMATES), mass only. The UBECs sit in the old
+    battery bay at the back (the user's fact; spot in the bay assumed); the
+    others are placed by assumption. No 300 W buck (not on the robot).
   - leg wiring, fasteners, horns: no mass for them anywhere
 
 Run (STL dirs are DATA, pass them as arguments):
@@ -148,13 +149,17 @@ BODY_ELEC = {
     "elec_servo_driver": (21.0, (-29.5, 3.0, 20.0), (65.0, 30.0, 12.0), "vendor 21 g; height ESTIMATE"),
     # Feetech FE-URT-1: 55.8 x 36.6 x 11.5, 12.5 g (Seeed listing)
     "elec_fe_urt_1": (12.5, (-24.9, -36.3, 20.25), (55.8, 36.6, 11.5), "vendor 12.5 g"),
-    # 2x UBEC 5 V 5 A: Hobbywing UBEC 5A, 50 x 17 x 10, 21 g each (Hobbywing);
-    # a generic HKU5 is 11.5 g
-    "elec_ubec_l": (21.0, (-22.0, 16.0, 21.0), (50.0, 17.0, 10.0), "vendor 21 g (Hobbywing)"),
-    "elec_ubec_r": (21.0, (-22.0, -33.0, 21.0), (50.0, 17.0, 10.0), "vendor 21 g (Hobbywing)"),
-    # 12 A 300 W buck (XL4016 class, two heatsinks): 65 x 47 x 23, 52-78 g across
-    # listings, 65 typical
-    "elec_buck_300w": (65.0, (-20.5, -32.5, 14.5), (47.0, 65.0, 23.0), "vendor spread 52-78 g, 65 ESTIMATE"),
+    # 2x UBEC 5 V 5 A (one 12 V -> 5 V for the Radxa, one for the head servos),
+    # 50 x 17 x 10, 18 g each (same SKU at another retailer; range 16-21 g).
+    # WHERE: at the BACK of the torso, in the old battery bay (user, 2026-12-21,
+    # repeated 2026-12-22). The bay is trunk x -55.6..-34.6 mm, |y| <= 21.5 mm,
+    # behind the BatteryHolder; the boards' exact spot in it is ASSUMED (the
+    # rear-bay placement of mass_budget/budget_ubec_rear.json): centres
+    # (-51, -6, 25.5) and (-45.5, -5, 12) mm, 50 mm along y.
+    "elec_ubec_l": (18.0, (-56.0, -31.0, 17.0), (10.0, 50.0, 17.0), "18 g retailer listing; rear bay (user), spot ASSUMED"),
+    "elec_ubec_r": (18.0, (-54.0, -30.0, 7.0), (17.0, 50.0, 10.0), "18 g retailer listing; rear bay (user), spot ASSUMED"),
+    # The 12 A 300 W buck (65 g) is NOT on the robot (user, 2026-12-21 and
+    # 2026-12-22): the tether supplies 12 V and the two UBECs make the 5 V.
     # GY-521 (MPU-6050): ~21 x 16, 1.6 PCB, ~2.5 over the chip, 1.8 g (vendor)
     "elec_gy521": (1.8, None, (16.0, 21.0, 2.5), "vendor 1.8 g; position from the IMU Holder"),
     # Torso wiring: 11 ST3215 bus leads, power leads, connectors. ESTIMATE

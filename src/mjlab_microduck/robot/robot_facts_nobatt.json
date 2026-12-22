@@ -115,9 +115,9 @@
  "mass_split": {
   "value": null,
   "status": "UNMEASURED",
-  "source": "only the total (1120 g) and the head (210 g) were weighed. Power parts: no buck in the head; the trunk holds the leg servos, the IMU board, wires and two bucks next to the IMU. The bill of materials was not found.",
+  "source": "only the total (1120 g) and the head (210 g) were weighed. Power parts (user, 2026-12-21, repeated 2026-12-22): NO 300 W buck on the robot; two small UBECs (12 V -> 5 V for the Radxa, and one for the head servos) at the BACK of the torso in the old battery bay. The bill of materials was not found.",
   "date": "2026-12-20",
-  "placeholder": "non-servo parts scaled x0.70 uniformly to hit the weighed total; trunk electronics lumps are the old estimates (300 W buck 65 g, 2 x UBEC 21 g, wiring 30 g at an assumed centroid; effect about -0.5 mm of CoM); the head's extra 58.1 g is taken out of trunk_base; see total_com_shift_mm"
+  "placeholder": "non-servo head parts x0.70 and every other non-servo part x0.925 to hit the weighed total and head (cad/build_mjcf.py MASS_CALIBRATION; was x0.70 with the old electronics lumps); trunk electronics lumps: 2 x UBEC 18 g in the rear bay (spot in the bay assumed), wiring 30 g at an assumed centroid, no buck (2026-12-22); the head's extra 58.1 g is taken out of trunk_base; see total_com_shift_mm"
  },
  "head_mass_g": {
   "value": 210,
@@ -605,11 +605,11 @@
   "date": "2026-12-20"
  },
  "total_com_shift_mm": {
-  "value": 11.8,
+  "value": 12.8,
   "status": "UNMEASURED",
   "source": "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed",
-  "date": "2026-12-21",
-  "placeholder": "the whole 11.8 mm of total CoM is carried by trunk_base, its CoM OUTSIDE the trunk shell: NON-PHYSICAL and PROVISIONAL. 11.8 mm = the shift that best fits the robot's 12 tip points in two poses (friend steps 2026-12-20, pose G 2026-12-21; elliptic cone, impratio 10): tip RMS 1.44 deg, max 2.5, still pitch within 0.44 deg in both poses. A joint-zero pair (hip -1 / ankle +1 deg) fits equally (1.45); the bottom-up mass model with a hip/ankle pair fits worse (1.78). No model closes the tip-window width excess (+2 to +2.5 deg in both poses). Was 13.8 from the friend pose alone. Every task randomises the trunk CoM x by +-13 mm (randomize_trunk_com_x), which moves the TOTAL CoM by +-2.5 mm. cad/measured_model.py TOTAL_COM_SHIFT_MM; fit: side-session-notes bottom_up/twopose 2026-12-21"
+  "date": "2026-12-22",
+  "placeholder": "the whole 12.8 mm of total CoM is carried by trunk_base, its CoM OUTSIDE the trunk shell: NON-PHYSICAL and PROVISIONAL. 12.8 mm = the shift that best fits the robot's 12 tip points in two poses (friend steps 2026-12-20, pose G 2026-12-21; elliptic cone, impratio 10) after the 2026-12-22 electronics fix (no 300 W buck, UBECs in the rear bay): tip RMS 1.56 deg, max 3.0, still pitch within 0.47 deg in both poses; on the old electronics lumps it was 11.8 mm, RMS 1.44 deg (the total CoM is the same: 30.8 vs 30.9 mm ahead of the trunk origin). A joint-zero pair (hip -1 / ankle +1 deg) fits equally (1.45); the bottom-up mass model with a hip/ankle pair fits worse (1.78). No model closes the tip-window width excess (+2 to +2.5 deg in both poses). Was 13.8 from the friend pose alone. Every task randomises the trunk CoM x by +-13 mm (randomize_trunk_com_x), which moves the TOTAL CoM by +-2.5 mm. cad/measured_model.py TOTAL_COM_SHIFT_MM; fit: side-session-notes bottom_up/twopose 2026-12-21"
  },
  "sole": {
   "value": {
