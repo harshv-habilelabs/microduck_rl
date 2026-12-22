@@ -102,19 +102,16 @@ def test_measured_model_masses_and_label(xml):
     assert m.body("neck").mass[0] == pytest.approx(0.07368, abs=1e-4)
     assert m.body("trunk_base").mass[0] == pytest.approx(0.24217, abs=1e-4)   # 190.8 g with the old forced head (57.9 g moved to it)
     # PROVISIONAL and non-physical: the trunk CoM carries the whole total-CoM shift
-    assert m.body("trunk_base").ipos[0] == pytest.approx(0.05178, abs=1e-4)   # + the head-lever compensation
-    # and the measured CoM height (2026-12-22): 25 mm of total CoM lower, on the trunk (also non-physical)
-    assert mm.TOTAL_COM_DROP_MM == FACTS["com_height_drop_mm"]["value"] == 25.0
-    assert m.body("trunk_base").ipos[2] == pytest.approx(-0.08355, abs=1e-4)
+    assert m.body("trunk_base").ipos[0] == pytest.approx(0.04990, abs=1e-4)
     text = (ROBOT_DIR / xml).read_text()
     assert mm.MARK in text and mm.TRUNK_SHIFT_LABEL in text and "non-physical" in text
     assert mm.TRUNK_SHIFT_LABEL == FACTS["total_com_shift_mm"]["source"] == "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed"
     assert mm.TOTAL_COM_SHIFT_MM == FACTS["total_com_shift_mm"]["value"] == 14.0
 
 
-def test_head_lever_is_the_measured_moment():
-    """The head's lever about neck pitch, in the friend's pose: the bottom-up 103.8 mm x HEAD_LEVER_SCALE 0.85 = 88.2 mm
-    (18.5 g.m at 210 g; the robot's neck load register ~17 g.m, 2026-12-22)."""
+def test_head_lever_is_not_forced():
+    """The bottom-up head's lever about neck pitch, in the friend's pose: 103.8 mm (21.8 g.m at 210 g). The robot's
+    neck load register gives ~17 g.m (2026-12-22); not applied: masses wait for the robot's segment sweep."""
     m = _model()
     d = mujoco.MjData(m)
     for n, v in mc.STAND_POSE_RAD.items():
@@ -125,8 +122,7 @@ def test_head_lever_is_the_measured_moment():
     ids = [m.body(b).id for b in ("neck_pitch", "yaw_roll_motion", "jaw_soft")]
     com = (m.body_mass[ids, None] * d.xipos[ids]).sum(0) / m.body_mass[ids].sum()
     r = com - anc
-    assert mm.HEAD_LEVER_SCALE == FACTS["head_lever_scale"]["value"] == 0.85
-    assert np.linalg.norm(r - ax * (r @ ax)) * 1000 == pytest.approx(103.8 * 0.85, abs=0.5)
+    assert np.linalg.norm(r - ax * (r @ ax)) * 1000 == pytest.approx(103.8, abs=0.3)
 
 
 @pytest.mark.parametrize("side", ("left", "right"))
@@ -142,10 +138,7 @@ def test_sole_is_the_cad_footprint_with_the_small_relief_flattened(side):
     h = (w[:, 2] - w[:, 2].min()) * 1000
     flat = w[h < 0.5]
     lo, hi = FACTS["sole"]["value"]["flat_span_foot_x_mm"]
-    ins = FACTS["sole_contact_inset_mm"]["value"]          # fitted 2026-12-22: contact edges in from the CAD ends
-    assert (mm.SOLE_TOE_INSET_MM, mm.SOLE_HEEL_INSET_MM) == (ins["toe"], ins["heel"]) == (7.0, 12.0)
-    lo, hi = lo + ins["heel"], hi - ins["toe"]
-    # the part within 0.5 mm of the floor spans the note's flat span less the fitted insets (-18.9 to +32.1 mm; measured
+    # the part within 0.5 mm of the floor spans the note's flat span (-18.9 to +32.1 mm; measured
     # on the mesh 2026-12-20: -17.6 to +31.9, and exactly flat from -17.0 to +31.2) ...
     assert flat[:, 0].min() * 1000 == pytest.approx(lo, abs=1.5) and flat[:, 0].max() * 1000 == pytest.approx(hi, abs=1.5)
     # ... and the lateral shape is kept: one side edge stays about 2 mm above the rail the foot

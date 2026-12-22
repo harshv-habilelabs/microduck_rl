@@ -518,10 +518,10 @@
    "date": "2026-12-21"
   },
   "microduck_constants.NOBATT_G_BASE_PITCH": {
-   "value": -0.0593,
+   "value": -0.0573,
    "status": "CAD",
-   "source": "trunk pitch at which the left sole is flat in pose G, read off the model (-3.4 deg; right sole -4.75). The robot stands in G at IMU pitch -2.71 deg (still_pose_deg_G)",
-   "date": "2026-12-21"
+   "source": "trunk pitch at which the left sole is flat in pose G, read off the model (-3.3 deg; right sole -4.75). The robot stands in G at IMU pitch -2.71 deg (still_pose_deg_G); re-read 2026-12-22 after the hip-yaw sign fix (was -0.0593)",
+   "date": "2026-12-22"
   },
   "microduck_constants.CONTACT_IMPRATIO": {
    "value": 10.0,
@@ -574,26 +574,17 @@
   "date": "2026-12-22",
   "source": "robot_logs/char_20261222_105206 (harness char --char-parts necktip, map md5 eb560ae0, P32): pose G still (IMU pitch -2.47, roll -1.22), then the neck alone leaned forward from G in 2 deg steps to 30 then 1 deg (0.5 s glide, 2 s hold); value = the neck offset from G at which the robot tipped (pitch rate > 0.6 rad/s for 3 ticks, or pitch > lean + 10 deg). Held at -46."
  },
- "sole_contact_inset_mm": {
-  "value": {
-   "toe": 7.0,
-   "heel": 12.0
-  },
-  "status": "FITTED",
-  "date": "2026-12-22",
-  "source": "cad/measured_model.py SOLE_TOE_INSET_MM / SOLE_HEEL_INSET_MM: the sole's contact edges moved in along the foot from the CAD ends (CAD sole -18.8..+33.0 mm along the foot from the ankle -> -6.8..+26.0). Least-squares fit to the robot's 13 balance points (tip_windows_deg, tip_windows_deg_G, neck_tip_forward_deg_G) with the CoM height, fore-aft shift and head moment HELD at their measured values (com_height_drop_mm, total_com_shift_mm, head_lever_scale), hip yaw sign-corrected: grid RMS 0.77 deg, the built model 1.13, neck tip -47. Toe edge 7-7.5 mm across the CoM-height band (0.73-0.87 x), heel 9-12 mm (looser: back tips change up to 2.5 deg with the hull's vertex detail at this heel edge). Cause not established. Fit: side-session-notes model_rev_20261222/fit13"
- },
- "com_height_drop_mm": {
-  "value": 25.0,
+ "com_height_above_ankle_ratio": {
+  "value": 0.8,
   "status": "MEASURED",
   "date": "2026-12-22",
-  "source": "robot session, slow ankle leans in the existing logs: ankle torque slope against lean = M g h gives the CoM height above the ankle axis 0.80 +- 0.07 x the CAD model's (about 100-108 mm against 119-128 mm; per-run 85-117 mm). The model's total CoM is put 25 mm lower, on the trunk (cad/measured_model.py TOTAL_COM_DROP_MM): h = 102.5 mm (friend pose), 94.1 (G). The trunk CoM then sits 83.5 mm below the trunk origin: NON-PHYSICAL attribution, like the fore-aft shift"
+  "source": "robot session, slow ankle leans in the existing logs: ankle torque slope against lean = M g h gives the CoM height above the ankle axis 0.80 +- 0.07 x the model's (about 100-108 mm against 119-128 mm; per-run 85-117 mm); fore-aft offset ratio 0.93. NOT applied: masses come from the robot's segment sweep (user, 2026-12-22: CAD dimensions are known, masses are not)"
  },
- "head_lever_scale": {
-  "value": 0.85,
+ "head_moment_gm": {
+  "value": 17.0,
   "status": "MEASURED",
   "date": "2026-12-22",
-  "source": "robot session, neck load register on the slow way back of the necktip run (char_20261222_105206): head moment about neck pitch ~17 g.m (+-5), 0.73-0.83 x the model's. The model scales the head CoM lever about the neck axis by 0.85 (cad/measured_model.py HEAD_LEVER_SCALE): 21.8 -> 18.4 g.m (friend pose), the head mass stays 210 g, the total CoM x held by the trunk"
+  "source": "robot session, neck load register on the slow way back of the necktip run (char_20261222_105206): head moment about neck pitch ~17 g.m (+-5), 0.73-0.83 x the model's 21.8. NOT applied: waits for the segment sweep"
  },
  "open_items": {
   "status": "UNMEASURED",

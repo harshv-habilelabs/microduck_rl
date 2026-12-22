@@ -105,17 +105,14 @@ def test_pose_g_spawn_has_the_left_sole_flat_and_on_the_floor():
             out.append((d.geom_xmat[g].reshape(3, 3) @ v.T).T + d.geom_xpos[g])
         return out
 
+    def flat_span(th):
+        w = soles(th)[0]
+        low = w[w[:, 2] < w[:, 2].min() + 0.0015]
+        return np.ptp(low[:, 0])
+
     th = mc.NOBATT_G_BASE_PITCH
-    # the left sole lies flat: its points within 0.3 mm of the lowest span the whole contact length
-    # (CAD sole less the fitted toe/heel insets), and tilting 0.02 rad either way lifts an end
-    w = soles(th)[0]
-    import json as _json
-    ins = _json.loads(open(mc.__file__.replace("microduck_constants.py", "robot_facts_nobatt.json")).read())["sole_contact_inset_mm"]["value"]
-    length = (51.8 - ins["toe"] - ins["heel"]) / 1000.0          # CAD sole -18.8..+33.0 mm less the fitted insets
-    assert np.ptp(w[w[:, 2] < w[:, 2].min() + 0.0003][:, 0]) > 0.95 * length
-    for dt in (-0.02, 0.02):
-        w = soles(th + dt)[0]
-        assert np.ptp(w[w[:, 2] < w[:, 2].min() + 0.0003][:, 0]) < 0.5 * length
+    best = max(np.arange(th - 0.02, th + 0.02, 0.0005), key=flat_span)
+    assert best == pytest.approx(th, abs=0.002)
     assert min(w[:, 2].min() for w in soles(th)) == pytest.approx(0.0, abs=5e-4)
 
 

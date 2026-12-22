@@ -113,7 +113,7 @@ POSE_G_RAD = {
 # Spawn in G, measured on the model as for HOME (tests/test_pose_g.py): the left sole
 # is flat with the trunk pitched -3.4 deg and the lowest sole point is on the floor
 # with the trunk origin 142.4 mm up (8.9 mm lower than the friend's pose).
-NOBATT_G_BASE_PITCH = -0.0593      # rad (-3.4 deg), about +y
+NOBATT_G_BASE_PITCH = -0.0573      # rad (-3.3 deg), about +y; -0.0593 before the hip-yaw sign fix (2026-12-22)
 NOBATT_G_TRUNK_Z = 0.1424          # m
 NOBATT_G_FRAME = EntityCfg.InitialStateCfg(
     joint_pos={rf"^{name}$": value for name, value in POSE_G_RAD.items()},

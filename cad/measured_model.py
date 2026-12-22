@@ -54,17 +54,6 @@ TOTAL_COM_SHIFT_MM = 14.0     # total CoM: least-squares fit to the robot's 12 t
 TRUNK_SHIFT_LABEL = "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed"
 SOLE_FLATTEN_BELOW_MM = 1.0   # fore-aft relief below this is removed
 SOLE_BAND_MM = 6.0            # the sole = the CAD foot within this height of its lowest point
-# --- fitted 2026-12-22 to the robot's 13 balance points (robot_facts_nobatt.json) ---------------
-# The 13 points: the 12 ankle tip points (friend 2026-12-20 + pose G 2026-12-21) and the neck-only
-# forward tip from G (-47 deg, robot_logs/char_20261222_105206). Held at measured values: the CoM
-# height above the ankle axis (0.80 +- 0.07 x the CAD model's, robot session from slow ankle leans:
-# ankle torque slope = M g h), the fore-aft shift (TOTAL_COM_SHIFT_MM; the same leans: ratio 0.93) and
-# the head moment (0.73-0.83 x the model's; neck load register 2026-12-22, ~17 g.m). Free: the sole's
-# toe and heel contact edges. Fit: side-session-notes model_rev_20261222/fit13. Cause not established.
-TOTAL_COM_DROP_MM = 25.0      # total CoM this much lower than the CAD model's (0.80 x 119-128 mm above the ankle axis); on the trunk
-HEAD_LEVER_SCALE = 0.85       # head CoM lever about the neck pitch axis x this (21.8 -> 18.5 g.m, friend pose); total CoM x held by the trunk
-SOLE_TOE_INSET_MM = 7.0       # contact edges moved in along the foot from the CAD sole's ends: 13-point RMS 0.77 deg, neck tip -47
-SOLE_HEEL_INSET_MM = 12.0
 SOLE_MESH = "cad/cad_foot_{side}_sole_measured.stl"
 
 VARIANTS = [f"robot_{f}{b}_nobatt.xml" for f in ("walk", "allcollisions") for b in ("", "_backlash")]
@@ -122,9 +111,6 @@ def sole_mesh(m, d, side: str):
     flat = r < SOLE_FLATTEN_BELOW_MM / 1000.0
     span = bins[rel < SOLE_FLATTEN_BELOW_MM / 1000.0]
     P = (Vb + np.outer(np.where(flat, r, 0.0), down))[height < SOLE_BAND_MM / 1000.0]
-    P = P[ConvexHull(P).vertices]                                        # the contact edges: in from the CAD ends
-    xp = P @ fx
-    P = P + np.outer(np.clip(xp, xp.min() + SOLE_HEEL_INSET_MM / 1000.0, xp.max() - SOLE_TOE_INSET_MM / 1000.0) - xp, fx)
     H = ConvexHull(P)
     T = P[H.simplices]
     c = P[H.vertices].mean(0)
@@ -165,34 +151,19 @@ def apply(xml: Path) -> dict:
         text = text.replace(old, f'<mesh name="cad_foot_{side}_hull" file="{SOLE_MESH.format(side=side)}" />')
         rep[f"{side}_flat_span_foot_x_mm"] = span
 
-    # 2 trunk: carries the whole total-CoM difference (mass unchanged): the fore-aft shift, the
-    # height drop, and what holds the total CoM x when the head lever is scaled
+    # 2 trunk: carries the whole total-CoM difference (mass unchanged)
     t = m.body("trunk_base").id
     tm = m.body_mass[t]
     total = m.body_mass[1:].sum()
-    dw = np.array([TOTAL_COM_SHIFT_MM, 0.0, -TOTAL_COM_DROP_MM]) / 1000.0 * total / tm      # world, joint zero
-    heads = ("neck_pitch", "yaw_roll_motion", "jaw_soft")
-    j = m.joint("neck_pitch").id
-    ids = [m.body(h).id for h in heads]
-    mh = m.body_mass[ids].sum()
-    c = (m.body_mass[ids, None] * d.xipos[ids]).sum(0) / mh
-    ax, anc = d.xaxis[j], d.xanchor[j]
-    r = (c - anc) - ax * ((c - anc) @ ax)                                   # head lever, perpendicular to the axis
-    dh = (HEAD_LEVER_SCALE - 1.0) * r
-    for h, i in zip(heads, ids):
-        text = _set_inertial(text, h, m.body_ipos[i] + d.xmat[i].reshape(3, 3).T @ dh, m.body_mass[i], 1.0)
-    dw = dw - dh * mh / tm
-    ipos = m.body_ipos[t] + d.xmat[t].reshape(3, 3).T @ dw
+    shift = TOTAL_COM_SHIFT_MM / 1000.0 * total / tm
+    ipos = m.body_ipos[t] + d.xmat[t].reshape(3, 3).T @ np.array([shift, 0, 0])
     text = _set_inertial(text, "trunk_base", ipos, tm, 1.0)
-    rep.update(head_lever_mm=[round(float(np.linalg.norm(r)) * 1000, 1), round(float(np.linalg.norm(r)) * 1000 * HEAD_LEVER_SCALE, 1)])
     rep.update(trunk_base_g=round(tm * 1000, 1),
                trunk_ipos_x_mm=[round(m.body_ipos[t][0] * 1000, 2), round(ipos[0] * 1000, 2)],
                trunk_shift_label=TRUNK_SHIFT_LABEL)
 
     note = (f"<!-- {MARK} (cad/measured_model.py): sole = CAD footprint with fore-aft relief under "
-            f"{SOLE_FLATTEN_BELOW_MM:g} mm flattened, contact edges {SOLE_TOE_INSET_MM:g} mm in at the toe and "
-            f"{SOLE_HEEL_INSET_MM:g} mm at the heel (fitted); head lever x {HEAD_LEVER_SCALE:g}; trunk CoM shift +x "
-            f"{TOTAL_COM_SHIFT_MM:g} mm and -z {TOTAL_COM_DROP_MM:g} mm of total CoM = "
+            f"{SOLE_FLATTEN_BELOW_MM:g} mm flattened; trunk CoM shift = "
             f"{TRUNK_SHIFT_LABEL} (PROVISIONAL, non-physical: outside the trunk shell). -->\n")
     text = text.replace('<mujoco model="microduck">', note + '<mujoco model="microduck">', 1)
     xml.write_text(text)
