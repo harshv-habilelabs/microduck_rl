@@ -108,7 +108,7 @@ from the neck axis; and the total CoM moved 13.8 mm forward by moving the trunk 
 sim's window centres are the robot's; the note's 12.6 mm was derived with the old servo fit).
 That last one is PROVISIONAL: the total CoM is measured by the tip windows, the
 attribution to the trunk is assumed and is non-physical (it lands outside the trunk
-shell). Every task randomises trunk CoM x by +-13 mm because of it.
+shell). Every task randomises trunk CoM x by +-23 mm because of it (+-13 until 2026-12-22).
 
 ## 4. Joint limits
 

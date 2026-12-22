@@ -5692,6 +5692,47 @@ def head_pose_tracking(
     return per_joint.mean(dim=-1)
 
 
+def head_servos_home(
+    env: ManagerBasedRlEnv,
+    std: float = 0.5,
+    joint_patterns: tuple = (r".*head_pitch.*", r".*head_yaw.*", r".*head_roll.*"),
+    asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
+) -> torch.Tensor:
+    """head_pose_tracking at HOME for a subset of the head joints (default: the three
+    SCS0009 joints, not the neck): mean over them of exp(-(err/std)^2), measured on
+    the output side of the backlash as head_pose_tracking does."""
+    asset: Entity = env.scene[asset_cfg.name]
+    cache = env.__dict__.setdefault("_head_servos_home_ids", {})
+    key = tuple(joint_patterns)
+    if key not in cache:
+        ids, names = asset.find_joints_by_actuator_names(list(joint_patterns))
+        name_to_id = {n: i for i, n in enumerate(asset.joint_names)}
+        bl = [name_to_id.get(f"passive_{n}_backlash") for n in names]
+        cache[key] = (
+            torch.tensor(ids, device=env.device, dtype=torch.long),
+            torch.tensor([0 if b is None else b for b in bl], device=env.device, dtype=torch.long),
+            torch.tensor([0.0 if b is None else 1.0 for b in bl], device=env.device),
+        )
+    ids, bl_ids, bl_mask = cache[key]
+    q = asset.data.joint_pos
+    err = q[:, ids] + q[:, bl_ids] * bl_mask - asset.data.default_joint_pos[:, ids]
+    return torch.exp(-(err / std) ** 2).mean(dim=-1)
+
+
+def joint_outside_band_l1(
+    env: ManagerBasedRlEnv,
+    half_width: float,
+    asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
+) -> torch.Tensor:
+    """L1 of how far the selected joints are outside default +- half_width (rad); 0
+    inside the band. A soft wall (>= 0: use a NEGATIVE weight), for a joint whose
+    real stop is not measured but whose tested span is."""
+    asset = env.scene[asset_cfg.name]
+    ids = asset_cfg.joint_ids
+    d = asset.data.joint_pos[:, ids] - asset.data.default_joint_pos[:, ids]
+    return (d.abs() - half_width).clip(min=0.0).sum(dim=-1)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # NaN-safe wrappers for the sensor-derived critic observations.
 #

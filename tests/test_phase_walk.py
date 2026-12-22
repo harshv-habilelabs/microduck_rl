@@ -39,7 +39,7 @@ def test_reward_set_and_signs():
     cfg = pw.make_microduck_phase_walk_env_cfg()
     assert set(cfg.rewards) == set(pw.REWARD_WEIGHTS) == {
         "track_linear_velocity", "track_angular_velocity", "alive", "imitation", "contact_match",
-        "head_home", "action_rate_l2", "dof_pos_limits", "foot_slip", "self_collisions"}
+        "head_home", "neck_span", "action_rate_l2", "dof_pos_limits", "foot_slip", "self_collisions"}
     for removed in ("air_time", "foot_clearance", "foot_swing_height", "single_support", "swing_peak",
                     "angular_momentum", "pose"):
         assert removed not in cfg.rewards
@@ -55,6 +55,12 @@ def test_reward_set_and_signs():
     assert cfg.rewards["imitation"].func is mdp.phase_walk_imitation
     assert cfg.rewards["contact_match"].func is mdp.phase_walk_contact
     assert cfg.rewards["contact_match"].params["sensor_name"] == "feet_ground_contact"
+    # the neck is free for balance: no HOME pull on it, only a wall outside HOME +-15 deg
+    assert cfg.rewards["head_home"].func is mdp.head_servos_home
+    assert not any("neck" in p for p in cfg.rewards["head_home"].params.get("joint_patterns", ()))
+    assert cfg.rewards["neck_span"].func is mdp.joint_outside_band_l1
+    assert cfg.rewards["neck_span"].params["half_width"] == pytest.approx(0.26)
+    assert cfg.rewards["neck_span"].params["asset_cfg"].joint_names == ("neck_pitch",)
     # standing under a 0.2 m/s command keeps < 5 % of the speed term
     assert math.exp(-0.2**2 / cfg.rewards["track_linear_velocity"].params["std"] ** 2) < 0.05
 

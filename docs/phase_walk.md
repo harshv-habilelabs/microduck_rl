@@ -110,7 +110,8 @@ the reference contact + reference base-velocity terms), action_rate -0.5, torque
 | `alive` | 1.0 | 1 per step until termination |
 | `imitation` | 1.5 | `e = mean_j (q_j - q_ref_j)^2` over the 10 leg joints (encoder view); `0.5 exp(-e/0.12^2) + 0.5 exp(-e/0.35^2)` |
 | `contact_match` | 1.0 | per foot, from the contact sensor's per-step `found`: +1.06 in the air while the reference swings it, -1 in the air while the reference has it down, 0 on the ground |
-| `head_home` | 0.5 | holds the head joints at HOME (nothing else gives the head joints a target) |
+| `head_home` | 0.5 | holds the three SCS0009 head joints softly at HOME (std 0.5 rad); not the neck |
+| `neck_span` | -1.0 | neck pitch is free for balance (user, 2026-12-22): L1 only outside HOME +-15 deg, the span the robot has run in (its stop is not measured) |
 | `action_rate_l2` | -0.5 | fixed, no ramp |
 | `dof_pos_limits` | -1.0 | servo joints |
 | `foot_slip` | -0.1 | |

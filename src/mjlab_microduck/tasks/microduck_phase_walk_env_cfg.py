@@ -78,7 +78,8 @@ ENCODER_BIAS_RANGE = (-0.04, 0.04)
 #   alive                 1.0
 #   imitation             1.5   leg joints vs reference at (phase, commanded vx)
 #   contact_match         1.0   feet in the air only when the reference swings them
-#   head_home             0.5   the 4 head joints held at HOME (no other target)
+#   head_home             0.5   the 3 SCS0009 head joints held softly at HOME (std 0.5 rad); NOT the neck
+#   neck_span            -1.0   neck pitch free for balance inside HOME +-15 deg; L1 outside it
 #   action_rate_l2       -0.5   fixed from step 0 (Open Duck's value; no ramp)
 #   dof_pos_limits       -1.0
 #   foot_slip            -0.1
@@ -96,6 +97,7 @@ REWARD_WEIGHTS = {
     "imitation": 1.5,
     "contact_match": 1.0,
     "head_home": 0.5,
+    "neck_span": -1.0,
     "action_rate_l2": -0.5,
     "dof_pos_limits": -1.0,
     "foot_slip": -0.1,
@@ -103,6 +105,13 @@ REWARD_WEIGHTS = {
 }
 
 _SERVO_JOINTS = (r"^(?!passive_).*",)
+
+# Neck pitch (the ST3215 that carries the 210 g head) is free for balance (user,
+# 2026-12-22): no HOME pull, only its span and the action-rate cost. Its stop on the
+# robot is NOT measured (the model and the deploy harness both clamp to the CAD range,
+# -128..+62 deg); the span the robot has been run in is HOME +-15 deg (the tip windows,
+# neck -15 / 0 / +15, and the walk task's head-look cap). Outside it: an L1 wall.
+NECK_SPAN_RAD = 0.26
 
 # --------------------------------------------------------------------------- #
 # LightDR (-LightDR task ids): the Phase task with every PHYSICAL-parameter
@@ -231,10 +240,19 @@ def make_microduck_phase_walk_env_cfg(
         weight=REWARD_WEIGHTS["contact_match"],
         params={"sensor_name": "feet_ground_contact", "command_name": "twist"},
     )
-    # Head: nothing else gives the 4 neck/head joints a target (imitation is legs
-    # only), so the velocity task's hold-at-HOME term stays, at low weight.
-    rewards["head_home"] = base["head_home"]
-    rewards["head_home"].weight = REWARD_WEIGHTS["head_home"]
+    # Head: the three SCS0009 joints (weak, no temperature readout) keep a soft pull to
+    # HOME; head roll included (its lever for a sideways shift is small next to the hip
+    # roll's whole-body sway). The neck pitch has no target: see NECK_SPAN_RAD.
+    rewards["head_home"] = RewardTermCfg(
+        func=microduck_mdp.head_servos_home,
+        weight=REWARD_WEIGHTS["head_home"],
+        params={"std": 0.5},
+    )
+    rewards["neck_span"] = RewardTermCfg(
+        func=microduck_mdp.joint_outside_band_l1,
+        weight=REWARD_WEIGHTS["neck_span"],
+        params={"half_width": NECK_SPAN_RAD, "asset_cfg": SceneEntityCfg("robot", joint_names=("neck_pitch",))},
+    )
 
     rewards["action_rate_l2"] = base["action_rate_l2"]
     rewards["action_rate_l2"].weight = REWARD_WEIGHTS["action_rate_l2"]

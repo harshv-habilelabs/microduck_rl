@@ -52,7 +52,7 @@ friend pose's three forward tips and G's neck -15 back tip); a new miss refuses
 training. The walk tasks' default pose is pose G (`POSE_G_RAD`, the robot's
 `deploy/pose_G.json`); the friend's standing pose (`STAND_POSE_RAD`) stays as a
 measured regression pose. The trunk CoM placement is provisional, so every task randomises
-trunk CoM x by +-13 mm. Contact: elliptic friction cone, impratio 10
+trunk CoM x by +-23 mm (2026-12-22; = +-5 mm of total CoM, total shifts 9-19 mm). Contact: elliptic friction cone, impratio 10
 (`CONTACT_CONE` / `CONTACT_IMPRATIO`) in training AND in the deployment sim; the
 default pyramidal cone let a standing sole creep under any steady sideways force.
 
