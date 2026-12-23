@@ -1,0 +1,30 @@
+{
+ "tag": "sw_hip_m14",
+ "scene": [
+  "bu",
+  "robot",
+  "scene_walk_backlash_nobatt.xml"
+ ],
+ "pose": "friend",
+ "offsets_deg": {
+  "left_hip_pitch": -14.0,
+  "right_hip_pitch": 14.0
+ },
+ "spawn_pitch_deg": 10.5,
+ "spawn_trunk_z_mm": 150.4,
+ "still": {
+  "pitch_deg": 10.65,
+  "roll_deg": -1.24,
+  "spawn_pitch_deg": 10.5,
+  "spawn_roll_deg": 0.0,
+  "spawn_sole_gap_mm": 0.5,
+  "trunk_z_m": 0.15
+ },
+ "tips": {
+  "neck_0": {
+   "back": 6.5,
+   "forward": -12.0
+  }
+ },
+ "secs": 14
+}

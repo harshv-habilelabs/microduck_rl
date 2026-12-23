@@ -1,0 +1,180 @@
+duck_brain: camera=v4l2src device=/dev/video0 ! video/x-raw,format=NV12,width=640,height=360,framerate=30/1 ! videorate drop-only=true ! video/x-raw,framerate=5/1 ! videoconvert ! video/x-raw,format=I420 ! videocrop left=184 right=186 ! videoflip method=clockwise det=180x135@3.0Hz fovea=alt fx=878px HFOV=23.2 cmd -> 127.0.0.1:5010 status http://<radxa>:8091/  audio missing: ['hello', 'stay', 'chatter']
+[13:45:04] operator: resume (127.0.0.1)
+[13:45:05] robot: pose unknown
+perf cpu=10.8%/core det=25.9ms(p90 26.4) det_hz=3.1 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=26 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+perf cpu=9.7%/core det=26.1ms(p90 26.4) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=26 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+[13:45:11] robot: pose standing
+perf cpu=9.6%/core det=26.1ms(p90 26.4) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=34 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+perf cpu=9.8%/core det=26.2ms(p90 26.7) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=42 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+perf cpu=9.7%/core det=26.3ms(p90 26.8) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=42 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+perf cpu=9.7%/core det=26.3ms(p90 26.6) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=42 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+perf cpu=9.5%/core det=26.3ms(p90 26.7) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=36 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+perf cpu=9.9%/core det=26.4ms(p90 27.3) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=41 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+perf cpu=10.2%/core det=26.6ms(p90 28.2) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=55 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+perf cpu=10.7%/core det=26.9ms(p90 28.6) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=45 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+perf cpu=9.7%/core det=26.9ms(p90 29.1) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=45 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+perf cpu=9.8%/core det=26.7ms(p90 28.9) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=45 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+perf cpu=9.7%/core det=26.5ms(p90 28.9) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=49 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+perf cpu=9.6%/core det=26.4ms(p90 26.8) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=50 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say=None det_hz_set=3.0
+[13:46:17] look: focus on face #1 (0.9 m, -7 deg)
+[13:46:17] say: hello_1.wav
+[13:46:17] state: IDLE -> LOOK
+[13:46:17] state: LOOK -> HOLD
+perf cpu=9.9%/core det=26.5ms(p90 26.8) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=HOLD faces=1 light=59 (ok) cmd yaw=-7.1 pitch=+4.3 wz=+0.00 vx=0.00 say={'id': 1, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:46:18] look: focus on face #1 (1.1 m, -7 deg)
+[13:46:18] state: HOLD -> LOOK
+[13:46:20] state: LOOK -> HOLD
+[13:46:21] state: HOLD -> IDLE
+perf cpu=9.7%/core det=26.5ms(p90 26.9) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=6 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 1, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.6%/core det=26.4ms(p90 26.8) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=11 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 1, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.8%/core det=26.3ms(p90 26.8) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=IDLE faces=0 light=8 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 1, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:46:37] look: focus on face #2 (0.9 m, +4 deg)
+[13:46:37] say: hello_1.wav
+[13:46:37] state: IDLE -> LOOK
+[13:46:37] state: LOOK -> HOLD
+perf cpu=9.7%/core det=26.3ms(p90 26.8) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=HOLD faces=1 light=54 (ok) cmd yaw=+3.9 pitch=+3.4 wz=+0.00 vx=0.00 say={'id': 2, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:46:37] state: HOLD -> LOOK
+perf cpu=10.9%/core det=26.7ms(p90 28.2) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=LOOK faces=1 light=53 (ok) cmd yaw=+5.6 pitch=+4.0 wz=+0.00 vx=0.00 say={'id': 2, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:46:43] say: stay_1.wav
+perf cpu=9.9%/core det=26.8ms(p90 28.2) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=LOOK faces=1 light=56 (ok) cmd yaw=+4.0 pitch=+4.0 wz=+0.00 vx=0.00 say={'id': 3, 'wav': 'stay_1.wav'} det_hz_set=3.0
+perf cpu=10.2%/core det=27.0ms(p90 28.5) det_hz=3.0 cmd_hz=15.0 rss=60MB | state=LOOK faces=1 light=51 (ok) cmd yaw=+4.0 pitch=+4.0 wz=+0.00 vx=0.00 say={'id': 3, 'wav': 'stay_1.wav'} det_hz_set=3.0
+[13:46:55] state: LOOK -> HOLD
+[13:46:56] state: HOLD -> IDLE
+perf cpu=7.0%/core det=27.1ms(p90 28.7) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=51 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 3, 'wav': 'stay_1.wav'} det_hz_set=3.0
+[13:46:57] look: focus on face #2 (0.8 m, +0 deg)
+[13:46:57] state: IDLE -> LOOK
+[13:46:58] state: LOOK -> HOLD
+[13:46:58] state: HOLD -> LOOK
+[13:46:59] state: LOOK -> HOLD
+[13:47:00] look: focus on face #2 (1.2 m, -17 deg)
+[13:47:00] state: HOLD -> LOOK
+[13:47:01] state: LOOK -> HOLD
+[13:47:02] state: HOLD -> IDLE
+perf cpu=10.3%/core det=26.9ms(p90 27.6) det_hz=2.7 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=85 (ok) cmd yaw=-11.0 pitch=+1.8 wz=+0.00 vx=0.00 say={'id': 3, 'wav': 'stay_1.wav'} det_hz_set=3.0
+[13:47:03] look: focus on face #2 (0.9 m, -0 deg)
+[13:47:03] state: IDLE -> LOOK
+[13:47:03] state: LOOK -> HOLD
+[13:47:03] state: HOLD -> LOOK
+[13:47:05] state: LOOK -> HOLD
+[13:47:05] state: HOLD -> LOOK
+[13:47:06] state: LOOK -> HOLD
+[13:47:06] state: HOLD -> LOOK
+[13:47:06] state: LOOK -> HOLD
+perf cpu=9.7%/core det=27.0ms(p90 27.5) det_hz=2.7 cmd_hz=15.0 rss=61MB | state=HOLD faces=0 light=96 (ok) cmd yaw=-11.7 pitch=+4.7 wz=+0.00 vx=0.00 say={'id': 3, 'wav': 'stay_1.wav'} det_hz_set=3.0
+[13:47:08] state: HOLD -> IDLE
+perf cpu=9.8%/core det=26.9ms(p90 27.3) det_hz=2.6 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=63 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 3, 'wav': 'stay_1.wav'} det_hz_set=3.0
+[13:47:13] look: focus on face #3 (0.6 m, +1 deg)
+[13:47:13] say: hello_1.wav
+[13:47:13] state: IDLE -> LOOK
+[13:47:14] state: LOOK -> HOLD
+[13:47:16] state: HOLD -> IDLE
+[13:47:16] look: focus on face #3 (0.6 m, +5 deg)
+[13:47:16] state: IDLE -> LOOK
+[13:47:16] state: LOOK -> HOLD
+[13:47:17] look: focus on face #3 (0.9 m, +9 deg)
+[13:47:17] state: HOLD -> LOOK
+[13:47:17] state: LOOK -> HOLD
+perf cpu=10.2%/core det=26.9ms(p90 27.8) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=HOLD faces=1 light=35 (too dark: add light on the visitors) cmd yaw=+9.2 pitch=-2.8 wz=+0.00 vx=0.00 say={'id': 4, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:47:19] state: HOLD -> IDLE
+[13:47:19] look: focus on face #3 (0.8 m, +8 deg)
+[13:47:19] say: stay_1.wav
+[13:47:19] state: IDLE -> LOOK
+[13:47:20] state: LOOK -> HOLD
+[13:47:21] state: HOLD -> IDLE
+[13:47:22] look: focus on face #3 (1.0 m, -8 deg)
+[13:47:22] state: IDLE -> LOOK
+perf cpu=9.8%/core det=26.9ms(p90 27.8) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=LOOK faces=1 light=46 (too dark: add light on the visitors) cmd yaw=-7.9 pitch=+5.9 wz=+0.00 vx=0.00 say={'id': 5, 'wav': 'stay_1.wav'} det_hz_set=3.0
+[13:47:23] state: LOOK -> HOLD
+[13:47:23] state: HOLD -> LOOK
+[13:47:26] state: LOOK -> HOLD
+[13:47:27] state: HOLD -> IDLE
+perf cpu=10.5%/core det=26.8ms(p90 27.8) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=82 (ok) cmd yaw=-5.6 pitch=+1.3 wz=+0.00 vx=0.00 say={'id': 5, 'wav': 'stay_1.wav'} det_hz_set=3.0
+perf cpu=9.8%/core det=26.8ms(p90 27.2) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=50 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 5, 'wav': 'stay_1.wav'} det_hz_set=3.0
+[13:47:37] look: focus on face #4 (0.9 m, -9 deg)
+[13:47:37] say: hello_1.wav
+[13:47:37] state: IDLE -> LOOK
+[13:47:37] state: LOOK -> HOLD
+perf cpu=9.7%/core det=26.7ms(p90 27.4) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=HOLD faces=1 light=46 (too dark: add light on the visitors) cmd yaw=-8.7 pitch=+5.5 wz=+0.00 vx=0.00 say={'id': 6, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:47:38] look: focus on face #4 (0.9 m, -7 deg)
+[13:47:38] state: HOLD -> LOOK
+[13:47:39] state: LOOK -> HOLD
+[13:47:39] state: HOLD -> LOOK
+[13:47:39] state: LOOK -> HOLD
+[13:47:39] state: HOLD -> LOOK
+[13:47:40] state: LOOK -> HOLD
+[13:47:41] state: HOLD -> IDLE
+perf cpu=9.3%/core det=26.8ms(p90 28.2) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=49 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 6, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=10.5%/core det=26.9ms(p90 28.2) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=59 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 6, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:47:53] look: focus on face #5 (1.0 m, +0 deg)
+[13:47:53] say: hello_1.wav
+perf cpu=10.0%/core det=27.1ms(p90 28.2) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=1 light=76 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 7, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:47:53] state: IDLE -> LOOK
+[13:47:55] state: LOOK -> HOLD
+[13:47:55] state: HOLD -> LOOK
+[13:47:57] state: LOOK -> HOLD
+[13:47:57] state: HOLD -> LOOK
+[13:47:57] state: LOOK -> HOLD
+[13:47:58] look: focus on face #5 (0.8 m, -21 deg)
+[13:47:58] state: HOLD -> LOOK
+perf cpu=9.9%/core det=27.0ms(p90 27.4) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=LOOK faces=1 light=71 (ok) cmd yaw=-20.9 pitch=+0.1 wz=+0.00 vx=0.00 say={'id': 7, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:47:58] state: LOOK -> HOLD
+[13:47:58] state: HOLD -> LOOK
+[13:47:59] say: stay_1.wav
+[13:47:59] state: LOOK -> HOLD
+[13:47:59] state: HOLD -> LOOK
+[13:47:59] state: LOOK -> HOLD
+[13:48:01] state: HOLD -> IDLE
+[13:48:02] look: focus on face #5 (0.8 m, +5 deg)
+[13:48:02] state: IDLE -> LOOK
+perf cpu=9.9%/core det=27.1ms(p90 28.1) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=LOOK faces=1 light=67 (ok) cmd yaw=+1.7 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 8, 'wav': 'stay_1.wav'} det_hz_set=3.0
+[13:48:03] state: LOOK -> HOLD
+[13:48:05] state: HOLD -> IDLE
+[13:48:07] look: focus on face #6 (0.7 m, -1 deg)
+[13:48:07] say: hello_1.wav
+[13:48:07] state: IDLE -> LOOK
+perf cpu=10.0%/core det=27.3ms(p90 28.1) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=LOOK faces=1 light=55 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 9, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:48:10] state: LOOK -> HOLD
+[13:48:11] state: HOLD -> IDLE
+perf cpu=9.9%/core det=27.5ms(p90 28.2) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=55 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 9, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:48:14] look: focus on face #7 (0.7 m, -0 deg)
+[13:48:14] state: IDLE -> LOOK
+[13:48:15] state: LOOK -> HOLD
+[13:48:16] state: HOLD -> IDLE
+perf cpu=10.0%/core det=27.2ms(p90 27.9) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=41 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 9, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.8%/core det=26.9ms(p90 27.8) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=47 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 9, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.9%/core det=26.9ms(p90 27.7) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=48 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 9, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.7%/core det=26.9ms(p90 27.7) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=50 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 9, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=10.1%/core det=27.0ms(p90 27.7) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=49 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 9, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.8%/core det=26.8ms(p90 27.4) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=50 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 9, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:48:46] look: focus on face #10 (0.9 m, +3 deg)
+[13:48:46] say: hello_1.wav
+[13:48:46] state: IDLE -> LOOK
+[13:48:46] state: LOOK -> HOLD
+[13:48:47] look: focus on face #11 (0.4 m, +2 deg)
+[13:48:47] state: HOLD -> LOOK
+[13:48:47] state: LOOK -> HOLD
+perf cpu=9.9%/core det=26.9ms(p90 27.7) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=HOLD faces=0 light=48 (too dark: add light on the visitors) cmd yaw=+2.5 pitch=-3.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:48:49] state: HOLD -> IDLE
+[13:48:49] look: focus on face #11 (0.6 m, +6 deg)
+[13:48:49] state: IDLE -> LOOK
+[13:48:49] state: LOOK -> HOLD
+[13:48:50] look: focus on face #11 (0.6 m, +12 deg)
+[13:48:50] state: HOLD -> LOOK
+[13:48:51] state: LOOK -> HOLD
+[13:48:51] state: HOLD -> LOOK
+[13:48:51] state: LOOK -> HOLD
+[13:48:53] state: HOLD -> IDLE
+perf cpu=10.0%/core det=26.9ms(p90 27.7) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=36 (too dark: add light on the visitors) cmd yaw=+2.8 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=10.0%/core det=27.0ms(p90 27.7) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=77 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.8%/core det=27.0ms(p90 27.5) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=75 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.8%/core det=26.9ms(p90 27.4) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=57 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.9%/core det=26.9ms(p90 27.9) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=62 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.7%/core det=27.0ms(p90 27.9) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=68 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.7%/core det=27.0ms(p90 27.9) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=70 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.9%/core det=26.8ms(p90 27.2) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=94 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.8%/core det=26.8ms(p90 27.3) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=79 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=10.1%/core det=26.7ms(p90 27.3) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=64 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.6%/core det=26.8ms(p90 27.3) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=54 (ok) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+perf cpu=9.7%/core det=26.8ms(p90 27.1) det_hz=3.0 cmd_hz=15.0 rss=61MB | state=IDLE faces=0 light=42 (too dark: add light on the visitors) cmd yaw=+0.0 pitch=+0.0 wz=+0.00 vx=0.00 say={'id': 10, 'wav': 'hello_1.wav'} det_hz_set=3.0
+[13:49:53] robot: pose unknown
+duck_brain: exit, sent mode=sit (seq 4384)

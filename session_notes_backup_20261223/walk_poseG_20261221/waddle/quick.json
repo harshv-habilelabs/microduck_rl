@@ -1,0 +1,100 @@
+{
+ "pose": "G",
+ "pose_deg": {
+  "left_hip_yaw": 0.7,
+  "left_hip_roll": -2.37,
+  "left_hip_pitch": 52.6,
+  "left_knee": 84.68,
+  "left_ankle": 35.31,
+  "neck_pitch": 20.0,
+  "head_pitch": 20.0,
+  "head_yaw": 0.0,
+  "head_roll": 0.0,
+  "right_hip_yaw": -0.09,
+  "right_hip_roll": -1.41,
+  "right_hip_pitch": -54.71,
+  "right_knee": -85.75,
+  "right_ankle": -35.3
+ },
+ "spawn_z": 0.1424,
+ "done": 4,
+ "of": 4,
+ "runs": [
+  {
+   "T": 0.8,
+   "sway_deg": 4,
+   "lift_mm": 5,
+   "c": 0.0,
+   "fell": false,
+   "t_fell": null,
+   "clear_med_mm": -0.2,
+   "clear_min_mm": -0.4,
+   "clear_L_R": [
+    -0.1,
+    -0.3
+   ],
+   "roll_pk": 5.2,
+   "pitch_pk": 3.2,
+   "knee_lag_p95": 5.6,
+   "roll_lag_p95": 2.1,
+   "drift_mm": 9
+  },
+  {
+   "T": 0.8,
+   "sway_deg": 4,
+   "lift_mm": 5,
+   "c": 0.125,
+   "fell": false,
+   "t_fell": null,
+   "clear_med_mm": -0.3,
+   "clear_min_mm": -0.5,
+   "clear_L_R": [
+    -0.3,
+    -0.4
+   ],
+   "roll_pk": 6.4,
+   "pitch_pk": 3.4,
+   "knee_lag_p95": 5.6,
+   "roll_lag_p95": 2.5,
+   "drift_mm": 5
+  },
+  {
+   "T": 0.8,
+   "sway_deg": 4,
+   "lift_mm": 5,
+   "c": 0.25,
+   "fell": false,
+   "t_fell": null,
+   "clear_med_mm": -0.4,
+   "clear_min_mm": -0.4,
+   "clear_L_R": [
+    -0.4,
+    -0.4
+   ],
+   "roll_pk": 7.2,
+   "pitch_pk": 3.3,
+   "knee_lag_p95": 5.7,
+   "roll_lag_p95": 2.4,
+   "drift_mm": 5
+  },
+  {
+   "T": 0.8,
+   "sway_deg": 4,
+   "lift_mm": 5,
+   "c": 0.375,
+   "fell": false,
+   "t_fell": null,
+   "clear_med_mm": -0.4,
+   "clear_min_mm": -0.8,
+   "clear_L_R": [
+    -0.4,
+    -0.4
+   ],
+   "roll_pk": 6.0,
+   "pitch_pk": 3.3,
+   "knee_lag_p95": 5.6,
+   "roll_lag_p95": 1.6,
+   "drift_mm": 6
+  }
+ ]
+}

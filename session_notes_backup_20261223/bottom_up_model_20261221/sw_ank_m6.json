@@ -1,0 +1,30 @@
+{
+ "tag": "sw_ank_m6",
+ "scene": [
+  "bu",
+  "robot",
+  "scene_walk_backlash_nobatt.xml"
+ ],
+ "pose": "friend",
+ "offsets_deg": {
+  "left_ankle": -6.0,
+  "right_ankle": 6.0
+ },
+ "spawn_pitch_deg": 2.55,
+ "spawn_trunk_z_mm": 152.3,
+ "still": {
+  "pitch_deg": 2.62,
+  "roll_deg": -1.38,
+  "spawn_pitch_deg": 2.55,
+  "spawn_roll_deg": 0.0,
+  "spawn_sole_gap_mm": 0.5,
+  "trunk_z_m": 0.15
+ },
+ "tips": {
+  "neck_0": {
+   "back": 7.0,
+   "forward": -10.0
+  }
+ },
+ "secs": 13
+}

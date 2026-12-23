@@ -1,0 +1,79 @@
+t,kind,text
+0.0073,say,characterisation: heelpaper; about 0 min powered. Ctrl+C stops at any moment.
+0.0231,cpu,"{""temp_c"": {""soc-thermal"": 65.0, ""gpu-thermal"": 63.3}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 33.0, ""cpu1"": 0.0, ""cpu2"": 75.0, ""cpu3"": 17.0}, ""mem_avail_mb"": 1671}"
+0.0569,gain,"P=32 on ['left_hip_yaw', 'left_hip_roll', 'left_hip_pitch', 'left_knee', 'left_ankle', 'neck_pitch', 'right_hip_yaw', 'right_hip_roll', 'right_hip_pitch', 'right_knee', 'right_ankle'] (read back)"
+0.0574,say,ST3215 P gain set to 32 on all 11 (was [32]); restored at the end
+0.0580,ask,"Hold the robot upright (feet just touching or in the air). Enter: torque on, 3 s ramp to HOME."
+7.5245,answer,
+7.6290,cpu,"{""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 1.0, ""cpu1"": 2.0, ""cpu2"": 3.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+7.6674,overrun,"OVERRUN #1: tick took 49.5 ms (> 25) in 'ramp'; cpu {""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 1.0, ""cpu1"": 2.0, ""cpu2"": 3.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+7.6679,say,"OVERRUN #1: tick took 49.5 ms (> 25) in 'ramp'; cpu {""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 1.0, ""cpu1"": 2.0, ""cpu2"": 3.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+7.6986,overrun,"OVERRUN #2: tick took 31.3 ms (> 25) in 'ramp'; cpu {""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 1.0, ""cpu1"": 2.0, ""cpu2"": 3.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+7.6993,say,"OVERRUN #2: tick took 31.3 ms (> 25) in 'ramp'; cpu {""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 1.0, ""cpu1"": 2.0, ""cpu2"": 3.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+8.6319,cpu,"{""temp_c"": {""soc-thermal"": 65.0, ""gpu-thermal"": 62.8}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 32.0, ""cpu1"": 31.0, ""cpu2"": 19.0, ""cpu3"": 2.0}, ""mem_avail_mb"": 1671}"
+9.6525,cpu,"{""temp_c"": {""soc-thermal"": 65.6, ""gpu-thermal"": 62.8}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 18.0, ""cpu1"": 29.0, ""cpu2"": 32.0, ""cpu3"": 3.0}, ""mem_avail_mb"": 1671}"
+10.6596,ask,"TABLE part: put it down, BOTH SOLES FLAT (if they cannot be flat: Ctrl+C and say which edge is up), hands off, hand near. Enter:"
+24.1035,answer,
+24.1042,say, heelpaper
+24.1046,say,   Q: is the toe gap seen at +4 deg back (paper 5.8 mm under each toe) already there standing still in G?
+24.1049,say,"   Outcomes: same toe depth standing still -> it is the sole's own toe relief, not rocking; ~0 -> the foot rocks back on its heel under the back lean."
+24.1052,say,   Change: relief -> keep the CAD toe in the sim sole; rocking -> ankle/foot compliance into the model.
+24.1057,say,   ('?' at any prompt repeats this; the test goes on)
+24.1114,say,  heads-up: sitting (3 s)
+24.1514,cpu,"{""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 2.0, ""cpu1"": 2.0, ""cpu2"": 2.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+24.1827,overrun,"OVERRUN #3: tick took 42.8 ms (> 25) in 'paper sit'; cpu {""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 2.0, ""cpu1"": 2.0, ""cpu2"": 2.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+24.1834,say,"OVERRUN #3: tick took 42.8 ms (> 25) in 'paper sit'; cpu {""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 2.0, ""cpu1"": 2.0, ""cpu2"": 2.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+24.2159,overrun,"OVERRUN #4: tick took 33.2 ms (> 25) in 'paper sit'; cpu {""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 2.0, ""cpu1"": 2.0, ""cpu2"": 2.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+24.2165,say,"OVERRUN #4: tick took 33.2 ms (> 25) in 'paper sit'; cpu {""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 2.0, ""cpu1"": 2.0, ""cpu2"": 2.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+24.2479,overrun,"OVERRUN #5: tick took 32.1 ms (> 25) in 'paper sit'; cpu {""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 2.0, ""cpu1"": 2.0, ""cpu2"": 2.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+24.2484,say,"OVERRUN #5: tick took 32.1 ms (> 25) in 'paper sit'; cpu {""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 2.0, ""cpu1"": 2.0, ""cpu2"": 2.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+25.1456,cpu,"{""temp_c"": {""soc-thermal"": 64.4, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 16.0, ""cpu1"": 36.0, ""cpu2"": 29.0, ""cpu3"": 0.0}, ""mem_avail_mb"": 1671}"
+26.1477,cpu,"{""temp_c"": {""soc-thermal"": 65.0, ""gpu-thermal"": 62.8}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 18.0, ""cpu1"": 20.0, ""cpu2"": 31.0, ""cpu3"": 2.0}, ""mem_avail_mb"": 1671}"
+27.1501,cpu,"{""temp_c"": {""soc-thermal"": 65.6, ""gpu-thermal"": 62.8}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 21.0, ""cpu1"": 14.0, ""cpu2"": 42.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+28.1523,cpu,"{""temp_c"": {""soc-thermal"": 65.6, ""gpu-thermal"": 63.3}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 26.0, ""cpu1"": 11.0, ""cpu2"": 37.0, ""cpu3"": 3.0}, ""mem_avail_mb"": 1671}"
+29.1557,cpu,"{""temp_c"": {""soc-thermal"": 66.2, ""gpu-thermal"": 63.3}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 21.0, ""cpu1"": 12.0, ""cpu2"": 37.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+29.2274,ask,"  NEXT: stand up from the sit into pose G (3 s). Hands off, hand near. Enter:"
+39.2512,answer,
+39.2527,say,  heads-up: standing up (3 s)
+39.2861,cpu,"{""temp_c"": {""soc-thermal"": 63.3, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 408, ""cpu1"": 408, ""cpu2"": 408, ""cpu3"": 408}, ""throttled"": true, ""load_pct"": {""cpu0"": 1.0, ""cpu1"": 1.0, ""cpu2"": 1.0, ""cpu3"": 0.0}, ""mem_avail_mb"": 1671}"
+40.2907,cpu,"{""temp_c"": {""soc-thermal"": 65.0, ""gpu-thermal"": 62.8}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 34.0, ""cpu1"": 16.0, ""cpu2"": 21.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+41.2933,cpu,"{""temp_c"": {""soc-thermal"": 65.6, ""gpu-thermal"": 63.3}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 14.0, ""cpu1"": 15.0, ""cpu2"": 47.0, ""cpu3"": 0.0}, ""mem_avail_mb"": 1671}"
+42.2959,cpu,"{""temp_c"": {""soc-thermal"": 66.2, ""gpu-thermal"": 63.3}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 10.0, ""cpu1"": 27.0, ""cpu2"": 35.0, ""cpu3"": 2.0}, ""mem_avail_mb"": 1671}"
+43.2995,cpu,"{""temp_c"": {""soc-thermal"": 65.6, ""gpu-thermal"": 63.3}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 24.0, ""cpu1"": 23.0, ""cpu2"": 39.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+44.3042,cpu,"{""temp_c"": {""soc-thermal"": 66.2, ""gpu-thermal"": 63.9}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 18.0, ""cpu1"": 32.0, ""cpu2"": 32.0, ""cpu3"": 3.0}, ""mem_avail_mb"": 1671}"
+45.3072,cpu,"{""temp_c"": {""soc-thermal"": 66.9, ""gpu-thermal"": 63.9}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 36.0, ""cpu1"": 17.0, ""cpu2"": 30.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+46.3101,cpu,"{""temp_c"": {""soc-thermal"": 66.9, ""gpu-thermal"": 63.9}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 34.0, ""cpu1"": 22.0, ""cpu2"": 24.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+47.3131,cpu,"{""temp_c"": {""soc-thermal"": 66.9, ""gpu-thermal"": 63.9}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 30.0, ""cpu1"": 21.0, ""cpu2"": 19.0, ""cpu3"": 2.0}, ""mem_avail_mb"": 1671}"
+47.3430,ask,"  Standing still in G. Slide paper under each HEEL from behind and each TOE from the front. Depth = from the vertical END FACE of the lower sole pad (the bottom step, not the slanted foot body above it), seen from the side. Type mm as 'LH RH LT RT' (left heel, right heel, left toe, right toe; e.g. 0.5 0.5 5.8 5.8). Enter:"
+334.8010,answer,8.6 2.5 5.9 2.2
+334.8018,heel_paper_mm,still G: LH RH LT RT = 8.6 2.5 5.9 2.2
+334.8272,cpu,"{""temp_c"": {""soc-thermal"": 61.7, ""gpu-thermal"": 61.1}, ""mhz"": {""cpu0"": 408, ""cpu1"": 408, ""cpu2"": 408, ""cpu3"": 408}, ""throttled"": true, ""load_pct"": {""cpu0"": 1.0, ""cpu1"": 0.0, ""cpu2"": 1.0, ""cpu3"": 0.0}, ""mem_avail_mb"": 1671}"
+335.8265,cpu,"{""temp_c"": {""soc-thermal"": 63.9, ""gpu-thermal"": 61.7}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 33.0, ""cpu1"": 32.0, ""cpu2"": 18.0, ""cpu3"": 2.0}, ""mem_avail_mb"": 1671}"
+335.8756,say,RESULT paper: still G LH RH LT RT = 8.6 2.5 5.9 2.2
+335.8761,say,  heads-up: sitting (3 s)
+336.8285,cpu,"{""temp_c"": {""soc-thermal"": 63.9, ""gpu-thermal"": 61.7}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 17.0, ""cpu1"": 17.0, ""cpu2"": 35.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+337.8307,cpu,"{""temp_c"": {""soc-thermal"": 64.4, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 30.0, ""cpu1"": 23.0, ""cpu2"": 28.0, ""cpu3"": 2.0}, ""mem_avail_mb"": 1671}"
+338.8330,cpu,"{""temp_c"": {""soc-thermal"": 65.0, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 24.0, ""cpu1"": 19.0, ""cpu2"": 41.0, ""cpu3"": 2.0}, ""mem_avail_mb"": 1671}"
+339.8346,cpu,"{""temp_c"": {""soc-thermal"": 64.4, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 15.0, ""cpu1"": 18.0, ""cpu2"": 40.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1671}"
+340.8443,cpu,"{""temp_c"": {""soc-thermal"": 64.4, ""gpu-thermal"": 62.8}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 15.0, ""cpu1"": 16.0, ""cpu2"": 38.0, ""cpu3"": 2.0}, ""mem_avail_mb"": 1671}"
+340.8953,say, | *** STOP: characterisation done
+340.9000,ask,"Robot is HOLDING its pose. [Enter] sit down, [h] ramp to HOME first, [r] release torque now:"
+351.3780,answer,s
+351.3814,say,heads-up: sitting down (slow crouch)
+351.3824,sit,glide to the rest crouch
+351.4010,cpu,"{""temp_c"": {""soc-thermal"": 61.7, ""gpu-thermal"": 61.1}, ""mhz"": {""cpu0"": 408, ""cpu1"": 408, ""cpu2"": 408, ""cpu3"": 408}, ""throttled"": true, ""load_pct"": {""cpu0"": 0.0, ""cpu1"": 0.0, ""cpu2"": 1.0, ""cpu3"": 0.0}, ""mem_avail_mb"": 1670}"
+352.3909,cpu,"{""temp_c"": {""soc-thermal"": 63.9, ""gpu-thermal"": 61.7}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 31.0, ""cpu1"": 27.0, ""cpu2"": 19.0, ""cpu3"": 0.0}, ""mem_avail_mb"": 1670}"
+353.4106,cpu,"{""temp_c"": {""soc-thermal"": 64.4, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 18.0, ""cpu1"": 14.0, ""cpu2"": 39.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1670}"
+354.4107,cpu,"{""temp_c"": {""soc-thermal"": 64.4, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 19.0, ""cpu1"": 13.0, ""cpu2"": 36.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1670}"
+355.4213,overrun,"OVERRUN #50: tick took 30.7 ms (> 25) in 'ramp'; cpu {""temp_c"": {""soc-thermal"": 64.4, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 19.0, ""cpu1"": 13.0, ""cpu2"": 36.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1670}"
+355.4216,say,"OVERRUN #50: tick took 30.7 ms (> 25) in 'ramp'; cpu {""temp_c"": {""soc-thermal"": 64.4, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 19.0, ""cpu1"": 13.0, ""cpu2"": 36.0, ""cpu3"": 1.0}, ""mem_avail_mb"": 1670}"
+355.4278,cpu,"{""temp_c"": {""soc-thermal"": 63.9, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 22.0, ""cpu1"": 3.0, ""cpu2"": 15.0, ""cpu3"": 2.0}, ""mem_avail_mb"": 1671}"
+356.4569,cpu,"{""temp_c"": {""soc-thermal"": 63.9, ""gpu-thermal"": 62.2}, ""mhz"": {""cpu0"": 1800, ""cpu1"": 1800, ""cpu2"": 1800, ""cpu3"": 1800}, ""throttled"": false, ""load_pct"": {""cpu0"": 15.0, ""cpu1"": 17.0, ""cpu2"": 6.0, ""cpu3"": 0.0}, ""mem_avail_mb"": 1671}"
+356.4659,ask,"Robot SITTING, still powered. Hand on it, then Enter = fade the torque off; [k] keep holding (stays powered after exit):"
+359.5892,answer,f
+359.6139,torque_fade,2 s over 11 ST3215 (torque_limit [1000])
+359.8493,cpu,"{""temp_c"": {""soc-thermal"": 62.2, ""gpu-thermal"": 61.7}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 1.0, ""cpu1"": 2.0, ""cpu2"": 1.0, ""cpu3"": 0.0}, ""mem_avail_mb"": 1671}"
+361.0299,cpu,"{""temp_c"": {""soc-thermal"": 62.8, ""gpu-thermal"": 61.7}, ""mhz"": {""cpu0"": 600, ""cpu1"": 600, ""cpu2"": 600, ""cpu3"": 600}, ""throttled"": true, ""load_pct"": {""cpu0"": 3.0, ""cpu1"": 0.0, ""cpu2"": 11.0, ""cpu3"": 0.0}, ""mem_avail_mb"": 1671}"
+362.0123,say,torque faded and released
+362.0154,say,full log: /home/radxa/microduck_robot_harness/logs/char_20261222_141858_full.csv
+362.0622,end,ended rc=0

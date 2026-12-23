@@ -1,0 +1,41 @@
+t,kind,text
+0.0043,say,characterisation: tipwin; about 8 min powered. Ctrl+C stops at any moment.
+0.0446,gain,"P=32 on ['left_hip_yaw', 'left_hip_roll', 'left_hip_pitch', 'left_knee', 'left_ankle', 'neck_pitch', 'right_hip_yaw', 'right_hip_roll', 'right_hip_pitch', 'right_knee', 'right_ankle'] (read back)"
+0.0451,say,ST3215 P gain set to 32 on all 11 (was [16]); restored at the end
+0.0455,ask,"Hold the robot upright (feet just touching or in the air). Enter: torque on, 2 s ramp to HOME."
+13.4379,answer,
+15.5611,ask,"TABLE part: put it down, BOTH SOLES FLAT (if they cannot be flat: Ctrl+C and say which edge is up), hands off, hand near. Enter:"
+46.5325,answer,
+46.5330,say, tipwin
+46.5335,ask,"  tip window neck -15, BACK: soles flat, hands off, hand ready behind. Enter:"
+55.7585,answer,
+99.4719,say,"  neck -15 back: held +9.0, tipped at +9.5"
+99.4725,ask,"  tip window neck -15, FORWARD: soles flat, hands off, hand ready in front. Enter:"
+99.4728,answer,
+117.5971,say,"  neck -15 forward: held -4.0, tipped at -4.5"
+117.5978,ask,"  tip window neck +0, BACK: soles flat, hands off, hand ready behind. Enter:"
+127.2454,answer,
+155.6179,say,"  neck +0 back: held +6.0, tipped at +6.5"
+155.6185,ask,"  tip window neck +0, FORWARD: soles flat, hands off, hand ready in front. Enter:"
+183.6465,answer,
+216.6125,say,"  neck +0 forward: held -7.0, tipped at -7.5"
+216.6136,ask,"  tip window neck +15, BACK: soles flat, hands off, hand ready behind. Enter:"
+221.3681,answer,
+236.8930,say,"  neck +15 back: held +3.5, tipped at +4.0"
+236.8936,ask,"  tip window neck +15, FORWARD: soles flat, hands off, hand ready in front. Enter:"
+243.9409,answer,[b
+289.3937,say,"  neck +15 forward: held -9.5, tipped at -10.0"
+289.3943,say,RESULT tipwin neck -15 back: held +9.0 tipped +9.5
+289.3945,say,RESULT tipwin neck -15 forward: held -4.0 tipped -4.5
+289.3947,say,RESULT tipwin neck +0 back: held +6.0 tipped +6.5
+289.3948,say,RESULT tipwin neck +0 forward: held -7.0 tipped -7.5
+289.3949,say,RESULT tipwin neck +15 back: held +3.5 tipped +4.0
+289.3950,say,RESULT tipwin neck +15 forward: held -9.5 tipped -10.0
+290.9324,say, | *** STOP: characterisation done
+290.9386,ask,"Robot is HOLDING its pose. [h] ramp to HOME first, [Enter] release torque:"
+299.4689,answer,h
+301.5013,ask,"At HOME. Hold the robot, then press Enter to release torque:"
+302.4529,answer,
+302.4641,say,torque released
+302.4647,say,full log: /home/radxa/microduck_robot_harness/logs/char_20261220_152615_full.csv
+302.4955,end,ended rc=0

@@ -23,16 +23,87 @@
     "source": "not measured; the gate falls back to the datasheet (106 rpm at 12 V = 11.1 rad/s)"
   },
   "joint_limits_deg": {
-    "_doc": "Real travel of each joint, [low, high] in the sim's joint frame, from the motors-off test: torque off, move the joint by hand to each stop, read the angle. null = not measured; the gate then demands a wider margin from the CAD limit.",
-    "left_hip_yaw": null,
-    "left_hip_roll": null,
-    "left_hip_pitch": null,
-    "left_knee": null,
-    "left_ankle": null,
-    "right_hip_yaw": null,
-    "right_hip_roll": null,
-    "right_hip_pitch": null,
-    "right_knee": null,
-    "right_ankle": null
+    "_doc": "Real travel of each joint, [low, high] in the sim's joint frame, from the motors-off test: torque off, move the joint by hand to each stop, read the angle. measured 2026-12-20 (robot held in the air, joint_limits_20261220_111634.json; hip pitches have no real stop in reach). null = not measured; the gate then demands a wider margin from the CAD limit.",
+    "left_hip_yaw": [
+      -44.6,
+      31.8
+    ],
+    "left_hip_roll": [
+      -25.3,
+      22.9
+    ],
+    "left_hip_pitch": [
+      -152.2,
+      191.2
+    ],
+    "left_knee": [
+      -80.6,
+      130.9
+    ],
+    "left_ankle": [
+      -68.4,
+      57.2
+    ],
+    "right_hip_yaw": [
+      -20.8,
+      50.6
+    ],
+    "right_hip_roll": [
+      -29.9,
+      19.2
+    ],
+    "right_hip_pitch": [
+      -207.2,
+      150.9
+    ],
+    "right_knee": [
+      -140.7,
+      64.7
+    ],
+    "right_ankle": [
+      -64.8,
+      64.1
+    ]
+  },
+  "joint_zero_calibration": {
+    "_doc": "How each joint zero in the robot map (deploy bundle robot_map.json, md5 719ba819 on 2026-12-20) is referenced. Zero = the sim's joint frame (CAD assembly pose). Not used by the sim; this records what the robot-side map rests on.",
+    "status": "MEASURED",
+    "date": "2026-12-20",
+    "source": "robot stands, powered and hand stops, phone level 2026-12-20; per joint below",
+    "knee": {
+      "reference": "straight leg by hand reads +31 L / -31 R (CAD); mirror check against powered stops",
+      "uncertainty_deg": 3,
+      "source": "straight-leg test + friend's powered stops 2026-12-20; left knee zero +15 deg fixed"
+    },
+    "ankle": {
+      "reference": "powered stops vs CAD stops, all four ends within 2.2 deg",
+      "uncertainty_deg": 2,
+      "source": "friend's powered stops (joint_limits.json on the robot) vs cad/joint_limits_sweep.json; left ankle +4.5 and +2.2 fixed"
+    },
+    "hip_roll": {
+      "reference": "powered stops, L vs mirrored R",
+      "uncertainty_deg": 3,
+      "source": "friend's powered stops 2026-12-20; ends disagree (L ~4.6 deg extra low-end travel); no change"
+    },
+    "hip_yaw": {
+      "reference": "powered stops, L vs mirrored R within 0.8 deg",
+      "uncertainty_deg": 1,
+      "source": "friend's powered stops 2026-12-20"
+    },
+    "hip_pitch": {
+      "reference": "trunk pitch by phone level on the hip-roll horn faces (exactly perpendicular to trunk x in the CAD), robot standing hands-off in the friend's stand steps, soles flat",
+      "change": "+12.0 deg left / +11.2 deg right (reading at fixed steps), from the HOME and friend-pose stands",
+      "uncertainty_deg": 3,
+      "source": "phone level on hip-roll horn faces, friend steps, 2026-12-20: 4.7 / 6.8 deg back (left / right face); sim 4.0. The previous hypothesis (zeros unchanged, IMU tilted 12 deg in pitch) predicted 9.5 deg forward."
+    }
+  },
+  "imu_mount_offset_deg": {
+    "_doc": "Sensor board mount offset vs the trunk frame, stored in robot_map.json imu.level_accel (roll only).",
+    "status": "MEASURED",
+    "date": "2026-12-20",
+    "pitch": 0.0,
+    "roll": 2.6,
+    "roll_uncertainty_deg": 0.5,
+    "source": "builder's observation (board tilted sideways, not in pitch) + stands 2026-12-20: untrimmed IMU minus sim, roll +2.0 / +2.9 / +2.85, pitch within 0.8 after the hip-pitch fix; pitch 0 confirmed by the phone level (see joint_zero_calibration.hip_pitch). Replaces the 2026-12-19 trim (5.9 pitch / 7.0 roll), which was taken on wrong leg zeros."
   }
 }

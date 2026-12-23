@@ -1,0 +1,138 @@
+{
+ "provenance": "scripts/search_phase_gait.py --robot nobatt --margin-deg 11.0 --pop 64 --elite 10 --random 384 --iters-a 15 --iters-b 20 --seed 0. Grid + two-stage CEM in the bake's CPU deployment sim under the pre-training gate's limits (joint speed, target speed, joint-limit margin); f = 1/period, neck 0.",
+ "period_s": 0.5,
+ "knee_margin_deg": 11.0,
+ "params": {
+  "f": 2.0,
+  "ds": 0.380475972433047,
+  "Ar": 0.08021164970880612,
+  "pr": -3.055914431236549,
+  "sq": 1.4781880007078567,
+  "h": 0.00456700967498773,
+  "lp": 1.8953891960809863,
+  "crouch": 0.0020122140774120434,
+  "splay": 0.078644856962383,
+  "x0": -0.0005699396615587616,
+  "S": 0.017440261640493258,
+  "push": 9.366693927193116e-05,
+  "d": 0.003460983749677777,
+  "pd": -2.219762686282311,
+  "eroll": 0.00021473332300351103,
+  "lean": 0.019261347078133675,
+  "fp": 0.015535257475833593,
+  "xph": -0.06131662994732618,
+  "yaw": 0.014117363386973867,
+  "neck": 0.0,
+  "kr": -0.43929158724571304,
+  "krd": -0.013538209173202757,
+  "kp": -0.0463514666897426,
+  "kpd": 0.02050333038745186,
+  "ka": -0.057120191015412346,
+  "kad": 0.018587303748295012,
+  "kl": -0.005369567681665835,
+  "kld": 0.00017791523895268935
+ },
+ "search_record": {
+  "random": {
+   "samples": 384,
+   "survived": 24,
+   "result": {
+    "score": 25.092984646962872,
+    "falls": 0,
+    "rows": [
+     {
+      "stride": 0.0,
+      "falls": 0,
+      "vx": 0.014,
+      "lift_mm": 1.7,
+      "unload": 1.0,
+      "steps_per_s": 4.58,
+      "tilt_deg": 6.8,
+      "flight": 0.0,
+      "air": [
+       0.25,
+       0.27
+      ]
+     }
+    ],
+    "v_joint": 2.75,
+    "v_target": 6.2,
+    "margin_deg": 10.1
+   }
+  },
+  "in_place": {
+   "score": 52.86884251436046,
+   "falls": 0,
+   "rows": [
+    {
+     "stride": 0.0,
+     "falls": 0,
+     "vx": 0.019,
+     "lift_mm": 10.2,
+     "unload": 1.0,
+     "steps_per_s": 3.83,
+     "tilt_deg": 8.2,
+     "flight": 0.0,
+     "air": [
+      0.47,
+      0.45
+     ]
+    }
+   ],
+   "v_joint": 2.28,
+   "v_target": 4.9,
+   "margin_deg": 10.5
+  },
+  "walk": {
+   "score": 179.71291252289507,
+   "falls": 0,
+   "rows": [
+    {
+     "stride": 0.0,
+     "falls": 0,
+     "vx": 0.022,
+     "lift_mm": 11.5,
+     "unload": 1.0,
+     "steps_per_s": 3.83,
+     "tilt_deg": 7.8,
+     "flight": 0.0,
+     "air": [
+      0.47,
+      0.46
+     ]
+    },
+    {
+     "stride": 0.5,
+     "falls": 0,
+     "vx": 0.051,
+     "lift_mm": 11.9,
+     "unload": 1.0,
+     "steps_per_s": 3.83,
+     "tilt_deg": 8.1,
+     "flight": 0.0,
+     "air": [
+      0.46,
+      0.47
+     ]
+    },
+    {
+     "stride": 1.0,
+     "falls": 0,
+     "vx": 0.096,
+     "lift_mm": 11.3,
+     "unload": 1.0,
+     "steps_per_s": 3.83,
+     "tilt_deg": 8.4,
+     "flight": 0.0,
+     "air": [
+      0.46,
+      0.48
+     ]
+    }
+   ],
+   "v_joint": 3.3,
+   "v_target": 5.53,
+   "margin_deg": 10.4
+  }
+ }
+}

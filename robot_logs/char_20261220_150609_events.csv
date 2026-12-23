@@ -1,0 +1,12 @@
+t,kind,text
+0.0042,say,"characterisation: still_table, squat, loadsweep, neck_sweep, trunk_roll, yaw_turn; about 6 min powered. Ctrl+C stops at any moment."
+0.0385,gain,"P=32 on ['left_hip_yaw', 'left_hip_roll', 'left_hip_pitch', 'left_knee', 'left_ankle', 'neck_pitch', 'right_hip_yaw', 'right_hip_roll', 'right_hip_pitch', 'right_knee', 'right_ankle'] (read back)"
+0.0387,say,ST3215 P gain set to 32 on all 11 (was [16]); restored at the end
+0.0390,ask,"Hold the robot upright (feet just touching or in the air). Enter: torque on, 2 s ramp to HOME."
+2.8581,answer,
+4.9756,ask,"TABLE part: put it down, BOTH SOLES FLAT (if they cannot be flat: Ctrl+C and say which edge is up), hands off, hand near. Enter:"
+237.2570,say, | *** STOP: Ctrl+C
+237.2681,ask,"Robot is HOLDING its pose. [h] ramp to HOME first, [Enter] release torque:"
+239.7040,answer,
+239.7275,say,torque released
+239.7656,end,ended rc=130

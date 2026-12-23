@@ -1,0 +1,6687 @@
+[
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_yaw chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "left_hip_yaw": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.87,
+    "gain": 0.935,
+    "lag_deg": 21.1,
+    "lag_ms": 95.6,
+    "rms_err": 0.55
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.76,
+   "roll_pp": 0.24,
+   "gyro_rms_dps": [
+    1.0,
+    1.2,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_yaw chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.16,
+  "n": 91,
+  "marked": false,
+  "joints": {
+   "left_hip_yaw": {
+    "cmd_amp": 1.97,
+    "meas_amp": 1.9,
+    "gain": 0.965,
+    "lag_deg": 26.9,
+    "lag_ms": 86.4,
+    "rms_err": 0.64
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.15,
+   "roll_pp": 0.18,
+   "gyro_rms_dps": [
+    1.2,
+    1.1,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_yaw chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "left_hip_yaw": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.92,
+    "gain": 0.959,
+    "lag_deg": 30.3,
+    "lag_ms": 75.2,
+    "rms_err": 0.72
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.22,
+   "roll_pp": 0.16,
+   "gyro_rms_dps": [
+    1.4,
+    1.1,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_yaw chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "left_hip_yaw": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.97,
+    "gain": 0.986,
+    "lag_deg": 35.7,
+    "lag_ms": 70.1,
+    "rms_err": 0.89
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.25,
+   "roll_pp": 0.23,
+   "gyro_rms_dps": [
+    1.3,
+    1.2,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_yaw chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 145,
+  "marked": false,
+  "joints": {
+   "left_hip_yaw": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.93,
+    "gain": 0.966,
+    "lag_deg": 46.5,
+    "lag_ms": 64.7,
+    "rms_err": 1.11
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.28,
+   "roll_pp": 0.21,
+   "gyro_rms_dps": [
+    1.4,
+    1.2,
+    1.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_yaw chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 226,
+  "marked": false,
+  "joints": {
+   "left_hip_yaw": {
+    "cmd_amp": 1.99,
+    "meas_amp": 1.95,
+    "gain": 0.983,
+    "lag_deg": 78.4,
+    "lag_ms": 61.6,
+    "rms_err": 1.84
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.75,
+   "roll_pp": 2.25,
+   "gyro_rms_dps": [
+    6.2,
+    3.2,
+    1.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_yaw chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 131,
+  "marked": false,
+  "joints": {
+   "left_hip_yaw": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.91,
+    "gain": 0.985,
+    "lag_deg": 14.6,
+    "lag_ms": 66.0,
+    "rms_err": 1.12
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.5,
+   "roll_pp": 0.21,
+   "gyro_rms_dps": [
+    1.1,
+    1.1,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_yaw chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.16,
+  "n": 94,
+  "marked": false,
+  "joints": {
+   "left_hip_yaw": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.91,
+    "gain": 0.985,
+    "lag_deg": 19.7,
+    "lag_ms": 63.1,
+    "rms_err": 1.42
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.3,
+   "roll_pp": 0.42,
+   "gyro_rms_dps": [
+    1.7,
+    1.4,
+    1.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_yaw chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "left_hip_yaw": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.96,
+    "gain": 0.992,
+    "lag_deg": 24.0,
+    "lag_ms": 59.5,
+    "rms_err": 1.73
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.53,
+   "roll_pp": 0.34,
+   "gyro_rms_dps": [
+    1.8,
+    1.6,
+    1.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_yaw chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "left_hip_yaw": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.97,
+    "gain": 0.996,
+    "lag_deg": 30.2,
+    "lag_ms": 59.3,
+    "rms_err": 2.3
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.49,
+   "roll_pp": 0.29,
+   "gyro_rms_dps": [
+    2.6,
+    2.0,
+    1.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_yaw chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 145,
+  "marked": false,
+  "joints": {
+   "left_hip_yaw": {
+    "cmd_amp": 6.0,
+    "meas_amp": 6.06,
+    "gain": 1.009,
+    "lag_deg": 42.9,
+    "lag_ms": 59.6,
+    "rms_err": 3.12
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.48,
+   "roll_pp": 0.45,
+   "gyro_rms_dps": [
+    2.2,
+    2.0,
+    1.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_yaw chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 226,
+  "marked": false,
+  "joints": {
+   "left_hip_yaw": {
+    "cmd_amp": 6.0,
+    "meas_amp": 4.75,
+    "gain": 0.792,
+    "lag_deg": 90.7,
+    "lag_ms": 71.2,
+    "rms_err": 6.14
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.84,
+   "roll_pp": 3.6,
+   "gyro_rms_dps": [
+    16.5,
+    8.2,
+    4.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_roll chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.6,
+    "gain": 0.8,
+    "lag_deg": 29.7,
+    "lag_ms": 134.3,
+    "rms_err": 0.88
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.07,
+   "roll_pp": 1.47,
+   "gyro_rms_dps": [
+    2.9,
+    2.1,
+    1.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_roll chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.64,
+    "gain": 0.818,
+    "lag_deg": 34.3,
+    "lag_ms": 110.0,
+    "rms_err": 0.98
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.33,
+   "roll_pp": 0.51,
+   "gyro_rms_dps": [
+    1.5,
+    1.2,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_roll chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.62,
+    "gain": 0.809,
+    "lag_deg": 39.5,
+    "lag_ms": 98.2,
+    "rms_err": 0.88
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.48,
+   "roll_pp": 0.6,
+   "gyro_rms_dps": [
+    2.0,
+    1.3,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_roll chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.66,
+    "gain": 0.833,
+    "lag_deg": 44.5,
+    "lag_ms": 87.4,
+    "rms_err": 1.19
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.34,
+   "roll_pp": 0.28,
+   "gyro_rms_dps": [
+    1.8,
+    1.3,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_roll chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 145,
+  "marked": false,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.68,
+    "gain": 0.841,
+    "lag_deg": 55.5,
+    "lag_ms": 77.2,
+    "rms_err": 1.28
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.59,
+   "roll_pp": 0.69,
+   "gyro_rms_dps": [
+    2.0,
+    1.2,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_roll chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 226,
+  "marked": false,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.69,
+    "gain": 0.846,
+    "lag_deg": 87.5,
+    "lag_ms": 68.8,
+    "rms_err": 1.9
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.72,
+   "roll_pp": 1.95,
+   "gyro_rms_dps": [
+    9.6,
+    2.0,
+    1.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_roll chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 130,
+  "marked": false,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 5.99,
+    "meas_amp": 5.73,
+    "gain": 0.957,
+    "lag_deg": 16.9,
+    "lag_ms": 76.8,
+    "rms_err": 1.37
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.36,
+   "roll_pp": 0.56,
+   "gyro_rms_dps": [
+    1.4,
+    1.3,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_roll chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.81,
+    "gain": 0.968,
+    "lag_deg": 22.2,
+    "lag_ms": 71.3,
+    "rms_err": 1.75
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.35,
+   "roll_pp": 0.32,
+   "gyro_rms_dps": [
+    1.7,
+    1.1,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_roll chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 5.98,
+    "meas_amp": 5.76,
+    "gain": 0.962,
+    "lag_deg": 27.2,
+    "lag_ms": 67.7,
+    "rms_err": 1.83
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.15,
+   "roll_pp": 0.34,
+   "gyro_rms_dps": [
+    1.7,
+    1.1,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_roll chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.84,
+    "gain": 0.974,
+    "lag_deg": 32.8,
+    "lag_ms": 64.5,
+    "rms_err": 2.53
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.27,
+   "roll_pp": 0.47,
+   "gyro_rms_dps": [
+    2.8,
+    1.1,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_roll chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 145,
+  "marked": false,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 6.01,
+    "meas_amp": 5.83,
+    "gain": 0.971,
+    "lag_deg": 45.3,
+    "lag_ms": 62.9,
+    "rms_err": 3.25
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.4,
+   "roll_pp": 0.86,
+   "gyro_rms_dps": [
+    3.1,
+    1.3,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_roll chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 226,
+  "marked": false,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 5.95,
+    "meas_amp": 4.26,
+    "gain": 0.717,
+    "lag_deg": 90.8,
+    "lag_ms": 71.4,
+    "rms_err": 6.1
+   }
+  },
+  "imu": {
+   "pitch_pp": 2.11,
+   "roll_pp": 5.88,
+   "gyro_rms_dps": [
+    30.0,
+    5.2,
+    4.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.66,
+    "gain": 0.832,
+    "lag_deg": 26.4,
+    "lag_ms": 119.5,
+    "rms_err": 0.7
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.6,
+   "roll_pp": 2.12,
+   "gyro_rms_dps": [
+    1.9,
+    2.0,
+    1.4
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.68,
+    "gain": 0.841,
+    "lag_deg": 30.6,
+    "lag_ms": 98.2,
+    "rms_err": 0.79
+   }
+  },
+  "imu": {
+   "pitch_pp": 4.22,
+   "roll_pp": 1.67,
+   "gyro_rms_dps": [
+    4.9,
+    5.9,
+    2.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.67,
+    "gain": 0.835,
+    "lag_deg": 34.6,
+    "lag_ms": 85.8,
+    "rms_err": 0.76
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.07,
+   "roll_pp": 1.47,
+   "gyro_rms_dps": [
+    4.8,
+    2.6,
+    1.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.71,
+    "gain": 0.854,
+    "lag_deg": 40.1,
+    "lag_ms": 78.8,
+    "rms_err": 1.01
+   }
+  },
+  "imu": {
+   "pitch_pp": 2.28,
+   "roll_pp": 2.1,
+   "gyro_rms_dps": [
+    3.3,
+    3.7,
+    1.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 144,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 1.99,
+    "meas_amp": 1.76,
+    "gain": 0.882,
+    "lag_deg": 50.6,
+    "lag_ms": 70.0,
+    "rms_err": 1.17
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.67,
+   "roll_pp": 1.51,
+   "gyro_rms_dps": [
+    3.5,
+    3.9,
+    2.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 223,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 1.7,
+    "meas_amp": 1.31,
+    "gain": 0.77,
+    "lag_deg": 78.3,
+    "lag_ms": 61.6,
+    "rms_err": 1.8
+   }
+  },
+  "imu": {
+   "pitch_pp": 2.18,
+   "roll_pp": 2.49,
+   "gyro_rms_dps": [
+    3.5,
+    6.1,
+    2.3
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.69,
+    "gain": 0.949,
+    "lag_deg": 15.8,
+    "lag_ms": 71.7,
+    "rms_err": 1.24
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.56,
+   "roll_pp": 0.48,
+   "gyro_rms_dps": [
+    1.3,
+    1.7,
+    1.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.75,
+    "gain": 0.957,
+    "lag_deg": 21.0,
+    "lag_ms": 67.4,
+    "rms_err": 1.58
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.43,
+   "roll_pp": 0.37,
+   "gyro_rms_dps": [
+    1.5,
+    1.9,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.72,
+    "gain": 0.953,
+    "lag_deg": 25.9,
+    "lag_ms": 64.5,
+    "rms_err": 1.78
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.29,
+   "roll_pp": 0.44,
+   "gyro_rms_dps": [
+    1.5,
+    1.7,
+    1.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 5.99,
+    "meas_amp": 5.86,
+    "gain": 0.977,
+    "lag_deg": 31.7,
+    "lag_ms": 62.3,
+    "rms_err": 2.42
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.52,
+   "roll_pp": 0.26,
+   "gyro_rms_dps": [
+    1.3,
+    1.7,
+    1.3
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 144,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 5.95,
+    "meas_amp": 5.79,
+    "gain": 0.973,
+    "lag_deg": 43.9,
+    "lag_ms": 61.0,
+    "rms_err": 3.16
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.13,
+   "roll_pp": 1.02,
+   "gyro_rms_dps": [
+    1.9,
+    4.2,
+    1.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_hip_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 225,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 5.95,
+    "meas_amp": 4.27,
+    "gain": 0.718,
+    "lag_deg": 89.2,
+    "lag_ms": 70.1,
+    "rms_err": 6.05
+   }
+  },
+  "imu": {
+   "pitch_pp": 3.09,
+   "roll_pp": 1.49,
+   "gyro_rms_dps": [
+    6.6,
+    16.4,
+    4.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_knee chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "left_knee": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.78,
+    "gain": 0.888,
+    "lag_deg": 22.5,
+    "lag_ms": 101.9,
+    "rms_err": 0.58
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.46,
+   "roll_pp": 0.2,
+   "gyro_rms_dps": [
+    0.7,
+    1.1,
+    0.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_knee chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "left_knee": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.79,
+    "gain": 0.894,
+    "lag_deg": 27.1,
+    "lag_ms": 86.9,
+    "rms_err": 0.65
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.01,
+   "roll_pp": 0.81,
+   "gyro_rms_dps": [
+    1.1,
+    1.6,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_knee chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "left_knee": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.78,
+    "gain": 0.889,
+    "lag_deg": 31.9,
+    "lag_ms": 79.4,
+    "rms_err": 0.75
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.66,
+   "roll_pp": 0.18,
+   "gyro_rms_dps": [
+    0.8,
+    1.4,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_knee chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "left_knee": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.8,
+    "gain": 0.9,
+    "lag_deg": 36.5,
+    "lag_ms": 71.7,
+    "rms_err": 0.89
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.23,
+   "roll_pp": 2.05,
+   "gyro_rms_dps": [
+    1.5,
+    2.2,
+    1.4
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_knee chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 144,
+  "marked": false,
+  "joints": {
+   "left_knee": {
+    "cmd_amp": 1.99,
+    "meas_amp": 1.82,
+    "gain": 0.914,
+    "lag_deg": 46.5,
+    "lag_ms": 64.8,
+    "rms_err": 1.08
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.44,
+   "roll_pp": 2.25,
+   "gyro_rms_dps": [
+    1.8,
+    2.2,
+    1.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_knee chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 224,
+  "marked": false,
+  "joints": {
+   "left_knee": {
+    "cmd_amp": 1.69,
+    "meas_amp": 1.33,
+    "gain": 0.784,
+    "lag_deg": 77.7,
+    "lag_ms": 61.0,
+    "rms_err": 1.72
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.81,
+   "roll_pp": 0.58,
+   "gyro_rms_dps": [
+    1.3,
+    2.0,
+    1.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_knee chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "left_knee": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.94,
+    "gain": 0.99,
+    "lag_deg": 14.8,
+    "lag_ms": 67.2,
+    "rms_err": 1.14
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.65,
+   "roll_pp": 0.21,
+   "gyro_rms_dps": [
+    0.8,
+    1.3,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_knee chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.16,
+  "n": 92,
+  "marked": false,
+  "joints": {
+   "left_knee": {
+    "cmd_amp": 5.99,
+    "meas_amp": 5.88,
+    "gain": 0.982,
+    "lag_deg": 19.6,
+    "lag_ms": 63.0,
+    "rms_err": 1.41
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.33,
+   "roll_pp": 0.15,
+   "gyro_rms_dps": [
+    0.8,
+    1.2,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_knee chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "left_knee": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.93,
+    "gain": 0.988,
+    "lag_deg": 24.5,
+    "lag_ms": 60.8,
+    "rms_err": 1.74
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.25,
+   "roll_pp": 0.22,
+   "gyro_rms_dps": [
+    0.9,
+    1.1,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_knee chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "left_knee": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.96,
+    "gain": 0.994,
+    "lag_deg": 30.1,
+    "lag_ms": 59.1,
+    "rms_err": 2.27
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.47,
+   "roll_pp": 0.21,
+   "gyro_rms_dps": [
+    0.9,
+    1.8,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_knee chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 145,
+  "marked": false,
+  "joints": {
+   "left_knee": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.97,
+    "gain": 0.995,
+    "lag_deg": 42.7,
+    "lag_ms": 59.3,
+    "rms_err": 3.08
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.35,
+   "roll_pp": 0.59,
+   "gyro_rms_dps": [
+    1.3,
+    3.1,
+    1.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_knee chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 226,
+  "marked": false,
+  "joints": {
+   "left_knee": {
+    "cmd_amp": 6.0,
+    "meas_amp": 4.63,
+    "gain": 0.771,
+    "lag_deg": 89.0,
+    "lag_ms": 70.0,
+    "rms_err": 6.02
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.83,
+   "roll_pp": 1.15,
+   "gyro_rms_dps": [
+    2.9,
+    4.5,
+    1.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_ankle chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.68,
+    "gain": 0.841,
+    "lag_deg": 23.2,
+    "lag_ms": 104.9,
+    "rms_err": 0.61
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.57,
+   "roll_pp": 0.33,
+   "gyro_rms_dps": [
+    1.0,
+    1.1,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_ankle chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.7,
+    "gain": 0.848,
+    "lag_deg": 28.4,
+    "lag_ms": 90.9,
+    "rms_err": 0.69
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.52,
+   "roll_pp": 0.6,
+   "gyro_rms_dps": [
+    1.3,
+    1.3,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_ankle chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.69,
+    "gain": 0.843,
+    "lag_deg": 31.9,
+    "lag_ms": 79.3,
+    "rms_err": 0.75
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.32,
+   "roll_pp": 0.29,
+   "gyro_rms_dps": [
+    1.0,
+    1.0,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_ankle chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.76,
+    "gain": 0.879,
+    "lag_deg": 38.0,
+    "lag_ms": 74.6,
+    "rms_err": 0.92
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.19,
+   "roll_pp": 0.2,
+   "gyro_rms_dps": [
+    0.7,
+    0.9,
+    0.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_ankle chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 145,
+  "marked": false,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 1.99,
+    "meas_amp": 1.81,
+    "gain": 0.912,
+    "lag_deg": 48.6,
+    "lag_ms": 67.4,
+    "rms_err": 1.12
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.16,
+   "roll_pp": 0.26,
+   "gyro_rms_dps": [
+    0.7,
+    0.8,
+    0.3
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_ankle chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 225,
+  "marked": false,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.81,
+    "gain": 0.906,
+    "lag_deg": 80.4,
+    "lag_ms": 63.1,
+    "rms_err": 1.79
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.29,
+   "roll_pp": 0.44,
+   "gyro_rms_dps": [
+    0.8,
+    0.8,
+    0.4
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_ankle chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 130,
+  "marked": false,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 5.96,
+    "meas_amp": 5.81,
+    "gain": 0.974,
+    "lag_deg": 15.1,
+    "lag_ms": 68.7,
+    "rms_err": 1.16
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.19,
+   "roll_pp": 0.19,
+   "gyro_rms_dps": [
+    0.7,
+    0.7,
+    0.4
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_ankle chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 94,
+  "marked": false,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.87,
+    "gain": 0.979,
+    "lag_deg": 19.9,
+    "lag_ms": 63.8,
+    "rms_err": 1.43
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.17,
+   "roll_pp": 0.25,
+   "gyro_rms_dps": [
+    0.8,
+    0.8,
+    0.4
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_ankle chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 72,
+  "marked": false,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.86,
+    "gain": 0.978,
+    "lag_deg": 24.9,
+    "lag_ms": 61.8,
+    "rms_err": 1.77
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.12,
+   "roll_pp": 0.18,
+   "gyro_rms_dps": [
+    0.9,
+    0.8,
+    0.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_ankle chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.93,
+    "gain": 0.988,
+    "lag_deg": 30.4,
+    "lag_ms": 59.7,
+    "rms_err": 2.28
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.16,
+   "roll_pp": 0.23,
+   "gyro_rms_dps": [
+    0.7,
+    0.8,
+    0.4
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_ankle chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 146,
+  "marked": false,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.91,
+    "gain": 0.985,
+    "lag_deg": 43.0,
+    "lag_ms": 59.8,
+    "rms_err": 3.1
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.57,
+   "roll_pp": 0.29,
+   "gyro_rms_dps": [
+    0.8,
+    1.2,
+    0.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints left_ankle chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 226,
+  "marked": false,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 5.98,
+    "meas_amp": 4.44,
+    "gain": 0.743,
+    "lag_deg": 89.1,
+    "lag_ms": 70.0,
+    "rms_err": 6.03
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.31,
+   "roll_pp": 0.59,
+   "gyro_rms_dps": [
+    0.8,
+    0.9,
+    0.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints neck_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 131,
+  "marked": false,
+  "joints": {
+   "neck_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.67,
+    "gain": 0.836,
+    "lag_deg": 23.0,
+    "lag_ms": 104.3,
+    "rms_err": 0.62
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.73,
+   "roll_pp": 0.11,
+   "gyro_rms_dps": [
+    0.6,
+    1.5,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints neck_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.16,
+  "n": 92,
+  "marked": false,
+  "joints": {
+   "neck_pitch": {
+    "cmd_amp": 1.97,
+    "meas_amp": 1.75,
+    "gain": 0.887,
+    "lag_deg": 29.6,
+    "lag_ms": 95.1,
+    "rms_err": 0.72
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.51,
+   "roll_pp": 0.12,
+   "gyro_rms_dps": [
+    0.6,
+    1.9,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints neck_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "neck_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.75,
+    "gain": 0.872,
+    "lag_deg": 33.0,
+    "lag_ms": 82.0,
+    "rms_err": 0.74
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.3,
+   "roll_pp": 0.05,
+   "gyro_rms_dps": [
+    0.6,
+    1.8,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints neck_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "neck_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.74,
+    "gain": 0.872,
+    "lag_deg": 38.2,
+    "lag_ms": 75.1,
+    "rms_err": 0.92
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.68,
+   "roll_pp": 0.13,
+   "gyro_rms_dps": [
+    0.6,
+    2.9,
+    1.4
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints neck_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 146,
+  "marked": false,
+  "joints": {
+   "neck_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.85,
+    "gain": 0.925,
+    "lag_deg": 49.3,
+    "lag_ms": 68.5,
+    "rms_err": 1.15
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.87,
+   "roll_pp": 0.19,
+   "gyro_rms_dps": [
+    0.8,
+    3.3,
+    1.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints neck_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 223,
+  "marked": false,
+  "joints": {
+   "neck_pitch": {
+    "cmd_amp": 1.74,
+    "meas_amp": 1.35,
+    "gain": 0.777,
+    "lag_deg": 83.5,
+    "lag_ms": 65.5,
+    "rms_err": 1.86
+   }
+  },
+  "imu": {
+   "pitch_pp": 2.12,
+   "roll_pp": 0.38,
+   "gyro_rms_dps": [
+    1.2,
+    12.1,
+    6.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints neck_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "neck_pitch": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.91,
+    "gain": 0.986,
+    "lag_deg": 15.4,
+    "lag_ms": 70.0,
+    "rms_err": 1.18
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.84,
+   "roll_pp": 0.38,
+   "gyro_rms_dps": [
+    0.6,
+    1.8,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints neck_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "neck_pitch": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.96,
+    "gain": 0.993,
+    "lag_deg": 20.3,
+    "lag_ms": 65.1,
+    "rms_err": 1.48
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.92,
+   "roll_pp": 0.12,
+   "gyro_rms_dps": [
+    0.6,
+    2.4,
+    1.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints neck_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "neck_pitch": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.96,
+    "gain": 0.994,
+    "lag_deg": 25.0,
+    "lag_ms": 62.0,
+    "rms_err": 1.78
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.58,
+   "roll_pp": 0.13,
+   "gyro_rms_dps": [
+    0.7,
+    2.6,
+    1.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints neck_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "neck_pitch": {
+    "cmd_amp": 6.0,
+    "meas_amp": 6.1,
+    "gain": 1.017,
+    "lag_deg": 30.8,
+    "lag_ms": 60.6,
+    "rms_err": 2.38
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.94,
+   "roll_pp": 0.19,
+   "gyro_rms_dps": [
+    0.8,
+    3.5,
+    1.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints neck_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 144,
+  "marked": false,
+  "joints": {
+   "neck_pitch": {
+    "cmd_amp": 5.91,
+    "meas_amp": 6.07,
+    "gain": 1.027,
+    "lag_deg": 44.2,
+    "lag_ms": 61.2,
+    "rms_err": 3.24
+   }
+  },
+  "imu": {
+   "pitch_pp": 2.12,
+   "roll_pp": 0.33,
+   "gyro_rms_dps": [
+    0.9,
+    7.2,
+    3.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints neck_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 224,
+  "marked": false,
+  "joints": {
+   "neck_pitch": {
+    "cmd_amp": 5.2,
+    "meas_amp": 3.03,
+    "gain": 0.582,
+    "lag_deg": 85.2,
+    "lag_ms": 66.9,
+    "rms_err": 6.28
+   }
+  },
+  "imu": {
+   "pitch_pp": 6.64,
+   "roll_pp": 1.83,
+   "gyro_rms_dps": [
+    5.3,
+    30.6,
+    12.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_yaw chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.64,
+  "n": 129,
+  "marked": false,
+  "joints": {
+   "right_hip_yaw": {
+    "cmd_amp": 1.99,
+    "meas_amp": 1.75,
+    "gain": 0.88,
+    "lag_deg": 27.4,
+    "lag_ms": 124.3,
+    "rms_err": 0.69
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.95,
+   "roll_pp": 2.57,
+   "gyro_rms_dps": [
+    4.8,
+    2.4,
+    2.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_yaw chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.16,
+  "n": 94,
+  "marked": false,
+  "joints": {
+   "right_hip_yaw": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.77,
+    "gain": 0.883,
+    "lag_deg": 32.5,
+    "lag_ms": 104.4,
+    "rms_err": 0.79
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.38,
+   "roll_pp": 0.44,
+   "gyro_rms_dps": [
+    1.4,
+    1.2,
+    1.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_yaw chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "right_hip_yaw": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.76,
+    "gain": 0.879,
+    "lag_deg": 37.5,
+    "lag_ms": 93.1,
+    "rms_err": 0.83
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.13,
+   "roll_pp": 0.3,
+   "gyro_rms_dps": [
+    1.4,
+    1.2,
+    1.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_yaw chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "right_hip_yaw": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.79,
+    "gain": 0.895,
+    "lag_deg": 42.5,
+    "lag_ms": 83.4,
+    "rms_err": 1.01
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.43,
+   "roll_pp": 0.41,
+   "gyro_rms_dps": [
+    1.4,
+    1.4,
+    1.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_yaw chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 146,
+  "marked": false,
+  "joints": {
+   "right_hip_yaw": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.82,
+    "gain": 0.91,
+    "lag_deg": 53.1,
+    "lag_ms": 73.7,
+    "rms_err": 1.22
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.7,
+   "roll_pp": 0.35,
+   "gyro_rms_dps": [
+    1.2,
+    1.6,
+    1.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_yaw chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 225,
+  "marked": false,
+  "joints": {
+   "right_hip_yaw": {
+    "cmd_amp": 1.99,
+    "meas_amp": 1.77,
+    "gain": 0.89,
+    "lag_deg": 85.3,
+    "lag_ms": 67.0,
+    "rms_err": 1.88
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.94,
+   "roll_pp": 1.36,
+   "gyro_rms_dps": [
+    5.2,
+    3.8,
+    3.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_yaw chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 130,
+  "marked": false,
+  "joints": {
+   "right_hip_yaw": {
+    "cmd_amp": 5.99,
+    "meas_amp": 5.79,
+    "gain": 0.966,
+    "lag_deg": 16.1,
+    "lag_ms": 72.9,
+    "rms_err": 1.24
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.24,
+   "roll_pp": 0.43,
+   "gyro_rms_dps": [
+    1.6,
+    1.2,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_yaw chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "right_hip_yaw": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.82,
+    "gain": 0.971,
+    "lag_deg": 21.4,
+    "lag_ms": 68.6,
+    "rms_err": 1.56
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.5,
+   "roll_pp": 0.36,
+   "gyro_rms_dps": [
+    1.4,
+    1.4,
+    1.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_yaw chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.9,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "right_hip_yaw": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.81,
+    "gain": 0.97,
+    "lag_deg": 26.1,
+    "lag_ms": 65.0,
+    "rms_err": 1.83
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.29,
+   "roll_pp": 0.59,
+   "gyro_rms_dps": [
+    1.3,
+    1.3,
+    1.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_yaw chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "right_hip_yaw": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.89,
+    "gain": 0.982,
+    "lag_deg": 32.0,
+    "lag_ms": 62.8,
+    "rms_err": 2.39
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.36,
+   "roll_pp": 0.54,
+   "gyro_rms_dps": [
+    1.5,
+    1.5,
+    1.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_yaw chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 144,
+  "marked": false,
+  "joints": {
+   "right_hip_yaw": {
+    "cmd_amp": 5.87,
+    "meas_amp": 5.65,
+    "gain": 0.963,
+    "lag_deg": 43.9,
+    "lag_ms": 60.9,
+    "rms_err": 3.2
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.11,
+   "roll_pp": 0.89,
+   "gyro_rms_dps": [
+    2.1,
+    2.7,
+    2.4
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_yaw chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 224,
+  "marked": false,
+  "joints": {
+   "right_hip_yaw": {
+    "cmd_amp": 5.19,
+    "meas_amp": 3.12,
+    "gain": 0.6,
+    "lag_deg": 83.6,
+    "lag_ms": 65.6,
+    "rms_err": 6.1
+   }
+  },
+  "imu": {
+   "pitch_pp": 2.95,
+   "roll_pp": 2.7,
+   "gyro_rms_dps": [
+    12.7,
+    11.2,
+    7.3
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_roll chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "right_hip_roll": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.62,
+    "gain": 0.81,
+    "lag_deg": 25.4,
+    "lag_ms": 115.0,
+    "rms_err": 0.75
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.24,
+   "roll_pp": 0.68,
+   "gyro_rms_dps": [
+    1.6,
+    1.2,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_roll chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "right_hip_roll": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.65,
+    "gain": 0.824,
+    "lag_deg": 29.9,
+    "lag_ms": 95.8,
+    "rms_err": 0.76
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.85,
+   "roll_pp": 0.57,
+   "gyro_rms_dps": [
+    1.8,
+    1.2,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_roll chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "right_hip_roll": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.63,
+    "gain": 0.815,
+    "lag_deg": 34.6,
+    "lag_ms": 85.9,
+    "rms_err": 0.95
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.12,
+   "roll_pp": 0.95,
+   "gyro_rms_dps": [
+    2.3,
+    2.7,
+    1.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_roll chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "right_hip_roll": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.69,
+    "gain": 0.847,
+    "lag_deg": 40.0,
+    "lag_ms": 78.5,
+    "rms_err": 0.97
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.06,
+   "roll_pp": 1.43,
+   "gyro_rms_dps": [
+    3.0,
+    2.3,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_roll chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 146,
+  "marked": false,
+  "joints": {
+   "right_hip_roll": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.7,
+    "gain": 0.848,
+    "lag_deg": 50.8,
+    "lag_ms": 70.6,
+    "rms_err": 1.2
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.31,
+   "roll_pp": 0.56,
+   "gyro_rms_dps": [
+    2.2,
+    1.3,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_roll chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 225,
+  "marked": false,
+  "joints": {
+   "right_hip_roll": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.76,
+    "gain": 0.881,
+    "lag_deg": 82.6,
+    "lag_ms": 64.9,
+    "rms_err": 1.83
+   }
+  },
+  "imu": {
+   "pitch_pp": 7.26,
+   "roll_pp": 2.78,
+   "gyro_rms_dps": [
+    9.5,
+    7.3,
+    5.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_roll chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "right_hip_roll": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.8,
+    "gain": 0.967,
+    "lag_deg": 15.8,
+    "lag_ms": 71.5,
+    "rms_err": 1.29
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.77,
+   "roll_pp": 0.9,
+   "gyro_rms_dps": [
+    1.4,
+    1.5,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_roll chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "right_hip_roll": {
+    "cmd_amp": 6.01,
+    "meas_amp": 5.84,
+    "gain": 0.971,
+    "lag_deg": 20.8,
+    "lag_ms": 66.8,
+    "rms_err": 1.46
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.46,
+   "roll_pp": 0.45,
+   "gyro_rms_dps": [
+    1.9,
+    1.4,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_roll chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "right_hip_roll": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.8,
+    "gain": 0.967,
+    "lag_deg": 25.5,
+    "lag_ms": 63.3,
+    "rms_err": 1.93
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.22,
+   "roll_pp": 0.3,
+   "gyro_rms_dps": [
+    1.9,
+    1.1,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_roll chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "right_hip_roll": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.87,
+    "gain": 0.978,
+    "lag_deg": 31.5,
+    "lag_ms": 61.8,
+    "rms_err": 2.34
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.32,
+   "roll_pp": 0.33,
+   "gyro_rms_dps": [
+    2.4,
+    1.4,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_roll chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 145,
+  "marked": false,
+  "joints": {
+   "right_hip_roll": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.91,
+    "gain": 0.985,
+    "lag_deg": 44.4,
+    "lag_ms": 61.6,
+    "rms_err": 3.21
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.66,
+   "roll_pp": 1.5,
+   "gyro_rms_dps": [
+    4.3,
+    2.2,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_roll chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 225,
+  "marked": false,
+  "joints": {
+   "right_hip_roll": {
+    "cmd_amp": 5.82,
+    "meas_amp": 3.93,
+    "gain": 0.675,
+    "lag_deg": 88.7,
+    "lag_ms": 69.7,
+    "rms_err": 6.07
+   }
+  },
+  "imu": {
+   "pitch_pp": 4.35,
+   "roll_pp": 5.86,
+   "gyro_rms_dps": [
+    30.3,
+    5.1,
+    3.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "right_hip_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.71,
+    "gain": 0.856,
+    "lag_deg": 23.4,
+    "lag_ms": 106.0,
+    "rms_err": 0.66
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.61,
+   "roll_pp": 0.86,
+   "gyro_rms_dps": [
+    1.5,
+    1.8,
+    1.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "right_hip_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.7,
+    "gain": 0.851,
+    "lag_deg": 28.0,
+    "lag_ms": 89.9,
+    "rms_err": 0.68
+   }
+  },
+  "imu": {
+   "pitch_pp": 3.14,
+   "roll_pp": 1.72,
+   "gyro_rms_dps": [
+    3.7,
+    5.9,
+    4.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "right_hip_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.78,
+    "gain": 0.889,
+    "lag_deg": 32.5,
+    "lag_ms": 80.7,
+    "rms_err": 0.84
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.84,
+   "roll_pp": 0.86,
+   "gyro_rms_dps": [
+    2.7,
+    2.4,
+    2.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "right_hip_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.78,
+    "gain": 0.892,
+    "lag_deg": 37.5,
+    "lag_ms": 73.8,
+    "rms_err": 0.91
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.6,
+   "roll_pp": 0.38,
+   "gyro_rms_dps": [
+    1.6,
+    2.2,
+    1.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 146,
+  "marked": false,
+  "joints": {
+   "right_hip_pitch": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.82,
+    "gain": 0.911,
+    "lag_deg": 49.0,
+    "lag_ms": 68.1,
+    "rms_err": 1.16
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.68,
+   "roll_pp": 0.47,
+   "gyro_rms_dps": [
+    1.7,
+    2.3,
+    1.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_pitch chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 223,
+  "marked": false,
+  "joints": {
+   "right_hip_pitch": {
+    "cmd_amp": 1.82,
+    "meas_amp": 1.54,
+    "gain": 0.847,
+    "lag_deg": 78.1,
+    "lag_ms": 61.5,
+    "rms_err": 1.81
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.43,
+   "roll_pp": 1.4,
+   "gyro_rms_dps": [
+    3.8,
+    6.3,
+    2.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 131,
+  "marked": false,
+  "joints": {
+   "right_hip_pitch": {
+    "cmd_amp": 5.99,
+    "meas_amp": 5.81,
+    "gain": 0.97,
+    "lag_deg": 14.9,
+    "lag_ms": 67.5,
+    "rms_err": 1.18
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.54,
+   "roll_pp": 0.52,
+   "gyro_rms_dps": [
+    1.6,
+    1.5,
+    1.3
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "right_hip_pitch": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.84,
+    "gain": 0.973,
+    "lag_deg": 20.0,
+    "lag_ms": 64.0,
+    "rms_err": 1.41
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.38,
+   "roll_pp": 0.3,
+   "gyro_rms_dps": [
+    1.4,
+    1.7,
+    1.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "right_hip_pitch": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.84,
+    "gain": 0.974,
+    "lag_deg": 24.5,
+    "lag_ms": 60.9,
+    "rms_err": 1.81
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.24,
+   "roll_pp": 0.28,
+   "gyro_rms_dps": [
+    1.7,
+    2.0,
+    1.4
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "right_hip_pitch": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.92,
+    "gain": 0.987,
+    "lag_deg": 30.1,
+    "lag_ms": 59.1,
+    "rms_err": 2.25
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.25,
+   "roll_pp": 0.17,
+   "gyro_rms_dps": [
+    1.3,
+    1.8,
+    1.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 145,
+  "marked": false,
+  "joints": {
+   "right_hip_pitch": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.95,
+    "gain": 0.991,
+    "lag_deg": 42.9,
+    "lag_ms": 59.6,
+    "rms_err": 3.1
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.11,
+   "roll_pp": 1.19,
+   "gyro_rms_dps": [
+    2.4,
+    3.4,
+    2.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_hip_pitch chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 226,
+  "marked": false,
+  "joints": {
+   "right_hip_pitch": {
+    "cmd_amp": 6.0,
+    "meas_amp": 4.64,
+    "gain": 0.774,
+    "lag_deg": 89.2,
+    "lag_ms": 70.2,
+    "rms_err": 6.01
+   }
+  },
+  "imu": {
+   "pitch_pp": 4.05,
+   "roll_pp": 1.53,
+   "gyro_rms_dps": [
+    7.5,
+    17.8,
+    4.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_knee chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "right_knee": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.7,
+    "gain": 0.849,
+    "lag_deg": 24.3,
+    "lag_ms": 110.0,
+    "rms_err": 0.7
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.71,
+   "roll_pp": 0.69,
+   "gyro_rms_dps": [
+    0.9,
+    1.1,
+    1.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_knee chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "right_knee": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.88,
+    "gain": 0.942,
+    "lag_deg": 26.6,
+    "lag_ms": 85.3,
+    "rms_err": 0.63
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.2,
+   "roll_pp": 0.34,
+   "gyro_rms_dps": [
+    0.8,
+    0.8,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_knee chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 72,
+  "marked": false,
+  "joints": {
+   "right_knee": {
+    "cmd_amp": 1.97,
+    "meas_amp": 1.87,
+    "gain": 0.951,
+    "lag_deg": 30.2,
+    "lag_ms": 75.1,
+    "rms_err": 0.71
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.21,
+   "roll_pp": 0.14,
+   "gyro_rms_dps": [
+    0.7,
+    0.9,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_knee chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "right_knee": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.91,
+    "gain": 0.953,
+    "lag_deg": 35.1,
+    "lag_ms": 68.8,
+    "rms_err": 0.86
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.37,
+   "roll_pp": 0.21,
+   "gyro_rms_dps": [
+    0.7,
+    0.9,
+    1.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_knee chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 145,
+  "marked": false,
+  "joints": {
+   "right_knee": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.91,
+    "gain": 0.954,
+    "lag_deg": 45.7,
+    "lag_ms": 63.5,
+    "rms_err": 1.08
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.3,
+   "roll_pp": 0.24,
+   "gyro_rms_dps": [
+    0.7,
+    0.9,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_knee chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 224,
+  "marked": false,
+  "joints": {
+   "right_knee": {
+    "cmd_amp": 1.77,
+    "meas_amp": 1.53,
+    "gain": 0.862,
+    "lag_deg": 74.7,
+    "lag_ms": 58.8,
+    "rms_err": 1.76
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.46,
+   "roll_pp": 0.4,
+   "gyro_rms_dps": [
+    1.3,
+    1.2,
+    1.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_knee chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 130,
+  "marked": false,
+  "joints": {
+   "right_knee": {
+    "cmd_amp": 5.96,
+    "meas_amp": 5.87,
+    "gain": 0.986,
+    "lag_deg": 14.4,
+    "lag_ms": 65.5,
+    "rms_err": 1.12
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.36,
+   "roll_pp": 0.21,
+   "gyro_rms_dps": [
+    0.6,
+    0.9,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_knee chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "right_knee": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.83,
+    "gain": 0.972,
+    "lag_deg": 19.3,
+    "lag_ms": 61.8,
+    "rms_err": 1.39
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.24,
+   "roll_pp": 0.18,
+   "gyro_rms_dps": [
+    0.7,
+    1.0,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_knee chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "right_knee": {
+    "cmd_amp": 5.99,
+    "meas_amp": 6.0,
+    "gain": 1.002,
+    "lag_deg": 24.6,
+    "lag_ms": 61.2,
+    "rms_err": 1.82
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.31,
+   "roll_pp": 0.14,
+   "gyro_rms_dps": [
+    0.9,
+    1.2,
+    1.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_knee chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "right_knee": {
+    "cmd_amp": 5.99,
+    "meas_amp": 6.0,
+    "gain": 1.002,
+    "lag_deg": 30.2,
+    "lag_ms": 59.4,
+    "rms_err": 2.27
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.26,
+   "roll_pp": 0.13,
+   "gyro_rms_dps": [
+    0.8,
+    1.1,
+    1.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_knee chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 144,
+  "marked": false,
+  "joints": {
+   "right_knee": {
+    "cmd_amp": 5.88,
+    "meas_amp": 5.8,
+    "gain": 0.986,
+    "lag_deg": 42.0,
+    "lag_ms": 58.2,
+    "rms_err": 3.1
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.28,
+   "roll_pp": 0.17,
+   "gyro_rms_dps": [
+    0.8,
+    1.2,
+    1.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_knee chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 225,
+  "marked": false,
+  "joints": {
+   "right_knee": {
+    "cmd_amp": 5.78,
+    "meas_amp": 3.97,
+    "gain": 0.688,
+    "lag_deg": 84.5,
+    "lag_ms": 66.4,
+    "rms_err": 6.05
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.82,
+   "roll_pp": 0.65,
+   "gyro_rms_dps": [
+    3.2,
+    2.4,
+    2.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_ankle chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {
+   "right_ankle": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.67,
+    "gain": 0.837,
+    "lag_deg": 22.0,
+    "lag_ms": 99.8,
+    "rms_err": 0.59
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.16,
+   "roll_pp": 0.09,
+   "gyro_rms_dps": [
+    0.5,
+    0.8,
+    0.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_ankle chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {
+   "right_ankle": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.74,
+    "gain": 0.867,
+    "lag_deg": 26.3,
+    "lag_ms": 84.2,
+    "rms_err": 0.64
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.29,
+   "roll_pp": 0.15,
+   "gyro_rms_dps": [
+    0.5,
+    0.8,
+    0.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_ankle chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "right_ankle": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.83,
+    "gain": 0.914,
+    "lag_deg": 30.6,
+    "lag_ms": 76.1,
+    "rms_err": 0.73
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.12,
+   "roll_pp": 0.18,
+   "gyro_rms_dps": [
+    0.7,
+    0.8,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_ankle chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "right_ankle": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.87,
+    "gain": 0.933,
+    "lag_deg": 37.0,
+    "lag_ms": 72.7,
+    "rms_err": 0.91
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.15,
+   "roll_pp": 0.1,
+   "gyro_rms_dps": [
+    0.5,
+    0.7,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_ankle chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 146,
+  "marked": false,
+  "joints": {
+   "right_ankle": {
+    "cmd_amp": 2.0,
+    "meas_amp": 1.85,
+    "gain": 0.923,
+    "lag_deg": 47.8,
+    "lag_ms": 66.4,
+    "rms_err": 1.11
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.27,
+   "roll_pp": 0.16,
+   "gyro_rms_dps": [
+    0.6,
+    0.8,
+    0.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_ankle chirp 2deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 225,
+  "marked": false,
+  "joints": {
+   "right_ankle": {
+    "cmd_amp": 1.99,
+    "meas_amp": 1.9,
+    "gain": 0.951,
+    "lag_deg": 78.3,
+    "lag_ms": 61.5,
+    "rms_err": 1.77
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.38,
+   "roll_pp": 0.25,
+   "gyro_rms_dps": [
+    0.7,
+    0.8,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_ankle chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 131,
+  "marked": false,
+  "joints": {
+   "right_ankle": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.91,
+    "gain": 0.985,
+    "lag_deg": 14.8,
+    "lag_ms": 66.9,
+    "rms_err": 1.13
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.44,
+   "roll_pp": 0.34,
+   "gyro_rms_dps": [
+    0.7,
+    0.8,
+    0.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_ankle chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.16,
+  "n": 94,
+  "marked": false,
+  "joints": {
+   "right_ankle": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.89,
+    "gain": 0.981,
+    "lag_deg": 19.5,
+    "lag_ms": 62.7,
+    "rms_err": 1.4
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.23,
+   "roll_pp": 0.17,
+   "gyro_rms_dps": [
+    0.7,
+    0.8,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_ankle chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {
+   "right_ankle": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.96,
+    "gain": 0.994,
+    "lag_deg": 24.6,
+    "lag_ms": 61.0,
+    "rms_err": 1.77
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.25,
+   "roll_pp": 0.24,
+   "gyro_rms_dps": [
+    0.7,
+    0.9,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_ankle chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "right_ankle": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.94,
+    "gain": 0.989,
+    "lag_deg": 30.1,
+    "lag_ms": 59.1,
+    "rms_err": 2.27
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.16,
+   "roll_pp": 0.17,
+   "gyro_rms_dps": [
+    0.6,
+    0.7,
+    0.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_ankle chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 145,
+  "marked": false,
+  "joints": {
+   "right_ankle": {
+    "cmd_amp": 6.0,
+    "meas_amp": 5.98,
+    "gain": 0.997,
+    "lag_deg": 43.1,
+    "lag_ms": 59.9,
+    "rms_err": 3.11
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.24,
+   "roll_pp": 0.31,
+   "gyro_rms_dps": [
+    0.7,
+    0.9,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "joints right_ankle chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 224,
+  "marked": false,
+  "joints": {
+   "right_ankle": {
+    "cmd_amp": 5.52,
+    "meas_amp": 3.44,
+    "gain": 0.623,
+    "lag_deg": 86.0,
+    "lag_ms": 67.6,
+    "rms_err": 5.96
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.29,
+   "roll_pp": 0.32,
+   "gyro_rms_dps": [
+    0.7,
+    0.7,
+    0.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "p16 left_knee P16 chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {},
+  "imu": {
+   "pitch_pp": 1.43,
+   "roll_pp": 1.89,
+   "gyro_rms_dps": [
+    2.7,
+    1.4,
+    1.3
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "p16 left_knee P16 chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {},
+  "imu": {
+   "pitch_pp": 0.59,
+   "roll_pp": 0.82,
+   "gyro_rms_dps": [
+    1.2,
+    1.0,
+    1.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "p16 left_knee P16 chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {},
+  "imu": {
+   "pitch_pp": 0.14,
+   "roll_pp": 0.15,
+   "gyro_rms_dps": [
+    0.6,
+    0.9,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "p16 left_knee P16 chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 79,
+  "marked": false,
+  "joints": {},
+  "imu": {
+   "pitch_pp": 0.2,
+   "roll_pp": 0.13,
+   "gyro_rms_dps": [
+    0.7,
+    0.8,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "p16 left_knee P16 chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 145,
+  "marked": false,
+  "joints": {},
+  "imu": {
+   "pitch_pp": 0.35,
+   "roll_pp": 0.24,
+   "gyro_rms_dps": [
+    0.6,
+    0.8,
+    0.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "p16 left_knee P16 chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 226,
+  "marked": false,
+  "joints": {},
+  "imu": {
+   "pitch_pp": 0.37,
+   "roll_pp": 0.8,
+   "gyro_rms_dps": [
+    3.6,
+    1.6,
+    2.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "p16 left_hip_pitch P16 chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 132,
+  "marked": false,
+  "joints": {},
+  "imu": {
+   "pitch_pp": 11.68,
+   "roll_pp": 11.84,
+   "gyro_rms_dps": [
+    17.7,
+    14.8,
+    16.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "p16 left_hip_pitch P16 chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 93,
+  "marked": false,
+  "joints": {},
+  "imu": {
+   "pitch_pp": 4.76,
+   "roll_pp": 4.36,
+   "gyro_rms_dps": [
+    8.5,
+    9.1,
+    7.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "p16 left_hip_pitch P16 chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 73,
+  "marked": false,
+  "joints": {},
+  "imu": {
+   "pitch_pp": 0.6,
+   "roll_pp": 0.56,
+   "gyro_rms_dps": [
+    1.1,
+    1.5,
+    1.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "p16 left_hip_pitch P16 chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 80,
+  "marked": false,
+  "joints": {},
+  "imu": {
+   "pitch_pp": 0.84,
+   "roll_pp": 0.87,
+   "gyro_rms_dps": [
+    1.3,
+    1.1,
+    1.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "p16 left_hip_pitch P16 chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 145,
+  "marked": false,
+  "joints": {},
+  "imu": {
+   "pitch_pp": 1.38,
+   "roll_pp": 1.45,
+   "gyro_rms_dps": [
+    1.4,
+    1.6,
+    1.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "p16 left_hip_pitch P16 chirp 6deg 0.5-5Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.28,
+  "n": 226,
+  "marked": false,
+  "joints": {},
+  "imu": {
+   "pitch_pp": 1.55,
+   "roll_pp": 1.42,
+   "gyro_rms_dps": [
+    3.0,
+    3.9,
+    4.1
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_pitch chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 111,
+  "marked": false,
+  "joints": {
+   "head_pitch": {
+    "cmd_amp": 3.0,
+    "meas_amp": 1.86,
+    "gain": 0.62,
+    "lag_deg": 49.3,
+    "lag_ms": 223.6,
+    "rms_err": 1.88
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.6,
+   "roll_pp": 0.23,
+   "gyro_rms_dps": [
+    0.7,
+    1.4,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_pitch chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "head_pitch": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.08,
+    "gain": 0.693,
+    "lag_deg": 66.0,
+    "lag_ms": 211.8,
+    "rms_err": 2.77
+   }
+  },
+  "imu": {
+   "pitch_pp": 10.3,
+   "roll_pp": 1.67,
+   "gyro_rms_dps": [
+    2.9,
+    17.1,
+    4.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_pitch chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.9,
+  "n": 62,
+  "marked": false,
+  "joints": {
+   "head_pitch": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.0,
+    "gain": 0.667,
+    "lag_deg": 61.8,
+    "lag_ms": 153.7,
+    "rms_err": 2.07
+   }
+  },
+  "imu": {
+   "pitch_pp": 11.15,
+   "roll_pp": 2.25,
+   "gyro_rms_dps": [
+    6.3,
+    14.0,
+    14.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_pitch chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 68,
+  "marked": false,
+  "joints": {
+   "head_pitch": {
+    "cmd_amp": 2.95,
+    "meas_amp": 2.08,
+    "gain": 0.703,
+    "lag_deg": 74.4,
+    "lag_ms": 146.4,
+    "rms_err": 2.64
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.36,
+   "roll_pp": 0.44,
+   "gyro_rms_dps": [
+    1.1,
+    3.7,
+    2.6
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_pitch chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 124,
+  "marked": false,
+  "joints": {
+   "head_pitch": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.69,
+    "gain": 0.895,
+    "lag_deg": 90.1,
+    "lag_ms": 125.1,
+    "rms_err": 3.27
+   }
+  },
+  "imu": {
+   "pitch_pp": 5.69,
+   "roll_pp": 1.63,
+   "gyro_rms_dps": [
+    2.5,
+    6.3,
+    2.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_pitch chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.36,
+  "n": 55,
+  "marked": false,
+  "joints": {
+   "head_pitch": {
+    "cmd_amp": 2.99,
+    "meas_amp": 2.19,
+    "gain": 0.732,
+    "lag_deg": 116.4,
+    "lag_ms": 117.2,
+    "rms_err": 3.47
+   }
+  },
+  "imu": {
+   "pitch_pp": 1.5,
+   "roll_pp": 0.66,
+   "gyro_rms_dps": [
+    3.0,
+    6.6,
+    3.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_yaw chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.64,
+  "n": 111,
+  "marked": false,
+  "joints": {
+   "head_yaw": {
+    "cmd_amp": 3.02,
+    "meas_amp": 2.23,
+    "gain": 0.741,
+    "lag_deg": 41.0,
+    "lag_ms": 186.2,
+    "rms_err": 1.53
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.34,
+   "roll_pp": 0.21,
+   "gyro_rms_dps": [
+    0.6,
+    0.7,
+    1.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_yaw chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "head_yaw": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.18,
+    "gain": 0.727,
+    "lag_deg": 45.3,
+    "lag_ms": 145.2,
+    "rms_err": 1.61
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.15,
+   "roll_pp": 0.08,
+   "gyro_rms_dps": [
+    0.6,
+    0.8,
+    1.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_yaw chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 62,
+  "marked": false,
+  "joints": {
+   "head_yaw": {
+    "cmd_amp": 2.99,
+    "meas_amp": 2.24,
+    "gain": 0.746,
+    "lag_deg": 53.0,
+    "lag_ms": 131.7,
+    "rms_err": 1.76
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.08,
+   "roll_pp": 0.09,
+   "gyro_rms_dps": [
+    0.7,
+    0.7,
+    1.3
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_yaw chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 69,
+  "marked": false,
+  "joints": {
+   "head_yaw": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.5,
+    "gain": 0.835,
+    "lag_deg": 53.9,
+    "lag_ms": 105.8,
+    "rms_err": 1.84
+   }
+  },
+  "imu": {
+   "pitch_pp": 5.41,
+   "roll_pp": 1.86,
+   "gyro_rms_dps": [
+    2.7,
+    6.0,
+    3.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_yaw chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 124,
+  "marked": false,
+  "joints": {
+   "head_yaw": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.74,
+    "gain": 0.914,
+    "lag_deg": 72.1,
+    "lag_ms": 100.2,
+    "rms_err": 2.46
+   }
+  },
+  "imu": {
+   "pitch_pp": 5.02,
+   "roll_pp": 1.01,
+   "gyro_rms_dps": [
+    1.8,
+    5.0,
+    2.9
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_yaw chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.36,
+  "n": 54,
+  "marked": false,
+  "joints": {
+   "head_yaw": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.83,
+    "gain": 0.945,
+    "lag_deg": 90.1,
+    "lag_ms": 91.0,
+    "rms_err": 2.95
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.41,
+   "roll_pp": 0.14,
+   "gyro_rms_dps": [
+    1.2,
+    1.4,
+    4.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_roll chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.5,
+   0.75
+  ],
+  "period_s": 1.63,
+  "n": 113,
+  "marked": false,
+  "joints": {
+   "head_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 1.83,
+    "gain": 0.61,
+    "lag_deg": 44.3,
+    "lag_ms": 200.9,
+    "rms_err": 1.56
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.1,
+   "roll_pp": 0.08,
+   "gyro_rms_dps": [
+    0.7,
+    0.7,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_roll chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   0.75,
+   1.0
+  ],
+  "period_s": 1.15,
+  "n": 80,
+  "marked": false,
+  "joints": {
+   "head_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.19,
+    "gain": 0.731,
+    "lag_deg": 52.8,
+    "lag_ms": 169.3,
+    "rms_err": 1.95
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.13,
+   "roll_pp": 0.11,
+   "gyro_rms_dps": [
+    0.8,
+    0.7,
+    0.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_roll chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.0,
+   1.25
+  ],
+  "period_s": 0.89,
+  "n": 62,
+  "marked": false,
+  "joints": {
+   "head_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.0,
+    "gain": 0.666,
+    "lag_deg": 62.2,
+    "lag_ms": 154.6,
+    "rms_err": 1.92
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.1,
+   "roll_pp": 0.1,
+   "gyro_rms_dps": [
+    0.7,
+    0.7,
+    0.8
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_roll chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.25,
+   1.6
+  ],
+  "period_s": 0.71,
+  "n": 69,
+  "marked": false,
+  "joints": {
+   "head_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.24,
+    "gain": 0.746,
+    "lag_deg": 68.8,
+    "lag_ms": 135.3,
+    "rms_err": 2.19
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.11,
+   "roll_pp": 0.16,
+   "gyro_rms_dps": [
+    0.9,
+    0.7,
+    1.0
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_roll chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   1.6,
+   2.5
+  ],
+  "period_s": 0.5,
+  "n": 125,
+  "marked": false,
+  "joints": {
+   "head_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.19,
+    "gain": 0.729,
+    "lag_deg": 88.7,
+    "lag_ms": 123.2,
+    "rms_err": 2.65
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.11,
+   "roll_pp": 0.2,
+   "gyro_rms_dps": [
+    1.0,
+    0.8,
+    1.2
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_144029",
+  "seg": "head head_roll chirp 3deg 0.5-3Hz",
+  "where": "air (held by the trunk)",
+  "band_hz": [
+   2.5,
+   5.0
+  ],
+  "period_s": 0.36,
+  "n": 51,
+  "marked": false,
+  "joints": {
+   "head_roll": {
+    "cmd_amp": 2.93,
+    "meas_amp": 2.0,
+    "gain": 0.683,
+    "lag_deg": 110.0,
+    "lag_ms": 111.3,
+    "rms_err": 2.96
+   }
+  },
+  "imu": {
+   "pitch_pp": 0.15,
+   "roll_pp": 0.14,
+   "gyro_rms_dps": [
+    1.3,
+    0.9,
+    1.7
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_151135",
+  "seg": "squat slow 4s 0-8mm",
+  "where": "table (soles flat)",
+  "band_hz": [
+   0.25,
+   0.25
+  ],
+  "period_s": 4.0,
+  "n": 600,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 5.45,
+    "meas_amp": 5.24,
+    "gain": 0.963,
+    "lag_deg": 11.0,
+    "lag_ms": 122.8,
+    "rms_err": 0.83
+   },
+   "left_knee": {
+    "cmd_amp": 11.63,
+    "meas_amp": 11.53,
+    "gain": 0.991,
+    "lag_deg": 7.7,
+    "lag_ms": 85.9,
+    "rms_err": 1.45
+   },
+   "left_ankle": {
+    "cmd_amp": 6.19,
+    "meas_amp": 6.07,
+    "gain": 0.981,
+    "lag_deg": 10.2,
+    "lag_ms": 113.6,
+    "rms_err": 0.89
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 5.45,
+    "meas_amp": 5.25,
+    "gain": 0.964,
+    "lag_deg": 9.6,
+    "lag_ms": 106.7,
+    "rms_err": 0.68
+   },
+   "right_knee": {
+    "cmd_amp": 11.63,
+    "meas_amp": 11.66,
+    "gain": 1.003,
+    "lag_deg": 7.8,
+    "lag_ms": 86.5,
+    "rms_err": 1.26
+   },
+   "right_ankle": {
+    "cmd_amp": 6.19,
+    "meas_amp": 6.1,
+    "gain": 0.985,
+    "lag_deg": 9.3,
+    "lag_ms": 103.3,
+    "rms_err": 0.74
+   }
+  },
+  "imu": {
+   "pitch_pp": 2.73,
+   "roll_pp": 0.76,
+   "gyro_rms_dps": [
+    3.0,
+    4.8,
+    5.5
+   ]
+  }
+ },
+ {
+  "src": "char_20261220_151135",
+  "seg": "squat fast 1.5s 0-8mm",
+  "where": "table (soles flat)",
+  "band_hz": [
+   0.67,
+   0.67
+  ],
+  "period_s": 1.5,
+  "n": 225,
+  "marked": false,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 5.47,
+    "meas_amp": 5.24,
+    "gain": 0.958,
+    "lag_deg": 18.3,
+    "lag_ms": 76.2,
+    "rms_err": 1.27
+   },
+   "left_knee": {
+    "cmd_amp": 11.68,
+    "meas_amp": 11.6,
+    "gain": 0.994,
+    "lag_deg": 15.4,
+    "lag_ms": 64.3,
+    "rms_err": 2.4
+   },
+   "left_ankle": {
+    "cmd_amp": 6.21,
+    "meas_amp": 6.06,
+    "gain": 0.976,
+    "lag_deg": 17.2,
+    "lag_ms": 71.7,
+    "rms_err": 1.38
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 5.47,
+    "meas_amp": 5.28,
+    "gain": 0.966,
+    "lag_deg": 16.6,
+    "lag_ms": 69.2,
+    "rms_err": 1.13
+   },
+   "right_knee": {
+    "cmd_amp": 11.68,
+    "meas_amp": 11.72,
+    "gain": 1.004,
+    "lag_deg": 14.6,
+    "lag_ms": 60.6,
+    "rms_err": 2.15
+   },
+   "right_ankle": {
+    "cmd_amp": 6.21,
+    "meas_amp": 6.09,
+    "gain": 0.981,
+    "lag_deg": 16.3,
+    "lag_ms": 68.1,
+    "rms_err": 1.26
+   }
+  },
+  "imu": {
+   "pitch_pp": 2.03,
+   "roll_pp": 0.47,
+   "gyro_rms_dps": [
+    2.1,
+    5.4,
+    3.6
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_131135.csv",
+  "seg": "sine 0.5Hz",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 200,
+  "marked": false,
+  "dur_s": 4.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.54,
+    "gain": 0.92,
+    "lag_deg": 26.9,
+    "lag_ms": 149.4,
+    "rms_err": 1.01
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.71,
+    "gain": 0.97,
+    "lag_deg": 18.6,
+    "lag_ms": 103.6,
+    "rms_err": 1.81
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.83,
+    "gain": 0.904,
+    "lag_deg": 26.3,
+    "lag_ms": 146.4,
+    "rms_err": 1.17
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.36,
+    "gain": 0.855,
+    "lag_deg": 25.7,
+    "lag_ms": 142.7,
+    "rms_err": 0.96
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.77,
+    "gain": 0.979,
+    "lag_deg": 18.8,
+    "lag_ms": 104.5,
+    "rms_err": 2.05
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.79,
+    "gain": 0.891,
+    "lag_deg": 28.2,
+    "lag_ms": 156.7,
+    "rms_err": 1.39
+   }
+  },
+  "imu": {
+   "pitch_pp": 16.03,
+   "roll_pp": 13.57,
+   "pitch_amp": 1.48,
+   "roll_amp": 0.31,
+   "gyro_rms_dps": [
+    2.8,
+    6.2,
+    5.0
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_131135.csv",
+  "seg": "sine 1.0Hz",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 1.0,
+  "n": 200,
+  "marked": true,
+  "dur_s": 4.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.36,
+    "gain": 0.857,
+    "lag_deg": 33.4,
+    "lag_ms": 92.7,
+    "rms_err": 1.18
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.84,
+    "gain": 0.992,
+    "lag_deg": 28.3,
+    "lag_ms": 78.6,
+    "rms_err": 2.42
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.58,
+    "gain": 0.823,
+    "lag_deg": 32.2,
+    "lag_ms": 89.6,
+    "rms_err": 1.35
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.22,
+    "gain": 0.805,
+    "lag_deg": 30.2,
+    "lag_ms": 83.8,
+    "rms_err": 1.08
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.76,
+    "gain": 0.978,
+    "lag_deg": 27.2,
+    "lag_ms": 75.5,
+    "rms_err": 2.51
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.42,
+    "gain": 0.773,
+    "lag_deg": 31.4,
+    "lag_ms": 87.3,
+    "rms_err": 1.48
+   }
+  },
+  "imu": {
+   "pitch_pp": 17.99,
+   "roll_pp": 11.21,
+   "pitch_amp": 2.51,
+   "roll_amp": 0.66,
+   "gyro_rms_dps": [
+    3.3,
+    8.7,
+    3.8
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_131135.csv",
+  "seg": "sine 2.0Hz",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 0.5,
+  "n": 200,
+  "marked": false,
+  "dur_s": 4.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.37,
+    "gain": 0.858,
+    "lag_deg": 48.9,
+    "lag_ms": 67.9,
+    "rms_err": 1.59
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.37,
+    "gain": 0.912,
+    "lag_deg": 48.1,
+    "lag_ms": 66.8,
+    "rms_err": 3.58
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.79,
+    "gain": 0.891,
+    "lag_deg": 47.8,
+    "lag_ms": 66.4,
+    "rms_err": 1.81
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.46,
+    "gain": 0.891,
+    "lag_deg": 44.8,
+    "lag_ms": 62.2,
+    "rms_err": 1.49
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.63,
+    "gain": 0.956,
+    "lag_deg": 44.6,
+    "lag_ms": 62.0,
+    "rms_err": 3.53
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.66,
+    "gain": 0.85,
+    "lag_deg": 45.7,
+    "lag_ms": 63.5,
+    "rms_err": 1.82
+   }
+  },
+  "imu": {
+   "pitch_pp": 14.33,
+   "roll_pp": 15.03,
+   "pitch_amp": 1.57,
+   "roll_amp": 0.56,
+   "gyro_rms_dps": [
+    3.0,
+    5.0,
+    4.1
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_134222.csv",
+  "seg": "kpcmp 0.5Hz_P16",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 400,
+  "marked": false,
+  "dur_s": 8.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.4,
+    "gain": 0.872,
+    "lag_deg": 27.2,
+    "lag_ms": 151.3,
+    "rms_err": 0.97
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.54,
+    "gain": 0.941,
+    "lag_deg": 19.1,
+    "lag_ms": 106.1,
+    "rms_err": 1.68
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.76,
+    "gain": 0.881,
+    "lag_deg": 26.1,
+    "lag_ms": 145.3,
+    "rms_err": 1.11
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.29,
+    "gain": 0.831,
+    "lag_deg": 25.6,
+    "lag_ms": 142.3,
+    "rms_err": 0.92
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.63,
+    "gain": 0.956,
+    "lag_deg": 18.5,
+    "lag_ms": 102.7,
+    "rms_err": 1.92
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.71,
+    "gain": 0.865,
+    "lag_deg": 28.8,
+    "lag_ms": 159.8,
+    "rms_err": 1.39
+   }
+  },
+  "imu": {
+   "pitch_pp": 16.91,
+   "roll_pp": 12.91,
+   "pitch_amp": 1.42,
+   "roll_amp": 0.31,
+   "gyro_rms_dps": [
+    2.5,
+    5.6,
+    4.6
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_134222.csv",
+  "seg": "kpcmp 1.0Hz_P16",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 1.0,
+  "n": 400,
+  "marked": true,
+  "dur_s": 8.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.33,
+    "gain": 0.844,
+    "lag_deg": 34.1,
+    "lag_ms": 94.8,
+    "rms_err": 1.15
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.58,
+    "gain": 0.947,
+    "lag_deg": 28.4,
+    "lag_ms": 78.9,
+    "rms_err": 2.26
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.63,
+    "gain": 0.84,
+    "lag_deg": 32.3,
+    "lag_ms": 89.7,
+    "rms_err": 1.28
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.21,
+    "gain": 0.802,
+    "lag_deg": 30.2,
+    "lag_ms": 84.0,
+    "rms_err": 1.04
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.61,
+    "gain": 0.952,
+    "lag_deg": 26.9,
+    "lag_ms": 74.7,
+    "rms_err": 2.38
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.58,
+    "gain": 0.823,
+    "lag_deg": 33.4,
+    "lag_ms": 92.7,
+    "rms_err": 1.47
+   }
+  },
+  "imu": {
+   "pitch_pp": 14.65,
+   "roll_pp": 12.55,
+   "pitch_amp": 1.67,
+   "roll_amp": 0.43,
+   "gyro_rms_dps": [
+    2.9,
+    7.1,
+    3.7
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_134222.csv",
+  "seg": "kpcmp 0.5Hz_P32",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 200,
+  "marked": false,
+  "dur_s": 4.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.6,
+    "gain": 0.945,
+    "lag_deg": 15.9,
+    "lag_ms": 88.2,
+    "rms_err": 0.58
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.72,
+    "gain": 0.971,
+    "lag_deg": 12.1,
+    "lag_ms": 67.5,
+    "rms_err": 1.01
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 3.04,
+    "gain": 0.97,
+    "lag_deg": 15.3,
+    "lag_ms": 85.0,
+    "rms_err": 0.63
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.61,
+    "gain": 0.947,
+    "lag_deg": 15.3,
+    "lag_ms": 84.9,
+    "rms_err": 0.55
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.8,
+    "gain": 0.984,
+    "lag_deg": 10.9,
+    "lag_ms": 60.7,
+    "rms_err": 1.06
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 3.03,
+    "gain": 0.967,
+    "lag_deg": 15.9,
+    "lag_ms": 88.3,
+    "rms_err": 0.73
+   }
+  },
+  "imu": {
+   "pitch_pp": 20.09,
+   "roll_pp": 12.99,
+   "pitch_amp": 0.42,
+   "roll_amp": 0.27,
+   "gyro_rms_dps": [
+    2.9,
+    4.6,
+    5.4
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_134222.csv",
+  "seg": "kpcmp 1.0Hz_P32",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 1.0,
+  "n": 200,
+  "marked": true,
+  "dur_s": 4.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.59,
+    "gain": 0.939,
+    "lag_deg": 21.5,
+    "lag_ms": 59.9,
+    "rms_err": 0.75
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.69,
+    "gain": 0.967,
+    "lag_deg": 17.8,
+    "lag_ms": 49.5,
+    "rms_err": 1.39
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 3.04,
+    "gain": 0.972,
+    "lag_deg": 20.7,
+    "lag_ms": 57.6,
+    "rms_err": 0.81
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.6,
+    "gain": 0.942,
+    "lag_deg": 20.3,
+    "lag_ms": 56.3,
+    "rms_err": 0.7
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.81,
+    "gain": 0.987,
+    "lag_deg": 16.6,
+    "lag_ms": 46.0,
+    "rms_err": 1.39
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 3.03,
+    "gain": 0.966,
+    "lag_deg": 20.7,
+    "lag_ms": 57.4,
+    "rms_err": 0.87
+   }
+  },
+  "imu": {
+   "pitch_pp": 17.1,
+   "roll_pp": 11.19,
+   "pitch_amp": 0.65,
+   "roll_amp": 0.2,
+   "gyro_rms_dps": [
+    3.1,
+    5.3,
+    3.8
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135506.csv",
+  "seg": "sysid squat_0.5Hz_P32",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.53,
+    "gain": 0.916,
+    "lag_deg": 17.8,
+    "lag_ms": 98.9,
+    "rms_err": 0.75
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.67,
+    "gain": 0.963,
+    "lag_deg": 12.9,
+    "lag_ms": 71.5,
+    "rms_err": 1.29
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.91,
+    "gain": 0.929,
+    "lag_deg": 18.7,
+    "lag_ms": 104.2,
+    "rms_err": 1.01
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.52,
+    "gain": 0.914,
+    "lag_deg": 17.6,
+    "lag_ms": 98.0,
+    "rms_err": 0.79
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.76,
+    "gain": 0.979,
+    "lag_deg": 11.5,
+    "lag_ms": 63.7,
+    "rms_err": 1.16
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.88,
+    "gain": 0.918,
+    "lag_deg": 17.6,
+    "lag_ms": 97.9,
+    "rms_err": 1.07
+   }
+  },
+  "imu": {
+   "pitch_pp": 19.92,
+   "roll_pp": 9.98,
+   "pitch_amp": 0.31,
+   "roll_amp": 0.35,
+   "gyro_rms_dps": [
+    3.1,
+    5.7,
+    3.8
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135506.csv",
+  "seg": "sysid squat_1.0Hz_P32",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 1.0,
+  "n": 63,
+  "marked": true,
+  "dur_s": 1.3,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.78,
+    "meas_amp": 2.66,
+    "gain": 0.957,
+    "lag_deg": 22.9,
+    "lag_ms": 63.6,
+    "rms_err": 0.95
+   },
+   "left_knee": {
+    "cmd_amp": 5.93,
+    "meas_amp": 5.9,
+    "gain": 0.996,
+    "lag_deg": 19.8,
+    "lag_ms": 55.0,
+    "rms_err": 1.7
+   },
+   "left_ankle": {
+    "cmd_amp": 3.15,
+    "meas_amp": 3.02,
+    "gain": 0.959,
+    "lag_deg": 24.2,
+    "lag_ms": 67.2,
+    "rms_err": 1.25
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.78,
+    "meas_amp": 2.64,
+    "gain": 0.951,
+    "lag_deg": 22.4,
+    "lag_ms": 62.1,
+    "rms_err": 0.95
+   },
+   "right_knee": {
+    "cmd_amp": 5.93,
+    "meas_amp": 5.92,
+    "gain": 0.999,
+    "lag_deg": 17.4,
+    "lag_ms": 48.3,
+    "rms_err": 1.49
+   },
+   "right_ankle": {
+    "cmd_amp": 3.15,
+    "meas_amp": 2.95,
+    "gain": 0.935,
+    "lag_deg": 22.3,
+    "lag_ms": 62.0,
+    "rms_err": 1.27
+   }
+  },
+  "imu": {
+   "pitch_pp": 17.6,
+   "roll_pp": 8.31,
+   "pitch_amp": 0.93,
+   "roll_amp": 0.57,
+   "gyro_rms_dps": [
+    3.0,
+    7.6,
+    2.8
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135621.csv",
+  "seg": "sysid squat_0.5Hz_P32",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.63,
+    "gain": 0.954,
+    "lag_deg": 15.6,
+    "lag_ms": 86.4,
+    "rms_err": 0.55
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.7,
+    "gain": 0.967,
+    "lag_deg": 12.4,
+    "lag_ms": 68.9,
+    "rms_err": 1.02
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.97,
+    "gain": 0.949,
+    "lag_deg": 15.7,
+    "lag_ms": 86.9,
+    "rms_err": 0.69
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.58,
+    "gain": 0.936,
+    "lag_deg": 14.3,
+    "lag_ms": 79.2,
+    "rms_err": 0.55
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.8,
+    "gain": 0.984,
+    "lag_deg": 10.8,
+    "lag_ms": 60.3,
+    "rms_err": 1.05
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.86,
+    "gain": 0.912,
+    "lag_deg": 16.2,
+    "lag_ms": 90.0,
+    "rms_err": 0.9
+   }
+  },
+  "imu": {
+   "pitch_pp": 15.0,
+   "roll_pp": 13.68,
+   "pitch_amp": 0.58,
+   "roll_amp": 0.28,
+   "gyro_rms_dps": [
+    2.5,
+    3.6,
+    3.4
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135621.csv",
+  "seg": "sysid squat_1.0Hz_P32",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 1.0,
+  "n": 250,
+  "marked": true,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.58,
+    "gain": 0.935,
+    "lag_deg": 21.7,
+    "lag_ms": 60.3,
+    "rms_err": 0.74
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.74,
+    "gain": 0.974,
+    "lag_deg": 18.7,
+    "lag_ms": 52.1,
+    "rms_err": 1.54
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.93,
+    "gain": 0.937,
+    "lag_deg": 21.9,
+    "lag_ms": 60.8,
+    "rms_err": 0.88
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.55,
+    "gain": 0.925,
+    "lag_deg": 19.3,
+    "lag_ms": 53.6,
+    "rms_err": 0.68
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.86,
+    "gain": 0.995,
+    "lag_deg": 17.0,
+    "lag_ms": 47.2,
+    "rms_err": 1.47
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.9,
+    "gain": 0.926,
+    "lag_deg": 21.7,
+    "lag_ms": 60.4,
+    "rms_err": 0.99
+   }
+  },
+  "imu": {
+   "pitch_pp": 16.64,
+   "roll_pp": 13.99,
+   "pitch_amp": 0.68,
+   "roll_amp": 0.22,
+   "gyro_rms_dps": [
+    3.6,
+    4.9,
+    4.5
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135621.csv",
+  "seg": "sysid squat_2.0Hz_P32",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 0.5,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.68,
+    "gain": 0.971,
+    "lag_deg": 34.3,
+    "lag_ms": 47.7,
+    "rms_err": 1.15
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.85,
+    "gain": 0.993,
+    "lag_deg": 33.8,
+    "lag_ms": 46.9,
+    "rms_err": 2.54
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.98,
+    "gain": 0.951,
+    "lag_deg": 33.4,
+    "lag_ms": 46.4,
+    "rms_err": 1.28
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.61,
+    "gain": 0.948,
+    "lag_deg": 29.6,
+    "lag_ms": 41.2,
+    "rms_err": 0.99
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.89,
+    "gain": 1.0,
+    "lag_deg": 29.6,
+    "lag_ms": 41.1,
+    "rms_err": 2.28
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.93,
+    "gain": 0.935,
+    "lag_deg": 31.5,
+    "lag_ms": 43.7,
+    "rms_err": 1.28
+   }
+  },
+  "imu": {
+   "pitch_pp": 16.24,
+   "roll_pp": 15.06,
+   "pitch_amp": 1.27,
+   "roll_amp": 0.97,
+   "gyro_rms_dps": [
+    4.7,
+    8.4,
+    4.2
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135621.csv",
+  "seg": "sysid sway_fb_0.5Hz_P32",
+  "kind": "sway_fb ankles \u00b12.5\u00b0",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 2.5,
+    "meas_amp": 2.39,
+    "gain": 0.958,
+    "lag_deg": 20.3,
+    "lag_ms": 112.6,
+    "rms_err": 0.72
+   },
+   "right_ankle": {
+    "cmd_amp": 2.5,
+    "meas_amp": 2.18,
+    "gain": 0.873,
+    "lag_deg": 19.1,
+    "lag_ms": 106.3,
+    "rms_err": 0.77
+   }
+  },
+  "imu": {
+   "pitch_pp": 15.66,
+   "roll_pp": 13.11,
+   "pitch_amp": 3.44,
+   "roll_amp": 0.04,
+   "gyro_rms_dps": [
+    2.1,
+    7.1,
+    3.4
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135621.csv",
+  "seg": "sysid sway_lr_0.5Hz_P32",
+  "kind": "sway_lr hip rolls \u00b13\u00b0",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.71,
+    "gain": 0.904,
+    "lag_deg": 18.2,
+    "lag_ms": 101.2,
+    "rms_err": 0.83
+   },
+   "right_hip_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.77,
+    "gain": 0.923,
+    "lag_deg": 15.3,
+    "lag_ms": 84.7,
+    "rms_err": 0.65
+   }
+  },
+  "imu": {
+   "pitch_pp": 9.02,
+   "roll_pp": 7.97,
+   "pitch_amp": 0.75,
+   "roll_amp": 1.99,
+   "gyro_rms_dps": [
+    4.9,
+    2.5,
+    1.4
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135621.csv",
+  "seg": "sysid sway_fb_1.0Hz_P32",
+  "kind": "sway_fb ankles \u00b12.5\u00b0",
+  "where": "table (standing)",
+  "period_s": 1.0,
+  "n": 71,
+  "marked": true,
+  "dur_s": 1.4,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 2.5,
+    "meas_amp": 2.44,
+    "gain": 0.977,
+    "lag_deg": 27.6,
+    "lag_ms": 76.7,
+    "rms_err": 1.0
+   },
+   "right_ankle": {
+    "cmd_amp": 2.5,
+    "meas_amp": 2.32,
+    "gain": 0.926,
+    "lag_deg": 24.3,
+    "lag_ms": 67.4,
+    "rms_err": 0.93
+   }
+  },
+  "imu": {
+   "pitch_pp": 19.55,
+   "roll_pp": 12.91,
+   "pitch_amp": 6.29,
+   "roll_amp": 0.51,
+   "gyro_rms_dps": [
+    3.5,
+    19.5,
+    4.4
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135812.csv",
+  "seg": "sysid squat_0.5Hz_P32",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.61,
+    "gain": 0.947,
+    "lag_deg": 15.9,
+    "lag_ms": 88.6,
+    "rms_err": 0.59
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.74,
+    "gain": 0.974,
+    "lag_deg": 12.6,
+    "lag_ms": 70.3,
+    "rms_err": 1.08
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.94,
+    "gain": 0.938,
+    "lag_deg": 16.6,
+    "lag_ms": 92.3,
+    "rms_err": 0.77
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.6,
+    "gain": 0.941,
+    "lag_deg": 14.4,
+    "lag_ms": 79.9,
+    "rms_err": 0.55
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.79,
+    "gain": 0.983,
+    "lag_deg": 10.9,
+    "lag_ms": 60.8,
+    "rms_err": 1.01
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.88,
+    "gain": 0.918,
+    "lag_deg": 16.6,
+    "lag_ms": 91.9,
+    "rms_err": 0.89
+   }
+  },
+  "imu": {
+   "pitch_pp": 17.18,
+   "roll_pp": 16.7,
+   "pitch_amp": 0.54,
+   "roll_amp": 0.31,
+   "gyro_rms_dps": [
+    3.4,
+    4.6,
+    4.4
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135812.csv",
+  "seg": "sysid squat_1.0Hz_P32",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 1.0,
+  "n": 250,
+  "marked": true,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.59,
+    "gain": 0.94,
+    "lag_deg": 21.9,
+    "lag_ms": 60.9,
+    "rms_err": 0.76
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.68,
+    "gain": 0.965,
+    "lag_deg": 18.9,
+    "lag_ms": 52.5,
+    "rms_err": 1.56
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.93,
+    "gain": 0.937,
+    "lag_deg": 22.3,
+    "lag_ms": 62.0,
+    "rms_err": 0.91
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.61,
+    "gain": 0.946,
+    "lag_deg": 19.3,
+    "lag_ms": 53.6,
+    "rms_err": 0.67
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.85,
+    "gain": 0.993,
+    "lag_deg": 16.9,
+    "lag_ms": 46.8,
+    "rms_err": 1.43
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.92,
+    "gain": 0.934,
+    "lag_deg": 21.4,
+    "lag_ms": 59.5,
+    "rms_err": 0.96
+   }
+  },
+  "imu": {
+   "pitch_pp": 15.52,
+   "roll_pp": 13.02,
+   "pitch_amp": 0.67,
+   "roll_amp": 0.31,
+   "gyro_rms_dps": [
+    3.5,
+    4.8,
+    4.0
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135812.csv",
+  "seg": "sysid squat_2.0Hz_P32",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 0.5,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.67,
+    "gain": 0.967,
+    "lag_deg": 34.4,
+    "lag_ms": 47.7,
+    "rms_err": 1.15
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.81,
+    "gain": 0.987,
+    "lag_deg": 34.1,
+    "lag_ms": 47.4,
+    "rms_err": 2.56
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 3.03,
+    "gain": 0.967,
+    "lag_deg": 33.6,
+    "lag_ms": 46.7,
+    "rms_err": 1.3
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.67,
+    "gain": 0.967,
+    "lag_deg": 29.4,
+    "lag_ms": 40.9,
+    "rms_err": 0.99
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.93,
+    "gain": 1.007,
+    "lag_deg": 29.9,
+    "lag_ms": 41.5,
+    "rms_err": 2.28
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 3.01,
+    "gain": 0.961,
+    "lag_deg": 32.3,
+    "lag_ms": 44.8,
+    "rms_err": 1.3
+   }
+  },
+  "imu": {
+   "pitch_pp": 19.11,
+   "roll_pp": 19.42,
+   "pitch_amp": 0.66,
+   "roll_amp": 0.7,
+   "gyro_rms_dps": [
+    4.7,
+    6.9,
+    4.5
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135812.csv",
+  "seg": "sysid sway_fb_0.5Hz_P32",
+  "kind": "sway_fb ankles \u00b12.5\u00b0",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 2.5,
+    "meas_amp": 2.35,
+    "gain": 0.94,
+    "lag_deg": 20.1,
+    "lag_ms": 111.9,
+    "rms_err": 0.74
+   },
+   "right_ankle": {
+    "cmd_amp": 2.5,
+    "meas_amp": 2.17,
+    "gain": 0.869,
+    "lag_deg": 19.2,
+    "lag_ms": 106.4,
+    "rms_err": 0.76
+   }
+  },
+  "imu": {
+   "pitch_pp": 16.3,
+   "roll_pp": 14.22,
+   "pitch_amp": 3.4,
+   "roll_amp": 0.05,
+   "gyro_rms_dps": [
+    2.0,
+    7.1,
+    3.1
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135812.csv",
+  "seg": "sysid sway_lr_0.5Hz_P32",
+  "kind": "sway_lr hip rolls \u00b13\u00b0",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.7,
+    "gain": 0.899,
+    "lag_deg": 18.1,
+    "lag_ms": 100.8,
+    "rms_err": 0.85
+   },
+   "right_hip_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.72,
+    "gain": 0.907,
+    "lag_deg": 15.0,
+    "lag_ms": 83.3,
+    "rms_err": 0.67
+   }
+  },
+  "imu": {
+   "pitch_pp": 9.5,
+   "roll_pp": 8.24,
+   "pitch_amp": 0.67,
+   "roll_amp": 1.93,
+   "gyro_rms_dps": [
+    4.8,
+    2.4,
+    1.4
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_135812.csv",
+  "seg": "sysid sway_lr_1.0Hz_P32",
+  "kind": "sway_lr hip rolls \u00b13\u00b0",
+  "where": "table (standing)",
+  "period_s": 1.0,
+  "n": 250,
+  "marked": true,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.73,
+    "gain": 0.909,
+    "lag_deg": 24.1,
+    "lag_ms": 66.9,
+    "rms_err": 1.05
+   },
+   "right_hip_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.77,
+    "gain": 0.923,
+    "lag_deg": 20.3,
+    "lag_ms": 56.4,
+    "rms_err": 0.79
+   }
+  },
+  "imu": {
+   "pitch_pp": 8.47,
+   "roll_pp": 9.3,
+   "pitch_amp": 1.23,
+   "roll_amp": 2.13,
+   "gyro_rms_dps": [
+    8.9,
+    4.5,
+    2.1
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_140205.csv",
+  "seg": "sysid squat_0.5Hz_P16",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.31,
+    "gain": 0.837,
+    "lag_deg": 27.6,
+    "lag_ms": 153.2,
+    "rms_err": 1.04
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.31,
+    "gain": 0.901,
+    "lag_deg": 21.0,
+    "lag_ms": 116.8,
+    "rms_err": 1.97
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.59,
+    "gain": 0.827,
+    "lag_deg": 30.0,
+    "lag_ms": 166.7,
+    "rms_err": 1.49
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.32,
+    "gain": 0.841,
+    "lag_deg": 23.9,
+    "lag_ms": 132.6,
+    "rms_err": 0.96
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.57,
+    "gain": 0.945,
+    "lag_deg": 19.2,
+    "lag_ms": 106.8,
+    "rms_err": 1.91
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.61,
+    "gain": 0.833,
+    "lag_deg": 31.5,
+    "lag_ms": 175.2,
+    "rms_err": 1.74
+   }
+  },
+  "imu": {
+   "pitch_pp": 18.86,
+   "roll_pp": 9.33,
+   "pitch_amp": 1.19,
+   "roll_amp": 0.29,
+   "gyro_rms_dps": [
+    2.8,
+    5.2,
+    4.4
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_140205.csv",
+  "seg": "sysid squat_1.0Hz_P16",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 1.0,
+  "n": 250,
+  "marked": true,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.25,
+    "gain": 0.815,
+    "lag_deg": 34.4,
+    "lag_ms": 95.7,
+    "rms_err": 1.18
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.39,
+    "gain": 0.916,
+    "lag_deg": 30.4,
+    "lag_ms": 84.5,
+    "rms_err": 2.63
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.45,
+    "gain": 0.783,
+    "lag_deg": 36.7,
+    "lag_ms": 102.0,
+    "rms_err": 1.56
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.29,
+    "gain": 0.832,
+    "lag_deg": 30.1,
+    "lag_ms": 83.7,
+    "rms_err": 1.07
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.57,
+    "gain": 0.946,
+    "lag_deg": 27.6,
+    "lag_ms": 76.7,
+    "rms_err": 2.49
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.4,
+    "gain": 0.766,
+    "lag_deg": 36.9,
+    "lag_ms": 102.5,
+    "rms_err": 1.73
+   }
+  },
+  "imu": {
+   "pitch_pp": 14.47,
+   "roll_pp": 13.46,
+   "pitch_amp": 1.76,
+   "roll_amp": 0.48,
+   "gyro_rms_dps": [
+    3.2,
+    6.8,
+    3.5
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_140205.csv",
+  "seg": "sysid squat_2.0Hz_P16",
+  "kind": "squat 2-6 mm",
+  "where": "table (standing)",
+  "period_s": 0.5,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.29,
+    "gain": 0.829,
+    "lag_deg": 50.7,
+    "lag_ms": 70.4,
+    "rms_err": 1.59
+   },
+   "left_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.2,
+    "gain": 0.883,
+    "lag_deg": 50.9,
+    "lag_ms": 70.7,
+    "rms_err": 3.77
+   },
+   "left_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.5,
+    "gain": 0.799,
+    "lag_deg": 49.5,
+    "lag_ms": 68.7,
+    "rms_err": 1.84
+   },
+   "right_hip_pitch": {
+    "cmd_amp": 2.76,
+    "meas_amp": 2.34,
+    "gain": 0.849,
+    "lag_deg": 42.9,
+    "lag_ms": 59.6,
+    "rms_err": 1.38
+   },
+   "right_knee": {
+    "cmd_amp": 5.89,
+    "meas_amp": 5.39,
+    "gain": 0.915,
+    "lag_deg": 45.5,
+    "lag_ms": 63.2,
+    "rms_err": 3.5
+   },
+   "right_ankle": {
+    "cmd_amp": 3.13,
+    "meas_amp": 2.4,
+    "gain": 0.767,
+    "lag_deg": 48.6,
+    "lag_ms": 67.5,
+    "rms_err": 1.94
+   }
+  },
+  "imu": {
+   "pitch_pp": 15.94,
+   "roll_pp": 14.86,
+   "pitch_amp": 1.53,
+   "roll_amp": 0.64,
+   "gyro_rms_dps": [
+    3.4,
+    9.0,
+    3.4
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_140205.csv",
+  "seg": "sysid sway_fb_0.5Hz_P16",
+  "kind": "sway_fb ankles \u00b12.5\u00b0",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_ankle": {
+    "cmd_amp": 2.5,
+    "meas_amp": 1.94,
+    "gain": 0.776,
+    "lag_deg": 35.3,
+    "lag_ms": 196.3,
+    "rms_err": 1.36
+   },
+   "right_ankle": {
+    "cmd_amp": 2.5,
+    "meas_amp": 1.75,
+    "gain": 0.7,
+    "lag_deg": 32.2,
+    "lag_ms": 179.0,
+    "rms_err": 1.41
+   }
+  },
+  "imu": {
+   "pitch_pp": 11.31,
+   "roll_pp": 12.22,
+   "pitch_amp": 2.74,
+   "roll_amp": 0.08,
+   "gyro_rms_dps": [
+    1.8,
+    6.8,
+    2.6
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_140205.csv",
+  "seg": "sysid sway_lr_0.5Hz_P16",
+  "kind": "sway_lr hip rolls \u00b13\u00b0",
+  "where": "table (standing)",
+  "period_s": 2.0,
+  "n": 250,
+  "marked": false,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.23,
+    "gain": 0.742,
+    "lag_deg": 30.7,
+    "lag_ms": 170.3,
+    "rms_err": 1.38
+   },
+   "right_hip_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.39,
+    "gain": 0.797,
+    "lag_deg": 25.4,
+    "lag_ms": 141.2,
+    "rms_err": 1.06
+   }
+  },
+  "imu": {
+   "pitch_pp": 11.07,
+   "roll_pp": 9.65,
+   "pitch_amp": 0.85,
+   "roll_amp": 1.74,
+   "gyro_rms_dps": [
+    4.4,
+    2.7,
+    1.2
+   ]
+  }
+ },
+ {
+  "src": "balance_probe_140205.csv",
+  "seg": "sysid sway_lr_1.0Hz_P16",
+  "kind": "sway_lr hip rolls \u00b13\u00b0",
+  "where": "table (standing)",
+  "period_s": 1.0,
+  "n": 250,
+  "marked": true,
+  "dur_s": 5.0,
+  "joints": {
+   "left_hip_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.3,
+    "gain": 0.767,
+    "lag_deg": 37.0,
+    "lag_ms": 102.7,
+    "rms_err": 1.63
+   },
+   "right_hip_roll": {
+    "cmd_amp": 3.0,
+    "meas_amp": 2.48,
+    "gain": 0.826,
+    "lag_deg": 32.0,
+    "lag_ms": 88.8,
+    "rms_err": 1.22
+   }
+  },
+  "imu": {
+   "pitch_pp": 10.4,
+   "roll_pp": 8.43,
+   "pitch_amp": 1.13,
+   "roll_amp": 1.87,
+   "gyro_rms_dps": [
+    7.9,
+    4.1,
+    1.7
+   ]
+  }
+ }
+]

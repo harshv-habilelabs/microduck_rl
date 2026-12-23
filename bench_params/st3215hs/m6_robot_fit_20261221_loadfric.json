@@ -1,0 +1,140 @@
+{
+  "_doc": "ST3215-HS BAM m6: m6_robot_fit_20261220_char.json (air fit, kept unchanged) with the load-dependent friction refit on LOADED robot logs, 2026-12-21, pose_study/loadfric_fit.py in the a03d7d23 deployment sim (StandSim, command delay, FeetechActuator). Only load_friction_external and load_friction_external_stribeck change: x0.6 (s_ext). The motor-side load terms stay at x1.0 (s_mot). Everything else is identical to the air fit. TRAIN: show_20261221_134044 (6 s rise sit->G), char_20261221_143440 (16 s glide friend->G and G->friend), char_20261220_151135 (squats 4 s and 1.5 s). HELD OUT: show_20261221_134459 (6 s rise). Loss = RMS(sim - robot tracking error) over knees, hip pitches and ankles + 0.5 RMS(pitch change difference); fall = 50.",
+  "bam": {
+    "kt": 1.662937458469079,
+    "R": 2.706068866512549,
+    "armature": 0.0031582444515316933,
+    "q_offset": 0.0,
+    "friction_base": 0.05359183997186748,
+    "friction_stribeck": 1.53142610115594e-08,
+    "load_friction_motor": 3.597343398949672e-08,
+    "load_friction_external": 0.14741656312401266,
+    "load_friction_motor_stribeck": 0.22950913145531146,
+    "load_friction_external_stribeck": 0.2450113158496603,
+    "load_friction_motor_quad": 0.002827749017915071,
+    "load_friction_external_quad": 0.0010948446031101239,
+    "dtheta_stribeck": 0.2730750305347245,
+    "alpha": 9.985459798456905,
+    "friction_viscous": 0.0411882205353389,
+    "model": "m6",
+    "actuator": "st3215hs_sim"
+  },
+  "kp_scale": 0.8421365303153551,
+  "delay_ms": 12.790014469419194,
+  "vin": 12.1,
+  "duty_slew_per_s": 7.705453733811314,
+  "max_current_a": 1.5,
+  "replay": {
+    "kt": 1.662937458469079,
+    "R": 2.706068866512549,
+    "armature": 0.0031582444515316933,
+    "friction_base": 0.05359183997186748,
+    "friction_viscous": 0.0411882205353389,
+    "load_friction_scale": 1.4373720059520276,
+    "kp_scale": 0.8421365303153551,
+    "delay_ms": 12.790014469419194,
+    "duty_slew": 7.705453733811314,
+    "max_current": 1.5,
+    "kp": 26.948368970091362
+  },
+  "fit": {
+    "evals": 250,
+    "train_loss_deg": 0.7532554014369869,
+    "sub": 1,
+    "use_vin": false
+  },
+  "report_md": "### per joint (old = 12-19 params, new = this fit)\n\n| joint | role | old RMS / peak err deg | new RMS / peak err deg |\n|---|---|---|---|\n| left_hip_yaw | train | 2.46 / 5.66 | 0.68 / 0.43 |\n| left_hip_yaw | valid | 2.81 / 10.70 | 0.95 / 3.81 |\n| left_hip_roll | train | 1.56 / 0.96 | 0.67 / 0.33 |\n| left_hip_roll | valid | 1.82 / 6.84 | 0.40 / 0.21 |\n| left_hip_pitch | train | 3.69 / 10.18 | 0.76 / 2.12 |\n| left_hip_pitch | valid | 9.24 / 17.45 | 1.19 / 2.80 |\n| left_knee | train | 2.51 / 7.02 | 0.77 / 0.97 |\n| left_knee | valid | 6.08 / 9.44 | 1.13 / 2.60 |\n| left_ankle | train | 2.97 / 8.95 | 0.81 / 1.33 |\n| left_ankle | valid | 11.55 / 44.19 | 1.17 / 5.99 |\n| neck_pitch | train | 5.14 / 12.99 | 0.83 / 2.80 |\n| neck_pitch | valid | 19.05 / 51.58 | 1.82 / 8.62 |\n| right_hip_yaw | valid | 3.23 / 7.43 | 0.72 / 1.30 |\n| right_hip_roll | valid | 1.80 / 3.48 | 0.56 / 0.25 |\n| right_hip_pitch | valid | 9.46 / 15.56 | 1.18 / 2.91 |\n| right_knee | valid | 3.34 / 7.12 | 0.88 / 1.42 |\n| right_ankle | valid | 4.65 / 10.05 | 1.04 / 2.07 |\n| **all** | train | **3.26 / 7.63** | **0.75 / 1.33** |\n| **all** | valid | **8.34 / 16.71** | **1.07 / 2.91** |",
+  "changes_vs_20261219": {
+    "kt": [
+      1.0971891296816845,
+      1.662937458469079
+    ],
+    "R": [
+      2.750221657033447,
+      2.706068866512549
+    ],
+    "armature": [
+      0.0050082324974146,
+      0.0031582444515316933
+    ],
+    "friction_base": [
+      0.05094345271424275,
+      0.05359183997186748
+    ],
+    "friction_viscous": [
+      0.03399113387998922,
+      0.0411882205353389
+    ],
+    "load_friction_scale": [
+      1.0,
+      1.4373720059520276
+    ],
+    "kp_scale": [
+      1.0,
+      0.8421365303153551
+    ],
+    "delay_ms": [
+      17.436331376432097,
+      12.790014469419194
+    ],
+    "duty_slew": [
+      4.568516322864172,
+      7.705453733811314
+    ],
+    "max_current": [
+      1.5,
+      1.5
+    ]
+  },
+  "notes": {
+    "delay_ms": "from t_write (start of the goal write, ~12.5 ms after t_read); loss 0.818/0.768/0.753/0.809/0.971 deg at 4/8/12.8/18/25 ms. 12-19 value (17.4) used a different reference (200 Hz cmd time, q 1 ms after).",
+    "no_load_speed_rad_s": [
+      11.028180714395559,
+      7.276280859738051
+    ],
+    "stall_torque_at_1.5A_Nm": [
+      1.6457836945225268,
+      2.4944061877036185
+    ],
+    "vin": "12.1 kept: servo volt register median 12.10 V; <11.8 V in 0.6% of rows, scattered (also with torque off) = ripple/reading, not load sag; per-block measured vin changes valid RMS by <0.01 deg",
+    "backlash": "not fitted. Sim XML backlash 2.0 deg total (+-1 deg passive joints) but the sim encoder (link side) shows only 0.6 deg reversal band in the triangle test (gravity keeps the play loaded); real 0.9-1.5 deg. Old and new params both 0.6.",
+    "p16": "kp_scale fitted at P32 only; P16 blocks (valid) got worse: step 0.55->0.84, chirp 0.80->1.21 deg RMS",
+    "trunk": "held by hand: gyro rms 6-8 deg/s, tilt median 4.8 deg (p95 11); not modelled",
+    "goal_speed": "v3400/v1500 replayed with FeetechActuator.target_speed = register x 2pi/4096 rad/s (diagnostic; policy uses 0)"
+  },
+  "loadfric_refit_20261221": {
+    "s_ext": 0.6,
+    "s_mot": 1.0,
+    "band_within_0p15_of_best": {
+      "s_ext_at_s_mot_1": [
+        0.3,
+        0.8
+      ],
+      "s_mot_at_s_ext_0p5_to_0p7": [
+        0.5,
+        1.0
+      ]
+    },
+    "cliff": "s_ext 0.9: 6 s rise rocks 4 deg; s_ext 1.0 (the air fit): the 6 s rise falls forward with the knee pinned at the 1.5 A cap; robot: 1.0-1.4 deg",
+    "train_loss": {
+      "old_1_1": "fall (riseA)",
+      "new_0p6_1": 5.35,
+      "zero_ext": 5.68
+    },
+    "heldout_riseB": {
+      "old_1_1": "fall",
+      "new_0p6_1": {
+        "loss": 1.416,
+        "pitch_peak_sim": 1.35,
+        "pitch_peak_robot": 0.96
+      },
+      "zero_ext": {
+        "loss": 1.375,
+        "pitch_peak_sim": 0.29,
+        "pitch_peak_robot": 0.96
+      }
+    },
+    "floor": "joint-error floor about 1.0 deg in every setting (moving rows; static hold errors <= 0.9 deg): not load friction",
+    "identifiability": "weak: the loss is flat for s_ext 0.3-0.8; the fall boundary near 0.95 and the rise pitch peak set the value"
+  }
+}

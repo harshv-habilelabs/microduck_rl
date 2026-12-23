@@ -1,0 +1,50 @@
+t,kind,text
+0.0297,say,"characterisation: still_air, joints, p16, head, still_table, squat, loadsweep, neck_sweep, trunk_roll, yaw_turn; about 24 min powered. Ctrl+C stops at any moment."
+0.0650,gain,"P=32 on ['left_hip_yaw', 'left_hip_roll', 'left_hip_pitch', 'left_knee', 'left_ankle', 'neck_pitch', 'right_hip_yaw', 'right_hip_roll', 'right_hip_pitch', 'right_knee', 'right_ankle'] (read back)"
+0.0654,say,ST3215 P gain set to 32 on all 11 (was [16]); restored at the end
+0.0657,ask,"AIR part, in blocks under 2 min with a rest prompt before each: hold the robot by the trunk (or on a stand), FEET FREE, nothing near the legs. Enter:"
+33.1081,answer,
+33.1090,say,  10 s torque OFF: keep the robot still (encoder and IMU noise)
+45.2897,say,"  10 s torque ON at HOME, keep it still"
+55.3160,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT left_hip_yaw, about 80 s (steps, wiggles, full speed, slow back-and-forth). Hold it in the air, feet free. Enter = go, [s] skip:"
+160.7014,answer,[c[c[c[c[c[d[d[d[d[d
+222.5864,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT left_hip_roll, about 80 s (steps, wiggles, full speed, slow back-and-forth). Hold it in the air, feet free. Enter = go, [s] skip:"
+269.5753,answer,
+327.2582,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT left_hip_pitch, about 80 s (steps, wiggles, full speed, slow back-and-forth). Hold it in the air, feet free. Enter = go, [s] skip:"
+345.1386,answer,
+411.1346,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT left_knee, about 80 s (steps, wiggles, full speed, slow back-and-forth). Hold it in the air, feet free. Enter = go, [s] skip:"
+418.4512,answer,
+484.4404,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT left_ankle, about 80 s (steps, wiggles, full speed, slow back-and-forth). Hold it in the air, feet free. Enter = go, [s] skip:"
+490.9468,answer,
+556.9852,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT neck_pitch, about 80 s (steps, wiggles, full speed, slow back-and-forth). Hold it in the air, feet free. Enter = go, [s] skip:"
+574.0339,answer,
+640.0275,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT right_hip_yaw, about 80 s (steps, wiggles, full speed, slow back-and-forth). Hold it in the air, feet free. Enter = go, [s] skip:"
+654.8953,answer,
+716.7610,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT right_hip_roll, about 80 s (steps, wiggles, full speed, slow back-and-forth). Hold it in the air, feet free. Enter = go, [s] skip:"
+718.3106,answer,
+775.9673,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT right_hip_pitch, about 80 s (steps, wiggles, full speed, slow back-and-forth). Hold it in the air, feet free. Enter = go, [s] skip:"
+779.7803,answer,
+845.7044,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT right_knee, about 80 s (steps, wiggles, full speed, slow back-and-forth). Hold it in the air, feet free. Enter = go, [s] skip:"
+853.3311,answer,
+919.4009,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT right_ankle, about 80 s (steps, wiggles, full speed, slow back-and-forth). Hold it in the air, feet free. Enter = go, [s] skip:"
+921.8684,answer,
+987.7838,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT left_knee at P16, about 35 s. Hold it in the air. Enter = go, [s] skip:"
+992.5264,answer,
+992.5288,gain,P=16 on ['left_knee'] (read back)
+1013.7893,gain,P=32 on ['left_knee'] (read back)
+1013.7898,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT left_hip_pitch at P16, about 35 s. Hold it in the air. Enter = go, [s] skip:"
+1021.0774,answer,
+1021.0817,gain,P=16 on ['left_hip_pitch'] (read back)
+1042.2662,gain,P=32 on ['left_hip_pitch'] (read back)
+1042.2667,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT head_pitch, about 25 s. Hold it in the air. Enter = go, [s] skip:"
+1053.5041,answer,
+1073.9100,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT head_yaw, about 25 s. Hold it in the air. Enter = go, [s] skip:"
+1085.7950,answer,
+1106.1721,ask,"  REST if you need it: it holds HOME, so you can set it down on its feet or lay it down. Each block is under 2 min. |   NEXT head_roll, about 25 s. Hold it in the air. Enter = go, [s] skip:"
+1110.1431,answer,
+1130.4998,ask,"TABLE part: put it down, BOTH SOLES FLAT (if they cannot be flat: Ctrl+C and say which edge is up), hands off, hand near. Enter:"
+1168.9399,say, | *** STOP: Ctrl+C
+1168.9470,ask,"Robot is HOLDING its pose. [h] ramp to HOME first, [Enter] release torque:"
+1172.3986,answer,
+1172.4089,say,torque released
+1172.4334,end,ended rc=130

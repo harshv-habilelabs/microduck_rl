@@ -1,0 +1,44 @@
+{
+ "tag": "bu_friend",
+ "scene": [
+  "bu",
+  "robot",
+  "scene_walk_backlash_nobatt.xml"
+ ],
+ "pose": "friend",
+ "offsets_deg": {},
+ "spawn_pitch_deg": -3.3,
+ "spawn_trunk_z_mm": 150.8,
+ "tips": {
+  "neck_-15": {
+   "back": 4.0,
+   "forward": -14.0
+  },
+  "neck_0": {
+   "back": 1.0,
+   "forward": -16.0
+  },
+  "neck_+15": {
+   "back": null,
+   "forward": null
+  }
+ },
+ "still": {
+  "pitch_deg": -3.94,
+  "roll_deg": -1.21,
+  "spawn_pitch_deg": -3.3,
+  "spawn_roll_deg": 0.0,
+  "spawn_sole_gap_mm": -0.02,
+  "trunk_z_m": 0.15
+ },
+ "roll_per_hip_roll": {
+  "slope": 0.6015349744080499,
+  "signed_slope": 0.6015349744080499,
+  "reached_deg": [
+   -5.0,
+   10.0
+  ],
+  "max_dev_from_line_deg": 0.32979307603361974
+ },
+ "secs": 31
+}

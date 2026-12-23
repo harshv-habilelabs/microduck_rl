@@ -1,0 +1,153 @@
+{
+ "_doc": "sim a03d7d23 clean archive (elliptic contact, impratio 10, total CoM shift 11.8 mm); same procedures as suite_pred_f11db929.json: tips = LEFT-joint (or neck) lean in deg at the first tipping step; sens = shift of the prediction for each cause (None = beyond the cap/range or not run). Scripts pose_study/tipj.py, tipr.py pinned to the a03d7d23 archive; driver scratchpad pred03/run_all.sh. Written 2026-12-21, before any robot run.",
+ "causes": {
+  "com10": "trunk CoM 10 mm forward",
+  "comup10": "trunk CoM 10 mm higher",
+  "head30": "head 30 g heavier",
+  "ankle3": "ankle zero +3 deg",
+  "hip3": "hip-pitch zero +3 deg",
+  "latcom10": "trunk CoM 10 mm left",
+  "latcom-10": "trunk CoM 10 mm right",
+  "hr1": "hip-roll zero +1 deg (both)",
+  "footw2": "sole edges 2 mm further out"
+ },
+ "tests": {
+  "tip ankles back": {
+   "predicted": 8.0,
+   "unit": "deg",
+   "kind": "tip",
+   "sens": {
+    "com10": 0.5,
+    "ankle3": -3.0,
+    "hip3": -1.5,
+    "comup10": -0.5,
+    "head30": -0.5
+   }
+  },
+  "tip ankles forward": {
+   "predicted": -10.0,
+   "unit": "deg",
+   "kind": "tip",
+   "sens": {
+    "com10": 1.0,
+    "ankle3": -3.0,
+    "hip3": -1.0,
+    "comup10": 0.5,
+    "head30": 0.5
+   }
+  },
+  "tip knees back": {
+   "predicted": -11.0,
+   "unit": "deg",
+   "kind": "tip",
+   "sens": {
+    "com10": -1.5,
+    "ankle3": 4.5,
+    "hip3": 1.5,
+    "comup10": 0.0,
+    "head30": 0.5
+   }
+  },
+  "tip knees forward": {
+   "predicted": 15.0,
+   "unit": "deg",
+   "kind": "tip",
+   "sens": {
+    "com10": -1.5,
+    "ankle3": 4.5,
+    "hip3": 1.5,
+    "comup10": -0.5,
+    "head30": -1.0
+   }
+  },
+  "tip hips back": {
+   "predicted": 19.0,
+   "unit": "deg",
+   "kind": "tip",
+   "sens": {
+    "com10": 2.0,
+    "ankle3": -6.5,
+    "hip3": -2.5,
+    "comup10": -0.5,
+    "head30": -1.5
+   }
+  },
+  "tip hips forward": {
+   "predicted": -28.5,
+   "unit": "deg",
+   "kind": "tip",
+   "sens": {
+    "com10": 3.0,
+    "ankle3": -10.5,
+    "hip3": -3.0,
+    "comup10": 1.5,
+    "head30": 3.5
+   }
+  },
+  "tip hips neck+15 back": {
+   "predicted": 12.5,
+   "unit": "deg",
+   "kind": "tip",
+   "sens": {
+    "com10": 2.5,
+    "ankle3": -7.5,
+    "hip3": -3.0,
+    "comup10": -1.0,
+    "head30": -2.0
+   }
+  },
+  "tip hips neck+15 forward": {
+   "predicted": -40.0,
+   "unit": "deg",
+   "kind": "tip",
+   "sens": {
+    "com10": 3.0,
+    "ankle3": null,
+    "hip3": null,
+    "comup10": 2.0,
+    "head30": 3.5
+   }
+  },
+  "tip neck forward": {
+   "predicted": -51.0,
+   "unit": "deg",
+   "kind": "tip",
+   "sens": {
+    "com10": 6.0,
+    "ankle3": -24.0,
+    "hip3": -6.0,
+    "comup10": 0.0,
+    "head30": 8.0
+   }
+  },
+  "side lean left IMU roll at 8": {
+   "predicted": 5.29,
+   "unit": "deg",
+   "kind": "lean",
+   "sens": {
+    "latcom10": 0.06,
+    "latcom-10": -0.12,
+    "hr1": -0.07,
+    "footw2": 0.11
+   }
+  },
+  "side lean right IMU roll at 8": {
+   "predicted": -5.1,
+   "unit": "deg",
+   "kind": "lean",
+   "sens": {
+    "latcom10": 0.04,
+    "latcom-10": -0.11,
+    "hr1": -0.09,
+    "footw2": -0.09
+   }
+  },
+  "G still pitch": {
+   "predicted": -3.27,
+   "unit": "deg",
+   "kind": "still",
+   "sens": {},
+   "note": "sim IMU pitch standing still in G before the ankle tip (tipj ref); the robot read -2.71 (still_pose_deg_G)"
+  }
+ }
+}

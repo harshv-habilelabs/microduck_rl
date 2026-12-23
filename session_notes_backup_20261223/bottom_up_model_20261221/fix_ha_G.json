@@ -1,0 +1,49 @@
+{
+ "tag": "fix_ha_G",
+ "scene": [
+  "bu",
+  "robot",
+  "scene_walk_backlash_nobatt.xml"
+ ],
+ "pose": "G",
+ "offsets_deg": {
+  "left_hip_pitch": 10.3,
+  "right_hip_pitch": -10.3,
+  "left_ankle": -10.3,
+  "right_ankle": 10.3
+ },
+ "spawn_pitch_deg": -3.4,
+ "spawn_trunk_z_mm": 143.2,
+ "tips": {
+  "neck_-15": {
+   "back": 11.0,
+   "forward": -7.5
+  },
+  "neck_0": {
+   "back": 8.5,
+   "forward": -10.0
+  },
+  "neck_+15": {
+   "back": 6.0,
+   "forward": -13.0
+  }
+ },
+ "still": {
+  "pitch_deg": -3.24,
+  "roll_deg": -1.62,
+  "spawn_pitch_deg": -3.4,
+  "spawn_roll_deg": 0.0,
+  "spawn_sole_gap_mm": 0.5,
+  "trunk_z_m": 0.14
+ },
+ "roll_per_hip_roll": {
+  "slope": 0.6067849080841825,
+  "signed_slope": 0.6067849080841825,
+  "reached_deg": [
+   -10.0,
+   10.0
+  ],
+  "max_dev_from_line_deg": 0.27609169502139475
+ },
+ "secs": 28
+}

@@ -1,69 +1,18 @@
 {
  "parts": {
-  "neck_cap": {
-   "body": "neck",
-   "kind": "printed",
-   "volume_cm3": 2.748,
-   "bbox": [
-    [
-     16.4,
-     -15.0,
-     63.1
-    ],
-    [
-     46.2,
-     15.0,
-     73.1
-    ]
-   ]
-  },
-  "neck_arm": {
-   "body": "neck",
-   "kind": "printed",
-   "volume_cm3": 2.122,
-   "bbox": [
-    [
-     20.3,
-     13.5,
-     71.1
-    ],
-    [
-     42.3,
-     17.5,
-     107.0
-    ]
-   ]
-  },
-  "head_pitch_horn": {
-   "body": "neck",
-   "kind": "horn",
-   "volume_cm3": 0.783,
-   "bbox": [
-    [
-     21.3,
-     12.0,
-     86.0
-    ],
-    [
-     41.3,
-     14.5,
-     106.0
-    ]
-   ]
-  },
   "pod_sleeve": {
    "body": "neck_pitch",
    "kind": "printed",
-   "volume_cm3": 4.625,
+   "volume_cm3": 5.656,
    "bbox": [
     [
-     8.85,
-     -16.41,
+     8.7,
+     -21.6,
      87.55
     ],
     [
-     43.8,
-     11.4,
+     44.8,
+     11.3,
      104.45
     ]
    ]
@@ -71,153 +20,255 @@
   "head_pitch_servo": {
    "body": "neck_pitch",
    "kind": "scs0009",
-   "volume_cm3": 7.455,
+   "volume_cm3": 6.875,
    "bbox": [
     [
-     9.35,
-     -14.01,
-     89.95
+     9.3,
+     -14.0,
+     89.9
     ],
     [
-     41.85,
-     14.5,
-     102.05
+     42.1,
+     14.6,
+     102.1
     ]
    ]
   },
   "head_yaw_horn": {
    "body": "neck_pitch",
    "kind": "horn",
-   "volume_cm3": 0.783,
+   "volume_cm3": 0.306,
    "bbox": [
     [
-     21.3,
-     -10.0,
-     104.45
+     14.05,
+     -2.95,
+     103.65
     ],
     [
-     41.3,
-     10.0,
-     106.95
+     48.55,
+     2.95,
+     108.05
+    ]
+   ]
+  },
+  "neck_cap": {
+   "body": "neck",
+   "kind": "printed",
+   "volume_cm3": 3.254,
+   "bbox": [
+    [
+     16.4,
+     -21.1,
+     63.1
+    ],
+    [
+     46.2,
+     18.85,
+     73.1
+    ]
+   ]
+  },
+  "neck_arm": {
+   "body": "neck",
+   "kind": "printed",
+   "volume_cm3": 2.379,
+   "bbox": [
+    [
+     19.3,
+     15.35,
+     71.1
+    ],
+    [
+     43.3,
+     18.85,
+     102.0
+    ]
+   ]
+  },
+  "neck_arm_idle": {
+   "body": "neck",
+   "kind": "printed",
+   "volume_cm3": 1.574,
+   "bbox": [
+    [
+     22.3,
+     -21.1,
+     73.1
+    ],
+    [
+     40.3,
+     -13.6,
+     102.5
+    ]
+   ]
+  },
+  "head_pitch_horn": {
+   "body": "neck",
+   "kind": "horn",
+   "volume_cm3": 0.306,
+   "bbox": [
+    [
+     14.05,
+     11.75,
+     93.05
+    ],
+    [
+     48.55,
+     16.15,
+     98.95
     ]
    ]
   },
   "roll_bracket": {
    "body": "yaw_roll_motion",
    "kind": "printed",
-   "volume_cm3": 3.736,
+   "volume_cm3": 1.063,
    "bbox": [
     [
-     20.94,
-     -11.0,
-     107.45
+     21.95,
+     -12.0,
+     112.35
     ],
     [
-     51.05,
-     11.0,
-     137.36
+     39.35,
+     12.0,
+     127.05
     ]
    ]
   },
   "head_yaw_servo": {
    "body": "yaw_roll_motion",
    "kind": "scs0009",
-   "volume_cm3": 7.455,
+   "volume_cm3": 6.875,
    "bbox": [
     [
-     20.75,
-     -6.05,
-     106.45
+     20.5,
+     -6.1,
+     105.2
     ],
     [
-     53.25,
-     6.05,
-     134.96
+     53.3,
+     6.1,
+     133.8
     ]
    ]
   },
   "head_roll_horn": {
    "body": "yaw_roll_motion",
    "kind": "horn",
-   "volume_cm3": 0.783,
+   "volume_cm3": 0.306,
    "bbox": [
     [
-     18.44,
-     -10.0,
-     108.45
+     18.35,
+     -17.25,
+     118.1
     ],
     [
-     20.94,
-     10.0,
-     128.45
+     22.75,
+     17.25,
+     124.0
     ]
    ]
   },
   "head_roll_servo": {
    "body": "jaw_soft",
    "kind": "scs0009",
-   "volume_cm3": 7.455,
+   "volume_cm3": 6.875,
    "bbox": [
     [
-     -9.57,
-     -21.95,
-     112.4
+     -7.4,
+     -22.0,
+     114.95
     ],
     [
-     18.94,
-     10.55,
-     124.5
-    ]
-   ]
-  },
-  "roll_bulkhead": {
-   "body": "jaw_soft",
-   "kind": "printed",
-   "volume_cm3": 1.977,
-   "bbox": [
-    [
-     5.29,
-     -36.59,
-     110.4
-    ],
-    [
-     7.29,
-     36.59,
-     128.5
+     21.2,
+     10.8,
+     127.15
     ]
    ]
   },
   "jaw_servo": {
    "body": "jaw_soft",
    "kind": "scs0009",
-   "volume_cm3": 7.277,
+   "volume_cm3": 6.746,
    "bbox": [
     [
-     41.89,
-     -30.6,
-     119.35
+     51.4,
+     -35.9,
+     117.0
     ],
     [
-     70.4,
-     -18.5,
-     142.65
+     63.6,
+     -7.3,
+     145.0
     ]
    ]
   },
-  "jaw_servo_cradle": {
+  "jaw_horn": {
    "body": "jaw_soft",
-   "kind": "printed",
-   "volume_cm3": 4.673,
+   "kind": "horn",
+   "volume_cm3": 0.306,
    "bbox": [
     [
-     39.49,
-     -33.0,
-     116.95
+     40.25,
+     -37.45,
+     120.05
     ],
     [
-     69.9,
-     -16.1,
-     145.05
+     74.75,
+     -33.05,
+     125.95
+    ]
+   ]
+  },
+  "roll_bulkhead": {
+   "body": "jaw_soft",
+   "kind": "printed",
+   "volume_cm3": 1.34,
+   "bbox": [
+    [
+     7.45,
+     -36.98,
+     113.0
+    ],
+    [
+     9.45,
+     36.98,
+     127.1
+    ]
+   ]
+  },
+  "jaw_servo_mount": {
+   "body": "jaw_soft",
+   "kind": "printed",
+   "volume_cm3": 0.875,
+   "bbox": [
+    [
+     48.95,
+     -24.16,
+     107.4
+    ],
+    [
+     66.05,
+     -16.15,
+     146.6
+    ]
+   ]
+  },
+  "jaw_pin_post": {
+   "body": "jaw_soft",
+   "kind": "printed",
+   "volume_cm3": 1.217,
+   "bbox": [
+    [
+     52.5,
+     30.15,
+     107.4
+    ],
+    [
+     62.5,
+     39.45,
+     127.0
     ]
    ]
   },
@@ -246,12 +297,12 @@
     [
      -9.0,
      -20.0,
-     130.0
+     127.6
     ],
     [
      15.0,
      20.0,
-     137.0
+     134.6
     ]
    ]
   },
@@ -261,14 +312,14 @@
    "volume_cm3": 1.005,
    "bbox": [
     [
-     -8.0,
-     -9.15,
-     137.5
+     4.0,
+     8.0,
+     112.5
     ],
     [
-     10.3,
-     9.15,
-     140.5
+     7.0,
+     26.3,
+     130.8
     ]
    ]
   },
@@ -326,12 +377,12 @@
   "shell_bottom_head_shell": {
    "body": "jaw_soft",
    "kind": "printed",
-   "volume_cm3": 15.195,
+   "volume_cm3": 12.928,
    "bbox": [
     [
      -22.28,
      -43.59,
-     105.42
+     105.48
     ],
     [
      88.63,
@@ -343,7 +394,7 @@
   "shell_face_part": {
    "body": "jaw_soft",
    "kind": "printed",
-   "volume_cm3": 4.993,
+   "volume_cm3": 5.068,
    "bbox": [
     [
      72.06,
@@ -351,7 +402,7 @@
      116.32
     ],
     [
-     83.93,
+     84.0,
      41.55,
      158.71
     ]
@@ -360,17 +411,17 @@
   "shell_jaw": {
    "body": "jaw_soft",
    "kind": "printed",
-   "volume_cm3": 8.025,
+   "volume_cm3": 7.104,
    "bbox": [
     [
-     22.85,
+     43.3,
      -43.42,
      104.78
     ],
     [
      88.12,
      43.42,
-     132.75
+     130.0
     ]
    ]
   },
@@ -428,7 +479,7 @@
   "shell_top_head_shell": {
    "body": "jaw_soft",
    "kind": "printed",
-   "volume_cm3": 25.613,
+   "volume_cm3": 22.683,
    "bbox": [
     [
      -22.28,
@@ -439,6 +490,23 @@
      94.28,
      43.59,
      161.1
+    ]
+   ]
+  },
+  "shell_jaw_side_cover": {
+   "body": "jaw_soft",
+   "kind": "printed",
+   "volume_cm3": 0.943,
+   "bbox": [
+    [
+     22.85,
+     -42.31,
+     107.2
+    ],
+    [
+     46.0,
+     42.31,
+     132.75
     ]
    ]
   }
@@ -455,9 +523,9 @@
    104.45
   ],
   "head_roll": [
-   20.94,
+   21.950000000000003,
    0.0,
-   118.45
+   121.05000000000001
   ]
  },
  "sites": {
@@ -489,7 +557,29 @@
   "GAP": 0.4,
   "WALL": 2.0,
   "FLOOR_HOLE_R": 30.0,
-  "ROLL_ABOVE_YAW": 14.0
+  "ROLL_ABOVE_YAW": 16.6,
+  "JAW_LAYOUT": "front",
+  "HEX": {
+   "flats": 5.5,
+   "rib": 1.6,
+   "margin": 2.6,
+   "cells": {
+    "roll_bulkhead": 2,
+    "jaw_servo_mount": 0,
+    "shell_bottom_head_shell": 7,
+    "shell_top_head_shell": 65
+   }
+  }
+ },
+ "visual": {
+  "head_pitch_servo": "../visual/head_pitch_servo.stl",
+  "head_yaw_horn": "../visual/head_yaw_horn.stl",
+  "head_pitch_horn": "../visual/head_pitch_horn.stl",
+  "head_yaw_servo": "../visual/head_yaw_servo.stl",
+  "head_roll_horn": "../visual/head_roll_horn.stl",
+  "head_roll_servo": "../visual/head_roll_servo.stl",
+  "jaw_servo": "../visual/jaw_servo.stl",
+  "jaw_horn": "../visual/jaw_horn.stl"
  },
  "servos": {
   "head_pitch": {
@@ -520,7 +610,7 @@
    "tip": [
     31.3,
     0.0,
-    106.45
+    105.3
    ],
    "R": [
     [
@@ -542,9 +632,9 @@
   },
   "head_roll": {
    "tip": [
-    18.94,
+    21.1,
     0.0,
-    118.45
+    121.05
    ],
    "R": [
     [
@@ -566,16 +656,11 @@
   },
   "jaw": {
    "tip": [
-    70.4,
-    -24.55,
-    125.3
+    57.5,
+    -35.8,
+    123.0
    ],
    "R": [
-    [
-     0.0,
-     -1.0,
-     0.0
-    ],
     [
      1.0,
      -0.0,
@@ -583,10 +668,26 @@
     ],
     [
      0.0,
+     1.0,
+     0.0
+    ],
+    [
+     -0.0,
      -0.0,
      1.0
     ]
    ]
+  }
+ },
+ "notes": {
+  "jaw": {
+   "layout": "front",
+   "hinge": [
+    57.5,
+    null,
+    123.0
+   ],
+   "drive": "direct, horn screwed to the left cheek"
   }
  }
 }

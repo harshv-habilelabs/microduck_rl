@@ -1,0 +1,424 @@
+{
+ "axis_check_deg": {
+  "yaw2roll": 1e-06,
+  "hip_l": 2e-06,
+  "upper_leg_left": 2e-06,
+  "leg": 2e-06,
+  "ankle_left": 2e-06,
+  "bearing_roll": 1e-06,
+  "hip_l_2": 2e-06,
+  "upper_leg_right": 2e-06,
+  "leg_2": 2e-06,
+  "ankle_right": 2e-06,
+  "neck": 1e-06,
+  "neck_pitch": 3e-06,
+  "yaw_roll_motion": 3e-06,
+  "jaw_soft": 1e-05
+ },
+ "bodies": {
+  "trunk_base": {
+   "mass_g": 256.96,
+   "com_mm": [
+    -14.25,
+    -0.78,
+    17.88
+   ],
+   "parts_g": {
+    "Body_Left": 19.69,
+    "Body_Right": 19.37,
+    "Body_Base_Plate": 4.53,
+    "BatteryHolder": 8.39,
+    "IMU Holder": 1.18,
+    "Body Inside M left": 68.0,
+    "Body Inside M Right": 68.0,
+    "elec_ubec_l": 18.0,
+    "elec_ubec_r": 18.0,
+    "elec_gy521": 1.8,
+    "elec_torso_wiring": 30.0
+   }
+  },
+  "yaw2roll": {
+   "mass_g": 74.19,
+   "com_mm": [
+    0.14,
+    -3.18,
+    27.93
+   ],
+   "parts_g": {
+    "Hip_MotorPlate_Left": 1.78,
+    "Yaw_To_Roll_Left": 4.42,
+    "Yaw to Roll Motor Left": 68.0
+   }
+  },
+  "hip_l": {
+   "mass_g": 7.04,
+   "com_mm": [
+    15.22,
+    -0.0,
+    8.54
+   ],
+   "parts_g": {
+    "Hip_Left": 7.04
+   }
+  },
+  "upper_leg_left": {
+   "mass_g": 153.02,
+   "com_mm": [
+    16.9,
+    -22.28,
+    19.77
+   ],
+   "parts_g": {
+    "Shell_Left": 15.69,
+    "Shell_Motor_Cover_Left": 1.33,
+    "Cover to Hip M Left": 68.0,
+    "Knee to Cover M Left": 68.0
+   }
+  },
+  "leg": {
+   "mass_g": 72.26,
+   "com_mm": [
+    -0.17,
+    37.07,
+    -15.08
+   ],
+   "parts_g": {
+    "Knee_Left": 4.26,
+    "Knee to Foot M Left": 68.0
+   }
+  },
+  "ankle_left": {
+   "mass_g": 14.74,
+   "com_mm": [
+    -6.12,
+    -12.51,
+    -18.9
+   ],
+   "parts_g": {
+    "Foot_Left": 14.74
+   }
+  },
+  "bearing_roll": {
+   "mass_g": 74.19,
+   "com_mm": [
+    -0.14,
+    -3.15,
+    27.93
+   ],
+   "parts_g": {
+    "Hip_MotorPlate_Right": 1.78,
+    "Yaw_To_Roll_Right": 4.42,
+    "Yaw to Roll Motor Right": 68.0
+   }
+  },
+  "hip_l_2": {
+   "mass_g": 7.04,
+   "com_mm": [
+    15.22,
+    0.0,
+    8.56
+   ],
+   "parts_g": {
+    "Hip_Right": 7.04
+   }
+  },
+  "upper_leg_right": {
+   "mass_g": 153.02,
+   "com_mm": [
+    -16.9,
+    -22.29,
+    19.76
+   ],
+   "parts_g": {
+    "Shell_Right": 15.69,
+    "Shell_Motor_Cover_Right": 1.33,
+    "Cover to Hip M Right": 68.0,
+    "Knee to Cover M Right": 68.0
+   }
+  },
+  "leg_2": {
+   "mass_g": 72.26,
+   "com_mm": [
+    -37.07,
+    0.17,
+    -15.08
+   ],
+   "parts_g": {
+    "Knee_Right": 4.26,
+    "Knee to Foot M Right": 68.0
+   }
+  },
+  "ankle_right": {
+   "mass_g": 14.74,
+   "com_mm": [
+    6.12,
+    -12.51,
+    -18.9
+   ],
+   "parts_g": {
+    "Foot_Right": 14.74
+   }
+  },
+  "neck": {
+   "mass_g": 86.71,
+   "com_mm": [
+    -0.11,
+    -21.84,
+    15.04
+   ],
+   "parts_g": {
+    "Body to Neck M": 68.0,
+    "Pitch M Holder": 5.51,
+    "Motor Pitch": 13.2
+   }
+  },
+  "neck_pitch": {
+   "mass_g": 7.97,
+   "com_mm": [
+    0.02,
+    8.2,
+    -16.85
+   ],
+   "parts_g": {
+    "Pitch M Gear": 1.0,
+    "Pitch M Fixture": 5.29,
+    "Pitch M Bearing": 0.68,
+    "Gear Yaw": 1.0
+   }
+  },
+  "yaw_roll_motion": {
+   "mass_g": 17.33,
+   "com_mm": [
+    0.22,
+    -5.05,
+    16.78
+   ],
+   "parts_g": {
+    "Motor Yaw": 13.2,
+    "Yaw M Fixture": 3.46,
+    "Roll Bearing": 0.67
+   }
+  },
+  "jaw_soft": {
+   "mass_g": 174.93,
+   "com_mm": [
+    13.71,
+    1.74,
+    -25.69
+   ],
+   "parts_g": {
+    "Motor Roll": 13.2,
+    "Bae Plate": 19.29,
+    "Head Cover": 45.22,
+    "Face": 12.22,
+    "Jaw": 10.33,
+    "Motor Jaw": 13.2,
+    "F Motor Jaw": 1.77,
+    "Controller": 13.5,
+    "Driver 1": 16.0,
+    "Driver 2": 16.0,
+    "Camera": 5.0,
+    "Mic": 1.2,
+    "head_wiring": 8.0
+   }
+  }
+ },
+ "assumptions": {
+  "PLA_DENSITY_g_per_mm3": 0.00124,
+  "WALL_MM": 0.85,
+  "INFILL": 0.15,
+  "ST3215_G": 68.0,
+  "BATTERY_G": 240.0,
+  "MEASURED_G": {},
+  "SCS0009_G": 13.2,
+  "LUMP_G (head, estimates)": {
+   "horn": 1.0,
+   "compute": 13.5,
+   "camera": 5.0,
+   "speaker": 8.0,
+   "amp": 2.0,
+   "mic": 1.2,
+   "wiring": 8.0,
+   "driver": 16.0
+  },
+  "head_params": {
+   "source": "designer",
+   "dir": "~/Library/Application Support/Claude/scratch-workspaces/18a84b78-ff43-4d80-a024-993198982c45/134fbde0-713c-44fc-9e0b-5522a0a47366/scratch-2026-12-01-8c5658/cad_inputs/head"
+  },
+  "BODY_ELEC (trunk, estimates; placement assumed)": {
+   "elec_ubec_l": 18.0,
+   "elec_ubec_r": 18.0,
+   "elec_gy521": 1.8,
+   "elec_torso_wiring": 30.0
+  },
+  "head_source": "designer",
+  "head_servos": {
+   "head_pitch": {
+    "motor": "Motor Pitch",
+    "shaft_dir_trunk": [
+     -0.0,
+     1.0,
+     0.0
+    ],
+    "spline_tip_mm": [
+     31.294,
+     17.642,
+     95.416
+    ],
+    "case_on": "neck",
+    "fit_residual_mm": 0.0
+   },
+   "head_yaw": {
+    "motor": "Motor Yaw",
+    "shaft_dir_trunk": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "spline_tip_mm": [
+     31.282,
+     -0.004,
+     115.205
+    ],
+    "case_on": "yaw_roll_motion",
+    "fit_residual_mm": 0.0
+   },
+   "head_roll": {
+    "motor": "Motor Roll",
+    "shaft_dir_trunk": [
+     1.0,
+     0.0,
+     -0.0
+    ],
+    "spline_tip_mm": [
+     22.327,
+     -0.004,
+     132.97
+    ],
+    "case_on": "jaw_soft",
+    "fit_residual_mm": 0.0
+   },
+   "jaw": {
+    "motor": "Motor Jaw",
+    "shaft_dir_trunk": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "spline_tip_mm": [
+     42.423,
+     47.443,
+     132.969
+    ],
+    "case_on": "jaw_soft",
+    "fit_residual_mm": 0.0
+   }
+  }
+ },
+ "mass_calibration": {
+  "factor": {
+   "fixed": 1.0,
+   "head": 1.0,
+   "rest": 1.0
+  },
+  "before": {
+   "head_subtree_g": 286.94,
+   "nobatt_total_g": 1186.4
+  },
+  "after": {
+   "head_subtree_g": 286.94,
+   "nobatt_total_g": 1186.4
+  }
+ },
+ "foot_site_mm_trunk": {
+  "left": [
+   26.87,
+   62.13,
+   -144.77
+  ],
+  "right": [
+   26.87,
+   -62.13,
+   -144.77
+  ]
+ },
+ "joint_anchor_mm_trunk": {
+  "left_hip_yaw": [
+   5.998,
+   17.342,
+   -5.0
+  ],
+  "left_hip_roll": [
+   5.998,
+   17.342,
+   -20.591
+  ],
+  "left_hip_pitch": [
+   -2.989,
+   45.356,
+   -20.592
+  ],
+  "left_knee": [
+   26.841,
+   45.355,
+   -69.371
+  ],
+  "left_ankle": [
+   26.871,
+   80.556,
+   -121.742
+  ],
+  "right_hip_yaw": [
+   5.973,
+   -17.342,
+   -5.0
+  ],
+  "right_hip_roll": [
+   5.973,
+   -17.342,
+   -20.591
+  ],
+  "right_hip_pitch": [
+   -2.989,
+   -45.356,
+   -20.592
+  ],
+  "right_knee": [
+   26.841,
+   -45.355,
+   -69.371
+  ],
+  "right_ankle": [
+   26.871,
+   -80.556,
+   -121.742
+  ],
+  "neck_pitch": [
+   31.3,
+   14.5,
+   36.03
+  ],
+  "head_pitch": [
+   31.294,
+   17.642,
+   95.416
+  ],
+  "head_yaw": [
+   31.282,
+   -0.004,
+   115.205
+  ],
+  "head_roll": [
+   22.327,
+   -0.004,
+   132.97
+  ]
+ },
+ "imu_site_mm_trunk": [
+  -4.31,
+  -0.16,
+  37.25
+ ],
+ "legs_trunk_total_g": 1186.4,
+ "no_battery": true
+}

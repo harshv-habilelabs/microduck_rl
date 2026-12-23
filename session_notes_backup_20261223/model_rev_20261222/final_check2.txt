@@ -1,0 +1,24 @@
+[mdp] Patches 1-2 active: NaN-safe reward/advantage
+[mdp] Patch 4 active: ONNX export filters passive_* joints
+[mdp] Patch 5 active: MICRODUCK_WARM_START=1 restarts curricula after checkpoint load
+== new: table loss 2.61
+ lean -8 | LK down duty r  -14 s  -28 err r-0.03 s-0.35 | LK up   duty r -123 s -132 err r-1.71 s-2.18 | RK down duty r   +9 s  +36 err r-0.13 s+0.47 | RK up   duty r +101 s +144 err r+1.41 s+2.38
+ lean +0 | LK down duty r  -19 s  -32 err r-0.11 s-0.41 | LK up   duty r -132 s -138 err r-1.80 s-2.28 | RK down duty r  +16 s  +38 err r-0.03 s+0.50 | RK up   duty r +107 s +149 err r+1.48 s+2.47
+ lean +8 | LK down duty r  -24 s  -35 err r-0.18 s-0.45 | LK up   duty r -142 s -141 err r-1.91 s-2.32 | RK down duty r  +17 s  +39 err r-0.03 s+0.52 | RK up   duty r +111 s +151 err r+1.51 s+2.49
+  hip_pitch: |duty err| 37 counts, |pos err diff| 0.60 deg
+  ankle: |duty err| 23 counts, |pos err diff| 0.30 deg
+  knee: |duty diff| 22 counts, |pos err diff| 0.57 deg
+  static holds |err| robot vs sim (deg), per joint type:
+   knee      robot 0.79  sim 1.12  ratio 0.7   duty robot -12 sim +7
+   hip_pitch robot 0.39  sim 0.57  ratio 0.7   duty robot +20 sim +3
+   ankle     robot 0.43  sim 0.23  ratio 1.9   duty robot +10 sim +4
+  rise 0: LK err r-2.03 s-2.08 duty r-136 s-120 qRMS 0.28 jerk r0.066 s0.021 stuck r0.05 s0.00; RK err r+1.53 s+2.49 duty r+96 s+146 qRMS 0.98 jerk r0.063 s0.041 stuck r0.05 s0.00; pitch peak r1.48 s0.89
+  rise 1: LK err r-2.09 s-2.08 duty r-139 s-121 qRMS 0.30 jerk r0.066 s0.025 stuck r0.05 s0.00; RK err r+1.50 s+2.49 duty r+93 s+146 qRMS 1.01 jerk r0.058 s0.042 stuck r0.05 s0.00; pitch peak r1.11 s0.84
+  rise 2: LK err r-2.08 s-2.09 duty r-140 s-121 qRMS 0.30 jerk r0.060 s0.023 stuck r0.05 s0.00; RK err r+1.50 s+2.49 duty r+92 s+146 qRMS 1.01 jerk r0.057 s0.039 stuck r0.05 s0.00; pitch peak r1.29 s0.92
+  air (Dec 20): train RMS 0.887 deg, held-out RMS 1.168 deg
+  hold left_knee        robot +1.09 deg/100c, err span 1.25 @ duty span 109 | sim +1.60, err span 0.94 @ 58
+  hold right_knee       robot +1.15 deg/100c, err span 1.24 @ duty span 93 | sim +1.60, err span 1.17 @ 72
+  hold left_hip_pitch   robot +1.41 deg/100c, err span 1.03 @ duty span 74 | sim +1.61, err span 0.91 @ 57
+  hold right_hip_pitch  robot +1.42 deg/100c, err span 1.07 @ duty span 76 | sim +1.60, err span 0.59 @ 36
+  hold left_ankle       robot +1.28 deg/100c, err span 1.20 @ duty span 96 | sim +1.60, err span 0.51 @ 32
+  hold right_ankle      robot +1.46 deg/100c, err span 0.89 @ duty span 64 | sim +1.61, err span 0.20 @ 12

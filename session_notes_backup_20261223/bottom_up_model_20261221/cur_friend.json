@@ -1,0 +1,44 @@
+{
+ "tag": "cur_friend",
+ "scene": [
+  "robot",
+  "microduck",
+  "scene_walk_backlash_nobatt.xml"
+ ],
+ "pose": "friend",
+ "offsets_deg": {},
+ "spawn_pitch_deg": -3.3,
+ "spawn_trunk_z_mm": 150.8,
+ "tips": {
+  "neck_-15": {
+   "back": 10.5,
+   "forward": -5.5
+  },
+  "neck_0": {
+   "back": 8.0,
+   "forward": -8.5
+  },
+  "neck_+15": {
+   "back": 5.0,
+   "forward": -11.5
+  }
+ },
+ "still": {
+  "pitch_deg": -2.67,
+  "roll_deg": -1.2,
+  "spawn_pitch_deg": -3.3,
+  "spawn_roll_deg": 0.0,
+  "spawn_sole_gap_mm": -0.02,
+  "trunk_z_m": 0.15
+ },
+ "roll_per_hip_roll": {
+  "slope": 0.6127552099488742,
+  "signed_slope": 0.6127552099488742,
+  "reached_deg": [
+   -10.0,
+   10.0
+  ],
+  "max_dev_from_line_deg": 0.30019894859726115
+ },
+ "secs": 24
+}

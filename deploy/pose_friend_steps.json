@@ -1,0 +1,37 @@
+{
+ "_doc": "The friend's hand-set standing pose (stand_pose_sym.json leg servo steps), converted to joint angles with the calibrated robot_map.json of 2026-12-20 (md5 eb560ae0537d4447e64f918568ac7bec, left hip pitch +1.4 deg fix). Chief ruling 2026-12-20: THE standing pose; the old solved HOME is dropped. Neck 20 deg, head 20/0/0 as in HOME. Tip windows and still pose of 2026-12-20 were measured in this pose.",
+ "map_md5": "eb560ae0537d4447e64f918568ac7bec",
+ "date": "2026-12-20",
+ "joint_names": [
+  "left_hip_yaw",
+  "left_hip_roll",
+  "left_hip_pitch",
+  "left_knee",
+  "left_ankle",
+  "neck_pitch",
+  "head_pitch",
+  "head_yaw",
+  "head_roll",
+  "right_hip_yaw",
+  "right_hip_roll",
+  "right_hip_pitch",
+  "right_knee",
+  "right_ankle"
+ ],
+ "q_rad": [
+  0.012272,
+  -0.041417,
+  0.644579,
+  0.954289,
+  0.366315,
+  0.3491,
+  0.3491,
+  0.0,
+  0.0,
+  -0.001534,
+  -0.024544,
+  -0.681394,
+  -0.973004,
+  -0.366008
+ ]
+}

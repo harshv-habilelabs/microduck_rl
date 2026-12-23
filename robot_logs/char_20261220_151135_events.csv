@@ -1,0 +1,37 @@
+t,kind,text
+0.0041,say,"characterisation: still_table, squat, loadsweep, neck_sweep, trunk_roll, yaw_turn; about 6 min powered. Ctrl+C stops at any moment."
+0.0410,gain,"P=32 on ['left_hip_yaw', 'left_hip_roll', 'left_hip_pitch', 'left_knee', 'left_ankle', 'neck_pitch', 'right_hip_yaw', 'right_hip_roll', 'right_hip_pitch', 'right_knee', 'right_ankle'] (read back)"
+0.0412,say,ST3215 P gain set to 32 on all 11 (was [16]); restored at the end
+0.0415,ask,"Hold the robot upright (feet just touching or in the air). Enter: torque on, 2 s ramp to HOME."
+13.6760,answer,
+15.7938,ask,"TABLE part: put it down, BOTH SOLES FLAT (if they cannot be flat: Ctrl+C and say which edge is up), hands off, hand near. Enter:"
+65.8885,answer,
+65.8893,say, still_table
+75.9490,say, squat
+94.5788,say, loadsweep
+163.7500,say, neck_sweep
+163.7506,ask,"  neck +15 deg, then the same lean sweep. Soles flat, hands off. Enter:"
+172.3011,answer,
+191.4693,say,  neck_sweep neck +15: pitch runaway -> back to the base pose (catch it)
+192.4696,ask,"  neck -15 deg, then the same lean sweep. Soles flat, hands off. Enter:"
+207.7219,answer,
+278.6061,say, trunk_roll
+278.6070,ask,"  trunk roll +: soles flat, hands off, hand near. Enter:"
+285.2232,answer,
+307.3108,say,"  trunk roll +: reached 10 deg, no runaway"
+308.3100,ask,"  trunk roll -: soles flat, hands off, hand near. Enter:"
+308.3105,answer,
+330.3506,say,"  trunk roll -: reached 10 deg, no runaway"
+331.3535,say, yaw_turn
+331.3540,ask,"  Line the robot's side up with a table edge. Enter, then within 15 s slide it 90 deg to the LEFT (upright, slowly), line it up again and let go:"
+331.3544,answer,
+331.3737,say,     15 s left   gyro z integral   -0.1 deg
+336.3734,say,     10 s left   gyro z integral   +1.3 deg
+341.3737,say,      5 s left   gyro z integral   +2.7 deg
+346.3582,say,  yaw turn: gyro z integral +4.0 deg (90 = scale right)
+346.3586,say, | *** STOP: characterisation done
+346.3623,ask,"Robot is HOLDING its pose. [h] ramp to HOME first, [Enter] release torque:"
+404.6476,answer,[c[c[c[c
+404.6687,say,torque released
+404.6694,say,full log: /home/radxa/microduck_robot_harness/logs/char_20261220_151135_full.csv
+404.7221,end,ended rc=0

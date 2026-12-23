@@ -1,0 +1,12 @@
+t,kind,text
+0.0041,say,characterisation: crouchG; about 10 min powered. Ctrl+C stops at any moment.
+0.0510,gain,"P=32 on ['left_hip_yaw', 'left_hip_roll', 'left_hip_pitch', 'left_knee', 'left_ankle', 'neck_pitch', 'right_hip_yaw', 'right_hip_roll', 'right_hip_pitch', 'right_knee', 'right_ankle'] (read back)"
+0.0513,say,ST3215 P gain set to 32 on all 11 (was [32]); restored at the end
+0.0515,ask,"Hold the robot upright (feet just touching or in the air). Enter: torque on, 2 s ramp to HOME."
+7.2402,answer,
+7.3146,step_refused,step refused: left_ankle target would jump 10.8 deg in one write (limit 4; ramp it)
+7.3212,say, | *** STOP: step refused: left_ankle target would jump 10.8 deg in one write (limit 4; ramp it)
+7.3224,step_refused,step refused: left_ankle target would jump 10.8 deg in one write (limit 4; ramp it)
+7.3226,say,could not hold the pose (step refused: left_ankle target would jump 10.8 deg in one write (limit 4; ramp it)); releasing torque
+7.3323,say,torque released
+7.3545,end,ended rc=2

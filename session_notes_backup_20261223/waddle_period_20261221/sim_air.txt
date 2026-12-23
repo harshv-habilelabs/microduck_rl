@@ -1,0 +1,8 @@
+RES {"kind": "joint:left_hip_roll", "f": 1.12, "air": true, "amp": 2.0, "left_hip_roll": {"cmd": 2.0, "meas": 1.87, "gain": 0.935, "lag_ms": 48.8, "rms": 1.03}, "pitch_amp": 0.0, "roll_amp": 0.0, "fell": false}
+RES {"kind": "joint:left_hip_roll", "f": 1.12, "air": true, "amp": 6.0, "left_hip_roll": {"cmd": 6.0, "meas": 5.51, "gain": 0.918, "lag_ms": 36.0, "rms": 1.13}, "pitch_amp": 0.0, "roll_amp": 0.01, "fell": false}
+RES {"kind": "joint:left_hip_pitch", "f": 1.12, "air": true, "amp": 2.0, "left_hip_pitch": {"cmd": 2.0, "meas": 1.96, "gain": 0.978, "lag_ms": 60.7, "rms": 0.68}, "pitch_amp": 0.0, "roll_amp": 0.0, "fell": false}
+RES {"kind": "joint:left_hip_pitch", "f": 1.12, "air": true, "amp": 6.0, "left_hip_pitch": {"cmd": 6.0, "meas": 5.9, "gain": 0.983, "lag_ms": 33.9, "rms": 1.04}, "pitch_amp": 0.01, "roll_amp": 0.0, "fell": false}
+RES {"kind": "joint:left_knee", "f": 1.12, "air": true, "amp": 2.0, "left_knee": {"cmd": 2.0, "meas": 1.36, "gain": 0.679, "lag_ms": 71.9, "rms": 1.24}, "pitch_amp": 0.0, "roll_amp": 0.0, "fell": false}
+RES {"kind": "joint:left_knee", "f": 1.12, "air": true, "amp": 6.0, "left_knee": {"cmd": 6.0, "meas": 5.91, "gain": 0.985, "lag_ms": 50.4, "rms": 1.61}, "pitch_amp": 0.0, "roll_amp": 0.0, "fell": false}
+RES {"kind": "joint:left_ankle", "f": 1.12, "air": true, "amp": 2.0, "left_ankle": {"cmd": 2.0, "meas": 1.31, "gain": 0.657, "lag_ms": 79.2, "rms": 1.15}, "pitch_amp": 0.0, "roll_amp": 0.0, "fell": false}
+RES {"kind": "joint:left_ankle", "f": 1.12, "air": true, "amp": 6.0, "left_ankle": {"cmd": 6.0, "meas": 5.66, "gain": 0.943, "lag_ms": 54.5, "rms": 1.79}, "pitch_amp": 0.0, "roll_amp": 0.0, "fell": false}

@@ -1,0 +1,31 @@
+stamp	mode	purpose	outcome	ticks	median_hz	files
+20261220_112200	stand	(before full logs) stand policy	see chat Dec 20	
+20261220_112601	stand	(before full logs) stand policy	see chat Dec 20	
+20261220_115147	stand	(before full logs) stand policy	see chat Dec 20	
+20261220_115641	stand	(before full logs) stand policy	see chat Dec 20	
+20261220_123152	hold	(before full logs) HOME 10 s, soles flat	held	
+20261220_130835	hold	(before full logs) HOME 60 s	held	
+20261220_131455	hold	(before full logs) friend pose 10 s, OLD map	held	
+20261220_132246	hold	(before full logs) friend pose 90 s, photo run, OLD map	held	
+20261220_133611	hold	(before full logs) corrected HOME (hip +12/+11.2)	fell BACKWARD at 18.9 s, tilt abort; soles not flat, handled	
+20261220_134601	hold	(before full logs) friend pose	disturbed by another program on the bus	
+20261220_135226	hold	(before full logs) friend steps 90 s, current map	stood: pitch -2.5 roll -1.6	
+20261220_135540	hold	(before full logs)	partial	
+20261220_140359	hold	(before full logs)	unknown	
+20261220_141256	lean	(before full logs) ankle lean from friend steps, back then forward	back held +7 tipped +8; forward line FALSE (stale gravity ref)	
+20261220_141729	lean	(before full logs) ankle lean forward only, fixed reference	held -6, tipped -7	
+20261220_144029	char	servo characterisation Dec 20	ended rc=130	44731	50.0	char_20261220_144029_full.csv,char_20261220_144029_events.csv,char_20261220_144029_meta.json
+20261220_150609	char	table part after left hip +1.4	ended rc=130	102	50.0	char_20261220_150609_full.csv,char_20261220_150609_events.csv,char_20261220_150609_meta.json
+20261220_151135	char	table part from friend pose	ended rc=0	12555	50.0	char_20261220_151135_full.csv,char_20261220_151135_events.csv,char_20261220_151135_meta.json
+20261220_152615	char	tip windows, neck -15/0/+15	ended rc=0	9429	50.0	char_20261220_152615_full.csv,char_20261220_152615_events.csv,char_20261220_152615_meta.json
+20261221_070636	char	pose G crouch and tip test (user go 2026-12-21)	ended rc=2	2	0.1	char_20261221_070636_full.csv,char_20261221_070636_events.csv,char_20261221_070636_meta.json
+20261221_071355	char	pose G crouch and tip test (user go 2026-12-21)	ended rc=0	13712	39.5	char_20261221_071355_full.csv,char_20261221_071355_events.csv,char_20261221_071355_meta.json
+20261221_134044	show	compute gate 1: motor loop alone, stance G	ended rc=0	7607	49.9	show_20261221_134044_full.csv,show_20261221_134044_events.csv,show_20261221_134044_meta.json
+20261221_134459	show	face follow, brain det 3 Hz fps 5 core 3, head live	ended rc=130	15422	50.0	show_20261221_134459_full.csv,show_20261221_134459_events.csv,show_20261221_134459_meta.json
+20261221_142941	char	bench air left leg	ended rc=130	8702	50.0	char_20261221_142941_full.csv,char_20261221_142941_events.csv,char_20261221_142941_meta.json
+20261221_143440	char	on-table sway sweep in G	ended rc=0	10862	50.0	char_20261221_143440_full.csv,char_20261221_143440_events.csv,char_20261221_143440_meta.json
+20261222_105206	char	necktip: neck-only forward tip from G + slow return (ankle zero vs forward weight; head moment from load)	ended rc=0	6062	50.0	char_20261222_105206_full.csv,char_20261222_105206_events.csv,char_20261222_105206_meta.json
+20261222_121536	char	weighing sweeps: 9 joints +-15 up/back in air; ankle lean +-4.5 x2 on table	ended rc=0	10419	50.0	char_20261222_121536_full.csv,char_20261222_121536_events.csv,char_20261222_121536_meta.json
+20261222_130057	char	weighing set: squats at 3 leans, ankle lean at neck -15/+15, side sway 3/6 deg (mirrored M0)	ended rc=0	10475	50.0	char_20261222_130057_full.csv,char_20261222_130057_events.csv,char_20261222_130057_meta.json
+20261222_140742	char	heel gap: C paper under heels/toes at +4 back, A back tip from mirrored M0, B back tip with tether held slack	ended rc=0	4860	50.0	char_20261222_140742_full.csv,char_20261222_140742_events.csv,char_20261222_140742_meta.json
+20261222_141858	char	still-G paper baseline under heels and toes (pad end face reference)	ended rc=0	1328	50.0	char_20261222_141858_full.csv,char_20261222_141858_events.csv,char_20261222_141858_meta.json

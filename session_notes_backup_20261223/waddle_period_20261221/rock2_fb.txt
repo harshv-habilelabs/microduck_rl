@@ -1,0 +1,10 @@
+RES {"amp": 2.5, "f": 0.5, "T": 2.0, "roll": 0.06, "pitch": 2.8, "fell": false, "left_off": 0.0, "right_off": 0.0}
+RES {"amp": 2.5, "f": 0.6, "T": 1.67, "roll": 0.05, "pitch": 2.91, "fell": false, "left_off": 0.0, "right_off": 0.0}
+RES {"amp": 2.5, "f": 0.7, "T": 1.43, "roll": 0.04, "pitch": 2.95, "fell": false, "left_off": 0.0, "right_off": 0.0}
+RES {"amp": 2.5, "f": 0.8, "T": 1.25, "roll": 0.04, "pitch": 3.37, "fell": false, "left_off": 0.0, "right_off": 0.0}
+RES {"amp": 2.5, "f": 0.9, "T": 1.11, "roll": 6.25, "pitch": 5.36, "fell": true, "left_off": 0.04, "right_off": 0.04}
+RES {"amp": 2.5, "f": 1.0, "T": 1.0, "roll": 13.86, "pitch": 19.13, "fell": true, "left_off": 0.08, "right_off": 0.08}
+RES {"amp": 2.5, "f": 1.12, "T": 0.89, "roll": 11.87, "pitch": 7.58, "fell": true, "left_off": 0.03, "right_off": 0.04}
+RES {"amp": 2.5, "f": 1.25, "T": 0.8, "roll": 9.07, "pitch": 6.14, "fell": true, "left_off": 0.04, "right_off": 0.04}
+RES {"amp": 2.5, "f": 1.5, "T": 0.67, "roll": 7.23, "pitch": 3.97, "fell": true, "left_off": 0.04, "right_off": 0.04}
+RES {"amp": 2.5, "f": 2.0, "T": 0.5, "roll": 6.49, "pitch": 3.89, "fell": true, "left_off": 0.04, "right_off": 0.04}

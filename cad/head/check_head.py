@@ -32,9 +32,10 @@ HEAD_BOX = {"head_pitch": (-45, 85), "head_yaw": (-90, 90), "head_roll": (-20, 2
 import build_mjcf as _bm  # noqa: E402  masses of bought parts: one table, in the generator
 LUMP_G = {"scs0009": _bm.SCS0009_G, **_bm.LUMP_G}
 # parts built to bolt or glue onto the shell (they meet its walls by design)
-ATTACHED = ("roll_bulkhead", "jaw_servo_cradle")
-# a servo and the part that holds it (voxel fill closes the mount's opening)
-MOUNTED = [{"head_roll_servo", "roll_bulkhead"}, {"jaw_servo", "jaw_servo_cradle"}]
+ATTACHED = ("roll_bulkhead", "jaw_servo_mount", "jaw_pin_post", "jaw_horn")
+# a servo and the part that holds it (voxel fill closes the mount's opening),
+# and the jaw horn on its spline and in the jaw cheek's hub pocket
+MOUNTED = [{"head_roll_servo", "roll_bulkhead"}, {"jaw_servo", "jaw_servo_mount"}, {"jaw_servo", "jaw_horn"}]
 # a horn is pressed onto its own servo's spline
 HORN_OF = {"head_pitch_horn": "head_pitch_servo", "head_yaw_horn": "head_yaw_servo", "head_roll_horn": "head_roll_servo"}
 BUDGET_GM = 4.9

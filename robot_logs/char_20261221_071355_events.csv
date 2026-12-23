@@ -1,0 +1,63 @@
+t,kind,text
+0.0042,say,characterisation: crouchG; about 10 min powered. Ctrl+C stops at any moment.
+0.0400,gain,"P=32 on ['left_hip_yaw', 'left_hip_roll', 'left_hip_pitch', 'left_knee', 'left_ankle', 'neck_pitch', 'right_hip_yaw', 'right_hip_roll', 'right_hip_pitch', 'right_knee', 'right_ankle'] (read back)"
+0.0402,say,ST3215 P gain set to 32 on all 11 (was [32]); restored at the end
+0.0405,ask,"Hold the robot upright (feet just touching or in the air). Enter: torque on, 2 s ramp to HOME."
+2.0219,answer,
+4.6171,ask,"TABLE part: put it down, BOTH SOLES FLAT (if they cannot be flat: Ctrl+C and say which edge is up), hands off, hand near. Enter:"
+48.6727,answer,
+48.6732,say, crouchG
+48.6749,say,  heads-up: gliding to the friend's pose (2 s)
+63.6964,say,RESULT crouchG friend still: IMU pitch -2.91 roll -1.73 deg
+63.6968,result,crouchG friend still: pitch -2.91 roll -1.73
+63.6969,ask,"  NEXT: 16 s slow crouch into pose G. Hands off, hand near (it may rock forward a few deg). Enter:"
+71.6917,answer,
+71.6920,say,  heads-up: crouching now (16 s)
+101.7328,say,RESULT crouchG G still: IMU pitch -2.71 roll -1.47 deg
+101.7334,result,crouchG G still: pitch -2.71 roll -1.47
+101.7336,say,   G still pitch -2.71  predicted -3.3 .. -2.8  -> MATCH (1 deg tolerance); roll -1.47
+101.7341,ask,"  tip window neck -15, BACK: soles flat, hands off, hand ready behind. Enter:"
+147.7543,answer,
+191.1598,say,"  neck -15 back: held +8.5, tipped at +9.0"
+191.1604,ask,"  tip window neck -15, FORWARD: soles flat, hands off, hand ready in front. Enter:"
+195.0072,answer,
+227.8127,say,"  neck -15 forward: held -5.5, tipped at -6.0"
+227.8136,ask,"  tip window neck +0, BACK: soles flat, hands off, hand ready behind. Enter:"
+234.9588,answer,
+276.1942,say,"  neck +0 back: held +6.0, tipped at +6.5"
+276.1952,ask,"  tip window neck +0, FORWARD: soles flat, hands off, hand ready in front. Enter:"
+279.4008,answer,
+334.7888,say,"  neck +0 forward: held -8.5, tipped at -9.0"
+334.7895,ask,"  tip window neck +15, BACK: soles flat, hands off, hand ready behind. Enter:"
+334.7902,answer,
+351.9675,say,"  neck +15 back: held +3.0, tipped at +3.5"
+351.9680,ask,"  tip window neck +15, FORWARD: soles flat, hands off, hand ready in front. Enter:"
+351.9684,answer,
+432.2241,say,"  neck +15 forward: held -12.0, tipped at -12.5"
+432.2247,say,RESULT tipwin G neck -15 back: held +8.5 tipped +9.0
+432.2251,say,RESULT tipwin G neck -15 forward: held -5.5 tipped -6.0
+432.2254,say,RESULT tipwin G neck +0 back: held +6.0 tipped +6.5
+432.2257,say,RESULT tipwin G neck +0 forward: held -8.5 tipped -9.0
+432.2261,say,RESULT tipwin G neck +15 back: held +3.0 tipped +3.5
+432.2265,say,RESULT tipwin G neck +15 forward: held -12.0 tipped -12.5
+434.8236,say,TABLE tip G neck -15 back: measured +9.0  predicted +11.0  -> MISS (1.5 deg)
+434.8247,result,TABLE tip G neck -15 back: measured +9.0  predicted +11.0  -> MISS (1.5 deg)
+434.8251,say,TABLE tip G neck -15 forward: measured -6.0  predicted -4.5  -> MATCH (1.5 deg)
+434.8255,result,TABLE tip G neck -15 forward: measured -6.0  predicted -4.5  -> MATCH (1.5 deg)
+434.8258,say,TABLE tip G neck +0 back: measured +6.5  predicted +7.5  -> MATCH (1.5 deg)
+434.8263,result,TABLE tip G neck +0 back: measured +6.5  predicted +7.5  -> MATCH (1.5 deg)
+434.8266,say,TABLE tip G neck +0 forward: measured -9.0  predicted -8.0  -> MATCH (1.5 deg)
+434.8270,result,TABLE tip G neck +0 forward: measured -9.0  predicted -8.0  -> MATCH (1.5 deg)
+434.8272,say,TABLE tip G neck +15 back: measured +3.5  predicted +5.0  -> MATCH (1.5 deg)
+434.8276,result,TABLE tip G neck +15 back: measured +3.5  predicted +5.0  -> MATCH (1.5 deg)
+434.8279,say,TABLE tip G neck +15 forward: measured -12.5  predicted -10.5  -> MISS (1.5 deg)
+434.8283,result,TABLE tip G neck +15 forward: measured -12.5  predicted -10.5  -> MISS (1.5 deg)
+434.8286,ask,"  NEXT: 16 s slow rise back to the friend's pose. Hands off, hand near. Enter:"
+434.8292,answer,
+434.8294,say,  heads-up: rising now (16 s)
+464.3590,say, | *** STOP: characterisation done
+464.3685,ask,"Robot is HOLDING its pose. [h] ramp to HOME first, [Enter] release torque:"
+464.3694,answer,
+464.3888,say,torque released
+464.3893,say,full log: /home/radxa/microduck_robot_harness/logs/char_20261221_071355_full.csv
+464.4393,end,ended rc=0

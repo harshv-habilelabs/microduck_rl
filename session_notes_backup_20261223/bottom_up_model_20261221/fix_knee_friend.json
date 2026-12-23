@@ -1,0 +1,47 @@
+{
+ "tag": "fix_knee_friend",
+ "scene": [
+  "bu",
+  "robot",
+  "scene_walk_backlash_nobatt.xml"
+ ],
+ "pose": "friend",
+ "offsets_deg": {
+  "left_knee": 10.6,
+  "right_knee": -10.6
+ },
+ "spawn_pitch_deg": 7.1,
+ "spawn_trunk_z_mm": 149.4,
+ "tips": {
+  "neck_-15": {
+   "back": 11.0,
+   "forward": -7.0
+  },
+  "neck_0": {
+   "back": 8.5,
+   "forward": -9.5
+  },
+  "neck_+15": {
+   "back": 6.0,
+   "forward": -12.0
+  }
+ },
+ "still": {
+  "pitch_deg": 7.81,
+  "roll_deg": -1.43,
+  "spawn_pitch_deg": 7.1,
+  "spawn_roll_deg": 0.0,
+  "spawn_sole_gap_mm": 0.5,
+  "trunk_z_m": 0.15
+ },
+ "roll_per_hip_roll": {
+  "slope": 0.608679687790974,
+  "signed_slope": 0.608679687790974,
+  "reached_deg": [
+   -10.0,
+   10.0
+  ],
+  "max_dev_from_line_deg": 0.26767373578331544
+ },
+ "secs": 26
+}

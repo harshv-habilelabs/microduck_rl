@@ -1,0 +1,20 @@
+toe\heel             6            9           12           15
+       6    2.59/-54.0   1.89/-53.0   1.80/-52.0   2.34/-51.0
+     6.5    1.69/-52.0   1.39/-51.0   1.42/-50.0   2.08/-49.0
+       7    1.10/-49.0   1.04/-49.0   1.17/-48.0   1.95/-47.0
+     7.5    1.05/-47.0   1.07/-46.0   1.47/-46.0   2.60/-42.0
+       8    1.33/-44.0   1.21/-44.0   1.52/-44.0   2.62/-43.0
+best (7.0, 9.0) rms13 1.04 rms12 0.91 neck -49.0 stillG -2.88 none 0 {'friend neck_-15': 15.0, 'friend neck_0': 14.5, 'friend neck_+15': 14.0, 'G neck_-15': 16.0, 'G neck_0': 15.0, 'G neck_+15': 15.0}
+   friend neck_-15 back     sim 9.0 robot 9.5
+   friend neck_-15 forward  sim -6.0 robot -4.5
+   friend neck_0 back       sim 6.5 robot 6.5
+   friend neck_0 forward    sim -8.0 robot -7.5
+   friend neck_+15 back     sim 3.0 robot 4.0
+   friend neck_+15 forward  sim -11.0 robot -10.0
+   G neck_-15 back          sim 10.5 robot 9.0
+   G neck_-15 forward       sim -5.5 robot -6.0
+   G neck_0 back            sim 6.5 robot 6.5
+   G neck_0 forward         sim -8.5 robot -9.0
+   G neck_+15 back          sim 4.0 robot 3.5
+   G neck_+15 forward       sim -11.0 robot -12.5
+   neck tip                 sim -49.0 robot -47.0

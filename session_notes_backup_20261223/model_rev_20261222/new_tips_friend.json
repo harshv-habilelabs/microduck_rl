@@ -1,0 +1,36 @@
+{
+ "pose": "friend",
+ "dir": "/private/tmp/claude-501/s/137930389786/scratchpad/rebuild/W/src/mjlab_microduck/robot/microduck",
+ "tips": {
+  "neck_-15": {
+   "back": 10.0,
+   "forward": -7.5
+  },
+  "neck_0": {
+   "back": 8.0,
+   "forward": -10.0
+  },
+  "neck_+15": {
+   "back": 5.5,
+   "forward": -12.5
+  }
+ },
+ "still": {
+  "pitch_deg": -3.3777900101849694,
+  "roll_deg": -1.254811821834534,
+  "spawn_pitch_deg": -3.3002368999535423,
+  "spawn_roll_deg": 0.0,
+  "spawn_sole_gap_mm": -0.02475661702076664,
+  "trunk_z_m": 0.14952234924355368
+ },
+ "roll_per_hip_roll": {
+  "slope": 0.6525154809822383,
+  "signed_slope": 0.6525154809822383,
+  "reached_deg": [
+   -10.0,
+   10.0
+  ],
+  "max_dev_from_line_deg": 0.14329055984846129
+ },
+ "secs": 10
+}
