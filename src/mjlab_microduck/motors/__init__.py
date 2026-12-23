@@ -64,8 +64,10 @@ SCS0009_VIN_RANGE = (5.8, 6.2)
 # BAM's duty-window limiter, and the PWM slew limit [duty/s] (refit: 7.71 /s).
 ST3215_CURRENT_LIMIT_A = 1.5
 ST3215_DUTY_SLEW = 7.705
-# Model P gain = P register x this (refit, at P32).
-ST3215_KP_SCALE = 0.8421
+# Model P gain = P register x this. 1.0 = the duty per error measured on 2026-12-19
+# (2.15 /rad at P16) as is, also the static hold slope on the robot set of 2026-12-22
+# (sim 1.35 vs robot 1.1-1.46 deg per 100 counts). The 2026-12-20 refit gave 0.8421.
+ST3215_KP_SCALE = 1.0
 # Top speed, 30 deg full-speed moves in the air at goal speed 0 (2026-12-20): the robot
 # reaches 440 deg/s; this model 385 deg/s (12 % slow). Its no-load speed is vin / kt.
 ST3215_TOP_SPEED_MEASURED_RAD_S = 7.68
@@ -85,7 +87,7 @@ DELAY_MAX_LAG = 9
 # ST3215-HS (2026-12-19, in the air at P16, 0.5-1 Hz sines, all leg joints): the
 # 'load' register (PWM duty) = 2.15 x (target - position) [rad], R^2 0.99, i.e.
 # 0.134 per kp unit. That is 0.755 x the STS3215 value Rhoban measured with an
-# oscilloscope (0.166 x 1.0737). The 2026-12-20 refit scales it by ST3215_KP_SCALE.
+# oscilloscope (0.166 x 1.0737), times ST3215_KP_SCALE (1.0 here).
 _STS3215_ERROR_GAIN = 0.166 * 1.0737
 _ST_ERROR_GAIN = _STS3215_ERROR_GAIN * 0.755 * ST3215_KP_SCALE
 # ESTIMATE: SCS0009 saturates at the same position error as an STS3215 at kp 32.

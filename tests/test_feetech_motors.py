@@ -40,7 +40,8 @@ def test_st3215hs_is_the_robot_fit():
         assert getattr(m, k).value == pytest.approx(v, rel=1e-9), k
     assert fit["delay_ms"] == pytest.approx(12.79, abs=0.05)
     assert motors.ST3215_DUTY_SLEW == pytest.approx(fit["duty_slew_per_s"], abs=0.01)
-    assert motors.ST3215_KP_SCALE == pytest.approx(fit["kp_scale"], abs=1e-4)
+    # A/B branch model-rev-kp1: the 2026-12-19 measured duty per error as is, not the refit 0.842
+    assert motors.ST3215_KP_SCALE == 1.0
     assert motors.ST3215_VIN == fit["vin"] == 12.1
     a = m.actuator
     assert a.vin == motors.ST3215_VIN
@@ -48,7 +49,7 @@ def test_st3215hs_is_the_robot_fit():
     assert a.duty_slew == motors.ST3215_DUTY_SLEW
     # the model's gain = P register x kp_scale x the duty-per-error measured at P16 (2.15 / 16)
     assert a.kp == motors.ST3215_KP_FW == 32.0
-    assert 16.0 * a.error_gain == pytest.approx(2.15 * fit["kp_scale"], rel=0.01)
+    assert 16.0 * a.error_gain == pytest.approx(2.15 * motors.ST3215_KP_SCALE, rel=0.01)
     # full duty gives the measured torque: 337 load counts (0.1 % duty) per N.m (robot 321-343, 2026-12-22)
     assert 1000.0 * m.R.value / (m.kt.value * motors.ST3215_VIN) == pytest.approx(337.0, abs=0.5)
     # the model's no-load speed is 5 % under the robot's measured top speed (440 deg/s)

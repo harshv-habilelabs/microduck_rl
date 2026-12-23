@@ -220,10 +220,10 @@
    "placeholder": "0.166 x 1.0737"
   },
   "motors._ST_ERROR_GAIN": {
-   "value": 0.11331871996410002,
+   "value": 0.13456682100000003,
    "status": "MEASURED",
-   "source": "duty per rad of error measured in the air at P16 on 2026-12-19 (2.15 /rad, R^2 0.99) x ST3215_KP_SCALE from the 2026-12-20 refit",
-   "date": "2026-12-20"
+   "source": "duty per rad of error measured in the air at P16 on 2026-12-19 (2.15 /rad, R^2 0.99) x ST3215_KP_SCALE (1.0)",
+   "date": "2026-12-23"
   },
   "motors._SC_ERROR_GAIN": {
    "value": 0.38023296000000006,
@@ -500,10 +500,10 @@
    "date": "2026-12-20"
   },
   "motors.ST3215_KP_SCALE": {
-   "value": 0.8421,
+   "value": 1.0,
    "status": "MEASURED",
-   "source": "refit bench_params/st3215hs/m6_robot_fit_20261220_char.json (scripts/servo_char_fit.py, robot_logs/char_20261220_144029): model gain = P register x 0.842 at P32. Does not carry to P16 (open_items)",
-   "date": "2026-12-20"
+   "source": "the 2026-12-19 duty per error (2.15 /rad at P16) taken as is; static hold slope on robot set char_20261222_130057: sim 1.35 vs robot 1.1-1.46 deg per 100 counts. Was 0.8421 from the 2026-12-20 refit (m6_robot_fit_20261220_char.json). A/B branch model-rev-kp1",
+   "date": "2026-12-23"
   },
   "motors.ST3215_TOP_SPEED_MEASURED_RAD_S": {
    "value": 7.68,
