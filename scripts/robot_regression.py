@@ -298,10 +298,14 @@ _MASS_WHY = ("back side only since the servo refit (forward tips and the neck ti
              "segment masses come from the robot sweep set (joint sweeps in the air, slow ankle lean), then the model is "
              "rebuilt from them at the CAD centroids with no shift. Measured meanwhile: CoM height 0.80 x the model's, "
              "head moment ~17 g.m (model 21.8); not applied")
-KNOWN_GAPS = {   # sim values of the 2026-12-22 model (CAD sole, hip yaw sign-corrected, servo at the measured duty->torque scale)
-    "servo held-out RMS neck_pitch": dict(sim=2.59, date="2026-12-22", why=(
+KNOWN_GAPS = {   # sim values of the 2026-12-22 model (CAD sole, hip yaw sign-corrected, servo at the measured duty->torque scale), gain 1.0
+    "servo held-out RMS neck_pitch": dict(sim=3.52, date="2026-12-23", why=(
         "the servo set at the measured duty->torque scale (bench_params/st3215hs/m6_robot_set_20261222_torque_scale.json, "
-        "no optimiser): the neck in the air carries the head's 17-22 g.m, the old model 1.82 deg; the legs stay 0.4-1.3")),
+        "no optimiser): the neck in the air carries the head's 17-22 g.m, the old model 1.82 deg; the legs stay 0.4-1.3. "
+        "2.59 at gain 0.842; 3.52 at gain 1.0 (A/B branch model-rev-kp1, the user's call 2026-12-23)")),
+    "G neck tip forward": dict(sim=-50.0, date="2026-12-23", why=(
+        "gain 1.0 (A/B branch model-rev-kp1, the user's call 2026-12-23): the stiffer servo tips 3 deg later than the "
+        "robot (-47); at gain 0.842 the sim matched (-47)")),
     "tip window width neck_-15": dict(sim=16.5, date="2026-12-22", why=_MASS_WHY),
     "tip window width neck_0": dict(sim=16.5, date="2026-12-22", why=_MASS_WHY),
     "tip window width neck_+15": dict(sim=16.5, date="2026-12-22", why=_MASS_WHY),
