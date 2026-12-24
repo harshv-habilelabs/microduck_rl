@@ -1,0 +1,22 @@
+# Auto-start the booth mode at power-on: the robot powers up into the sit crouch and waits for the coordinator.
+# NOT installed. Installing is a system change on the Radxa (only with the user's go):
+#   sudo cp microduck-show.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#   sudo systemctl enable microduck-show      # start at boot;  sudo systemctl disable ... to undo
+# Operator STOP while it runs: touch /tmp/harness_stop  (it sits; rm the file to resume).
+# Full stop: sudo systemctl stop microduck-show  (Ctrl-C path: it sits and keeps holding).
+[Unit]
+Description=Microduck booth harness (show mode, protocol v1 on UDP 5010)
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+User=radxa
+WorkingDirectory=/home/radxa/microduck_robot_harness
+ExecStart=/usr/bin/python3 harness.py show --yes --constants policy_constants_onerobot53_G.json --say-latency 0.3
+# a faulted robot must not restart itself: a person looks first
+Restart=no
+KillSignal=SIGINT
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

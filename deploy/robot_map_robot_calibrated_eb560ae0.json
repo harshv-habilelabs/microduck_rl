@@ -1,0 +1,249 @@
+{
+ "_doc": [
+  "How the robot's servos and IMU map to the policy. 'python3 harness.py check --setup' fills in sign / zero_steps and the IMU mount.",
+  "Per joint: id = servo bus ID; servo = st3215 | scs0009; sign = +1 if a POSITIVE policy angle makes the servo's step count go UP, else -1;",
+  "zero_steps = the raw servo reading (steps) at the CAD zero angle (pose_zero.png); 'check --setup' derives it from a 2 s still reading in the reference pose (policy_constants.json ref_pose, pose_ref.png). Angle = sign * (steps - zero_steps) * rad_per_step.",
+  "id_confirmed = the ID is known to be right (photos / wiring); setup STOPS instead of rewriting a confirmed ID. sign_zero_confirmed = sign and zero_steps were measured by 'check --setup'.",
+  "harness.py refuses to move (calibrate/stand/walk) while any needed entry is null or either flag is false."
+ ],
+ "ports": {
+  "st": "/dev/ttyS3",
+  "scs": "/dev/ttyS5",
+  "_doc": "Two UARTs on the Radxa ZERO 3W. st = ST3215 legs+neck: UART3_M0, pin 3 RX / pin 5 TX / GND pin 25. scs = SCS0009 head: UART5_M1, pin 32 TX / pin 33 RX / GND pin 34 (needs the uart5-m1 overlay). Each joint's 'bus' names one of these. UART2 (pins 8/10) is the debug console: never use it (harness.py refuses). Override for one run with --st-port / --scs-port."
+ },
+ "bus": {
+  "baud": 1000000,
+  "read_timeout_s": 0.015,
+  "sync_read_timeout_s": 0.006,
+  "head_read_every": 1,
+  "parallel_buses": true,
+  "tx_flush": false,
+  "_tx_flush_doc": "false = do not wait for tcdrain after each packet: it takes ~13 ms on the Radxa UARTs (0.9 ms per read without it, measured 2026-12-19). true = the drivers' own flush().",
+  "_parallel_doc": "true = each tick drives the two UARTs at the same time (head on a worker thread); false = one after the other. 'check' prints both timings.",
+  "_read_doc": "ST3215s are read with one STS SYNC READ packet (falls back to single reads if that fails at start-up; printed). sync_read_timeout_s = wait for the replies of one sync read. head_read_every = read the SCS0009 head servos every N policy ticks (2 if 'check' shows the reads do not fit the 20 ms step; extrapolated in between).",
+  "driver_dir": null,
+  "_driver_dir_doc": "folder holding the robot's own st3215.py and scs0009.py (null = the folder harness.py is in)"
+ },
+ "servo_types": {
+  "st3215": {
+   "steps_per_rev": 4096,
+   "range_deg": 360.0,
+   "p_gain_register": 21,
+   "_doc": "from st3215.py (CENTER 2048, 4096 steps/rev). Register 21 = position P gain."
+  },
+  "scs0009": {
+   "steps_per_rev": 1024,
+   "range_deg": 300.0,
+   "p_gain_register": null,
+   "_doc": "take steps_per_rev / range_deg from the robot's scs0009.py (STEPS_PER_REV, RANGE_DEG). SCS protocol: multi-byte registers are BIG-endian (ST3215/STS is little-endian) - use the scs0009.py driver, never st3215.py, on these IDs. P register address unknown: check the SCS0009 memory table."
+  }
+ },
+ "policy_write": {
+  "st3215_speed": 0,
+  "st3215_acc": 0,
+  "scs0009_speed": 0,
+  "slow_st3215_speed": 1000,
+  "slow_st3215_acc": 30,
+  "slow_scs0009_speed": 600,
+  "_doc": "sync_move speed/acc. policy: 0/0 = no cap, no ramp (the sim servo is a plain P loop; docs/robot_settings.md 4, stage 3); use --servo-speed 3000 for the first runs hanging in a harness (stage 2). slow_*: torque-on and the ramp to HOME (stage 1)."
+ },
+ "joints": [
+  {
+   "name": "left_hip_yaw",
+   "id": 3,
+   "servo": "st3215",
+   "bus": "st",
+   "sign": 1,
+   "zero_steps": 2004.0,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID photo + gait.py"
+  },
+  {
+   "name": "left_hip_roll",
+   "id": 5,
+   "servo": "st3215",
+   "bus": "st",
+   "sign": -1,
+   "zero_steps": 2005.0,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID photo + gait.py"
+  },
+  {
+   "name": "left_hip_pitch",
+   "id": 9,
+   "servo": "st3215",
+   "bus": "st",
+   "sign": -1,
+   "zero_steps": 2340.2,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID second side photo (2026-12-16)",
+   "_history": [
+    "2026-12-20: zero 2324.3 -> 2340.2 (+1.4 deg reading): left foot 3 mm behind the right and heel up 1-2 mm at HOME; knee/ankle excluded by the hard stops; user yes"
+   ]
+  },
+  {
+   "name": "left_knee",
+   "id": 2,
+   "servo": "st3215",
+   "bus": "st",
+   "sign": -1,
+   "zero_steps": 2468.1,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID second side photo (2026-12-16)"
+  },
+  {
+   "name": "left_ankle",
+   "id": 8,
+   "servo": "st3215",
+   "bus": "st",
+   "sign": -1,
+   "zero_steps": 2099.8,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID photo + gait.py"
+  },
+  {
+   "name": "neck_pitch",
+   "id": 15,
+   "servo": "st3215",
+   "bus": "st",
+   "sign": -1,
+   "zero_steps": 2392.9,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID engineer photo 2026-12-18 (ID 11 is the SCS0009 mouth)"
+  },
+  {
+   "name": "head_pitch",
+   "id": 14,
+   "servo": "scs0009",
+   "bus": "scs",
+   "sign": -1,
+   "zero_steps": 327.0,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID turned by setup --motor-dirs 2026-12-19, user saw this joint move"
+  },
+  {
+   "name": "head_yaw",
+   "id": 13,
+   "servo": "scs0009",
+   "bus": "scs",
+   "sign": -1,
+   "zero_steps": 562.0,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID turned by setup --motor-dirs 2026-12-19, user saw this joint move"
+  },
+  {
+   "name": "head_roll",
+   "id": 12,
+   "servo": "scs0009",
+   "bus": "scs",
+   "sign": -1,
+   "zero_steps": 385.0,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID turned by setup --motor-dirs 2026-12-19, user saw this joint move"
+  },
+  {
+   "name": "right_hip_yaw",
+   "id": 4,
+   "servo": "st3215",
+   "bus": "st",
+   "sign": 1,
+   "zero_steps": 1997.0,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID photo + gait.py"
+  },
+  {
+   "name": "right_hip_roll",
+   "id": 1,
+   "servo": "st3215",
+   "bus": "st",
+   "sign": -1,
+   "zero_steps": 2052.0,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID photo + gait.py"
+  },
+  {
+   "name": "right_hip_pitch",
+   "id": 7,
+   "servo": "st3215",
+   "bus": "st",
+   "sign": -1,
+   "zero_steps": 1698.8,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID second side photo (2026-12-16)"
+  },
+  {
+   "name": "right_knee",
+   "id": 6,
+   "servo": "st3215",
+   "bus": "st",
+   "sign": -1,
+   "zero_steps": 1824.7,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID second side photo (2026-12-16)"
+  },
+  {
+   "name": "right_ankle",
+   "id": 10,
+   "servo": "st3215",
+   "bus": "st",
+   "sign": -1,
+   "zero_steps": 2054.4,
+   "id_confirmed": true,
+   "sign_zero_confirmed": true,
+   "_note": "ID photo + gait.py"
+  }
+ ],
+ "imu": {
+  "i2c_bus": 4,
+  "address": 104,
+  "accel_lsb_per_g": 8192.0,
+  "gyro_lsb_per_dps": 65.5,
+  "up": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "fwd": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "confirmed": true,
+  "_confirmed_doc": "check --setup 2026-12-19, two runs: board face up, chip -x forward (mount off flat 3-6 deg)",
+  "_doc": "MPU6050 (0x68 = 104) on I2C4_M0 (pin 27 SDA, pin 28 SCL), read directly with smbus2. i2c_bus = N of /dev/i2c-N: it depends on the image; check prints which bus answers (override with --i2c-bus). up / fwd: the robot's physical up and forward IN THE CHIP's axes. Default = the user's photos (2026-12-15): board flat, chip face up, silkscreen Y and Z -> chip +x BACKWARD, +y to the robot's RIGHT, +z up (180 deg about z from the CAD's x-forward assumption): body_x = -chip_x, body_y = -chip_y, body_z = chip_z. 'check --setup' verifies it with one upright reading + one forward tilt, picks among the 8 flat-board options if it differs, and sets confirmed. +/-4 g, +/-500 deg/s, DLPF 42 Hz.",
+  "_removed_level_accel_20261220": {
+   "level_accel": [
+    -0.1001,
+    0.1187,
+    0.9711
+   ],
+   "doc": "raw chip accel (g) averaged 5 s with the robot at HOME, both soles flat on the table, torque on (2026-12-19). The harness rotates every IMU reading so this one reads level (sim HOME = trunk level): mount trim 5.9 deg nose-up, 7.0 deg left. Remove the key to disable.",
+   "why": "taken on wrong leg zeros; side/front photo 2026-12-20 shows the mount within ~3 deg of flat"
+  },
+  "level_accel": [
+   0.0,
+   0.0454,
+   0.999
+  ],
+  "_level_doc": "Mount offset, ROLL ONLY: +2.6 deg (+/-0.5), pitch offset 0. Raw chip accel a level trunk gives. Source: builder's observation (board tilted sideways, not in pitch) + stands 2026-12-20 (untrimmed roll minus sim roll: friend pose +2.0, HOME +2.9, old HOME +2.85; untrimmed pitch matched the sim within 0.8 deg after the hip-pitch zero fix). Replaces the Dec 19 trim."
+ },
+ "safety": {
+  "max_temp_c": 60,
+  "max_tilt_deg": 35,
+  "start_max_tilt_deg": 20,
+  "max_consecutive_read_failures": 5
+ }
+}

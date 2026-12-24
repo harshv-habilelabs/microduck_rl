@@ -5,7 +5,9 @@
                                              #   bus read time, then angles + IMU at 5 Hz
     python3 harness.py check --setup         # guided (~10 min): IMU mount, reference pose (zeros),
                                              #   direction check (signs), feet-flat check -> robot_map.json
-    python3 harness.py calibrate             # robot IN THE AIR: sine sweeps + steps per leg joint
+    python3 harness.py calibrate             # self-calibration (selfcal.py): stops, references, level, held stand
+    python3 harness.py hold                  # HOME (pose G) held by the servos, no policy; then sit
+    python3 harness.py char --char-parts P   # characterisation parts (charrun.py): sit -> G -> part -> sit
     python3 harness.py stand                 # policy = the "onnx" named in policy_constants.json (--onnx to override)
     python3 harness.py walk                  # up/down (or w/s) 0.05 m/s, space = stop, q = quit
 
@@ -17,9 +19,12 @@ torch, no repo imports: the training constants come from policy_constants.json
 The observation, action and gait-clock rules mirror scripts/infer_policy.py
 (PolicyInference with new_cmd_obs=True, phase_obs=True, use_projected_gravity=True):
 
-    obs (63) = [gyro_body(3) rad/s, projected_gravity_body(3), q - HOME (14), qdot (14),
-                last_action (14), twist (3), head_pose (4) = 0, body_pose (6) = 0,
+    obs = the constants' obs_layout, in order (ObsBuilder.PARTS). Three layouts exist:
+      63 (new-servos policies): [gyro_body(3) rad/s, projected_gravity_body(3), q - HOME (14),
+                qdot (14), last_action (14), twist (3), head_pose (4) = 0, body_pose (6) = 0,
                 sin 2*pi*phase, cos 2*pi*phase]   ([0, 0] while max|twist| <= 1e-3)
+      51 / 53 (one-robot, 519a0d0c): the same without head_pose and body_pose; 53 keeps the
+                gait phase, 51 has none.
     phase    = frac(k * 0.02 / 0.35), k = policy tick since the policy started
     target   = HOME + 1.0 * action  (then clamped to the trained joint range)
 
@@ -40,9 +45,12 @@ import time
 
 import numpy as np
 
+import runlog
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONSTANTS_PATH = os.path.join(HERE, "policy_constants.json")
 MAP_PATH = os.path.join(HERE, "robot_map.json")
+SAY_FILE = "/tmp/harness_say"   # write a WAV path into it: the robot says it (the harness deletes the file)
 STOP_FILE = "/tmp/harness_stop"
 HEAD_SERVO = "scs0009"
 G = 9.81
@@ -54,6 +62,11 @@ G = 9.81
 def load_json(path):
     with open(path) as f:
         return json.load(f)
+
+
+#: Per-tick timing columns of the policy log (ms): joint read, IMU read, obs + ONNX, target write,
+#: and read start -> write end (the harness's share of the command delay).
+TIMING_COLS = ["read_joints_ms", "read_imu_ms", "infer_ms", "write_ms", "read_to_write_ms"]
 
 
 class MapError(RuntimeError):
@@ -211,6 +224,32 @@ class SysView:
     def realpath(self, path):
         return os.path.realpath(path)
 
+    def holders(self, path):
+        """[(pid, command line)] of OTHER processes that have `path` open (Linux /proc; [] elsewhere)."""
+        real = os.path.realpath(path)
+        out = []
+        try:
+            pids = [p for p in os.listdir("/proc") if p.isdigit()]
+        except OSError:
+            return out
+        me = os.getpid()
+        for pid in pids:
+            if int(pid) == me:
+                continue
+            fd = f"/proc/{pid}/fd"
+            try:
+                hit = any(os.path.realpath(os.path.join(fd, f)) == real for f in os.listdir(fd))
+            except OSError:
+                continue
+            if hit:
+                try:
+                    with open(f"/proc/{pid}/cmdline", "rb") as f:
+                        cmd = f.read().replace(b"\0", b" ").decode(errors="replace").strip()
+                except OSError:
+                    cmd = "?"
+                out.append((int(pid), cmd))
+        return out
+
     def cmdline(self):
         try:
             with open("/proc/cmdline") as f:
@@ -298,6 +337,14 @@ def preflight(rmap, use_head=True, sysview=None, say=print):
         if not sv.access(dev):
             msg = (f"{label}: {dev} exists but is not readable/writable by this user. Fix: sudo usermod -aG dialout "
                    "$USER (then log out and in), or run with sudo.")
+            say(f"  {msg}")
+            problems.append(msg)
+            continue
+        held = getattr(sv, "holders", lambda _p: [])(dev)
+        if held:
+            who = "; ".join(f"pid {pid}: {cmd or '?'}" for pid, cmd in held)
+            msg = (f"{label}: {dev} is already open by another program ({who}). Only ONE program may drive the servo "
+                   "buses (talk.py too): stop it first, e.g. kill " + " ".join(str(p) for p, _ in held) + ".")
             say(f"  {msg}")
             problems.append(msg)
             continue
@@ -419,6 +466,79 @@ class GravityEstimator:
         return self.g.copy()
 
 
+# SIT (2026-12-21): the rest crouch the robot glides to before torque goes off, on every exit path.
+# Sim f11db929 (all collisions, torque off = no servo torque, gear friction kept):
+#   power cut from the friend's pose: falls on its face, head 72 N;  from G: 40 N;  from this crouch: 25 N
+#   (37 N with a 3 s torque fade). No pose of this robot stays up unpowered robustly: the deep crouch leaned
+#   24 deg back does (drop 11 mm, no impact) but only inside a 2-3 deg window (1 deg more or a 20 g heavier head
+#   -> falls on its back), so the crouch is level and the fade is done with a hand on the robot.
+# Left-leg angles (deg); the right leg mirrors them (right = friend right - (left - friend left)).
+SIT_LEFT_DEG = {"hip_pitch": 70.9, "knee": 119.7, "ankle": 52.0}
+FRIEND_LEFT_DEG = {"hip_pitch": 36.93, "knee": 54.68, "ankle": 20.99}
+FRIEND_RIGHT_DEG = {"hip_pitch": -39.04, "knee": -55.75, "ankle": -20.97}
+SIT_NECK_DEG = 20.0
+# Timed moves, all in one place (user rule 2026-12-21: smooth is mandatory, slow is not a goal; a duration comes from a
+# speed sweep and stays slow only where a measurement needs it). Override any with --move-s key=value,... Every
+# move uses the minimum-jerk profile (speed and acceleration start and end at zero; peak speed 1.875 x mean).
+#   home_s        torque-on ramp to HOME / a held pose back to HOME (stop menu [h])
+#   home_max_dps  peak joint speed cap of that ramp
+#   sit_s         stance -> sit crouch (stop sequence, show start); sit_max_dps its peak speed cap
+#   sit_hold_s    hold in the crouch before the fade / keep question
+#   prop_abort_s  show.py only (parked): prop not felt -> back to the level crouch
+#   torque_fade_s torque limit to zero, hand on the robot
+#   show_glide_s  show mode transitions: sit <-> stance <-> rest / prop
+# 2026-12-22 (user: slow caution picks are wrong): sit and show transitions 6 -> 3 s minimum jerk. Support: the robot
+# squats at 1.5 s (char_20261220_151135) and rises from the sit at 6 s within 2 deg; the sim sits safely at 1-6 s and,
+# with the load-friction refit, stands at 1.5-6 s. User 2026-12-22 ("just keep one"): one 3 s stand-up and one 3 s sit
+# everywhere, so home_s (the torque-on ramp, i.e. sit -> G before hold/walk) is 3 s too.
+# sit_max_dps 60: the friend -> sit knee travel (65 deg) at 3 s peaks at 41 deg/s (servo ~400 deg/s).
+MOVE_S = dict(home_s=3.0, home_max_dps=53.7, sit_s=3.0, sit_max_dps=60.0, sit_hold_s=2.0,
+              prop_abort_s=0.5, torque_fade_s=2.0, show_glide_s=3.0)
+
+
+def minjerk(u):
+    """Minimum-jerk position fraction for u in [0, 1]."""
+    u = min(1.0, max(0.0, u))
+    return u * u * u * (10.0 - 15.0 * u + 6.0 * u * u)
+
+
+def parse_move_s(text):
+    """'sit_s=3,show_glide_s=2.5' -> applied to MOVE_S; unknown keys are refused."""
+    out = {}
+    for part in [x for x in (text or "").split(",") if x.strip()]:
+        k, _, v = part.partition("=")
+        k = k.strip()
+        if k not in MOVE_S:
+            raise ValueError(f"--move-s: unknown key {k!r}; known: {', '.join(MOVE_S)}")
+        out[k] = float(v)
+    MOVE_S.update(out)
+    return out
+# Kept only for show.py (parked by the user, 2026-12-22); the harness itself no longer leans onto a prop.
+# With a REAR PROP: a soft block 12-14 cm tall, its front face 5.5-7.5 cm behind the heels (aim 6.5). The robot leans
+# back onto it (sim: trunk pitch -31 deg, 1-3 N on the block) and then rests there unpowered: drop 9-11 mm at
+# <= 80 mm/s, no fall, for lean 60..72 deg hip, trunk CoM +-10 mm, head +20 g, block +-1 cm / 12-14 cm (sim f11db929,
+# pose_study/sit_sim.py PROP). Without the block that lean falls on its back, so the lean stops if the IMU passes
+# PROP_ABORT_PITCH_DEG (no block felt) and glides back to the level crouch.
+SIT_PROP_LEFT_DEG = {"hip_pitch": 99.9, "knee": 123.7, "ankle": 54.0}
+PROP_ABORT_PITCH_DEG = -38.0
+SIT_MAX_TILT_DEG = 25.0      # only sit from (near) upright; a fallen robot is not stood back up by this
+ST_TORQUE_LIMIT_ADDR = 48    # ST3215 RAM torque_limit (2 bytes, 0..1000, little-endian)
+
+
+def sit_pose(names, base, prop=False):
+    """The rest crouch over `base` (rad): legs' hip/knee/ankle pitch and the neck set, everything else kept.
+    prop=True: the lean-back crouch that rests on a rear prop."""
+    q = np.array(base, float).copy()
+    for j, v in (SIT_PROP_LEFT_DEG if prop else SIT_LEFT_DEG).items():
+        if f"left_{j}" in names:
+            q[names.index(f"left_{j}")] = math.radians(v)
+        if f"right_{j}" in names:
+            q[names.index(f"right_{j}")] = math.radians(FRIEND_RIGHT_DEG[j] - (v - FRIEND_LEFT_DEG[j]))
+    if "neck_pitch" in names:
+        q[names.index("neck_pitch")] = math.radians(SIT_NECK_DEG)
+    return q
+
+
 def tilt_deg(g_body):
     return math.degrees(math.acos(max(-1.0, min(1.0, -float(g_body[2])))))
 
@@ -433,13 +553,35 @@ def pitch_roll_deg(g_body):
 # policy contract
 # =============================================================================
 class ObsBuilder:
+    """Observation from c["obs_layout"] (name, size) in order. Zero-fed command slots
+    (head_pose_command, body_pose_command) are only present in the 63-D layout."""
+
+    PARTS = ("base_ang_vel", "projected_gravity", "joint_pos_rel_home", "joint_vel", "last_action",
+             "twist_command", "head_pose_command", "body_pose_command", "gait_phase_sin_cos")
+    SIZES = {"base_ang_vel": 3, "projected_gravity": 3, "joint_pos_rel_home": 14, "joint_vel": 14,
+             "last_action": 14, "twist_command": 3, "head_pose_command": 4, "body_pose_command": 6,
+             "gait_phase_sin_cos": 2}
+
     def __init__(self, c: dict):
         self.home = np.asarray(c["home_rad"], float)
         self.dt = float(c["control_dt_s"])
         self.period = float(c["gait_period_s"])
         self.eps = float(c["zero_command_eps"])
         self.dim = int(c["obs_dim"])
-        assert sum(n for _, n in c["obs_layout"]) == self.dim
+        self.layout = [(str(n), int(k)) for n, k in c["obs_layout"]]
+        assert sum(n for _, n in self.layout) == self.dim
+        for n, k in self.layout:
+            if n not in self.SIZES or self.SIZES[n] != k:
+                raise MapError(f"obs_layout entry {n}({k}) is not one the harness knows: {self.SIZES}")
+        names = [n for n, _ in self.layout]
+        if names != [n for n in self.PARTS if n in names]:
+            raise MapError(f"obs_layout order {names} differs from {list(self.PARTS)}")
+        self.has_phase = "gait_phase_sin_cos" in names
+        self.offset = {}
+        o = 0
+        for n, k in self.layout:
+            self.offset[n] = (o, o + k)
+            o += k
 
     def phase(self, tick, phase0=0.0):
         return (phase0 + tick * self.dt / self.period) % 1.0
@@ -452,12 +594,16 @@ class ObsBuilder:
 
     def build(self, gyro_b, grav_b, q, qd, last_action, twist, tick, head_cmd=None, body_cmd=None):
         twist = np.asarray(twist, float)
-        obs = np.concatenate([
-            gyro_b, grav_b, np.asarray(q, float) - self.home, qd, last_action, twist,
-            np.zeros(4) if head_cmd is None else head_cmd,
-            np.zeros(6) if body_cmd is None else body_cmd,
-            self.phase_obs(twist, tick),
-        ]).astype(np.float32)
+        part = {
+            "base_ang_vel": gyro_b, "projected_gravity": grav_b,
+            "joint_pos_rel_home": np.asarray(q, float) - self.home, "joint_vel": qd,
+            "last_action": last_action, "twist_command": twist,
+            "head_pose_command": np.zeros(4) if head_cmd is None else head_cmd,
+            "body_pose_command": np.zeros(6) if body_cmd is None else body_cmd,
+        }
+        if self.has_phase:
+            part["gait_phase_sin_cos"] = self.phase_obs(twist, tick)
+        obs = np.concatenate([np.asarray(part[n], float).reshape(-1) for n, _ in self.layout]).astype(np.float32)
         assert obs.shape == (self.dim,)
         return obs
 
@@ -484,8 +630,9 @@ class Policy:
                 problems.append("default_joint_pos (HOME)")
         if "action_scale" in meta and abs(float(meta["action_scale"]) - c["action_scale"]) > 1e-9:
             problems.append("action_scale")
-        if "observation_names" in meta and not meta["observation_names"].endswith("gait_phase"):
-            problems.append("observation_names (not a phase-walk policy)")
+        want_phase = any(n == "gait_phase_sin_cos" for n, _ in c["obs_layout"])
+        if "observation_names" in meta and meta["observation_names"].endswith("gait_phase") != want_phase:
+            problems.append("observation_names (gait phase " + ("missing" if want_phase else "present") + ")")
         if problems:
             raise MapError("ONNX metadata disagrees with policy_constants.json: " + ", ".join(problems))
 
@@ -549,6 +696,14 @@ class RobotIO:
         """{method: (mean_ms, max_ms)} of the joint reads over n ticks, or None (no real bus)."""
         return None
 
+    last_read_ms = None   # duration of the last read_steps / write_steps (hardware sets them)
+    last_write_ms = None
+
+    def status_snapshot(self) -> dict:
+        """{joint: status dict (steps/pos, speed, load, current, volt, temp, status, moving, age)} from
+        the last read_steps, without bus traffic; {} where the IO has none."""
+        return {}
+
     has_head_driver = True  # False: no SCS0009 driver -> head joints are held at HOME
 
     def servo_types(self) -> dict:
@@ -611,6 +766,11 @@ class RobotIO:
 
     def torque_ids(self, servo: str, ids, on: bool):
         pass
+
+    jaw_goal = None   # SCS0009 steps for the jaw (ID 11, not a policy joint); sent with the next head write
+
+    def set_jaw(self, steps):
+        self.jaw_goal = None if steps is None else int(steps)
 
     def close(self):
         pass
@@ -676,16 +836,33 @@ class ConsoleUI:
             print(f"{msg} [auto: {default!r}]", flush=True)
             return default
         try:
-            return input(msg + " ").strip().lower()
+            ans = input(msg + " ").strip().lower()
         except EOFError:
             return default
+        # a bare Enter is the prompt's default (2026-12-21: the stop menu says "[Enter] sit down", but an empty
+        # answer fell through to torque off and the robot dropped from standing)
+        return ans if ans else default
 
 
 # =============================================================================
 # the harness
 # =============================================================================
+# No step motions on the robot (user rule, 2026-12-21): every commanded move is ramped. A scripted
+# write may move a target at most MAX_SCRIPT_STEP_DEG from BOTH the last command and the measured
+# pose (a hold at the measured pose is never a jump); anything more is refused before it is sent.
+# Policy targets are not refused (the policy owns the robot) but every 20 ms change above
+# --jerk-deg is counted, logged as an event and shown, so a jerky policy is visible.
+MAX_SCRIPT_STEP_DEG = 4.0   # 200 deg/s at 50 Hz: above the 6 deg 5 Hz chirp peak (3.8 deg/tick)
+POLICY_JERK_DEG = 5.0
+
+
 class Fault(Exception):
     pass
+
+
+class StepRefused(Fault):
+    """A scripted move tried to jump a target (a step). Raised before anything is written;
+    handled like any Fault (hold the measured pose, then HOME or release)."""
 
 
 class Harness:
@@ -711,6 +888,27 @@ class Harness:
         self.start_max_tilt = float(s.get("start_max_tilt_deg", 20))
         self.max_fail = int(s.get("max_consecutive_read_failures", 5))
         self.stop_file = stop_file
+        # loop health: a tick that takes longer than 1.25 dt is an overrun (event + counter); a policy loop whose
+        # median rate over the last 5 s falls below min_hz is a Fault (-> stop_sequence -> sit)
+        import collections
+        import syswatch
+        self.cpu = syswatch.CpuWatch()
+        self.cpu_every_s = 1.0
+        self._cpu_next = None
+        self.cpu_last = {}
+        self.overruns = 0
+        self.overrun_worst_ms = 0.0
+        self.min_hz = 45.0
+        self._gaps = collections.deque(maxlen=250)
+        self._last_rj = None
+        # speech (jaw.py): --say clips start with the policy; a file holding a WAV path starts one at any time
+        self.talker = None
+        self.say_queue = []
+        self.say_file = SAY_FILE
+        self.say_latency = 0.06
+        self.say_play = True
+        self._say_poll = 0
+        self._jaw_on = False
         self.ramp = ramp or CommandRamp()
         self.mask = jmap.active.copy()
         self.q = self.home.copy()
@@ -729,10 +927,79 @@ class Harness:
         self.gyro_b = np.zeros(3)
         self.accel_b = np.array([0.0, 0.0, 1.0])
         self.g_b = np.array([0.0, 0.0, -1.0])
+        self.full = None      # runlog.FullLog of this run (main() opens it for every powered mode)
+        self.label = ""       # what the run is doing now (mode/phase/step), copied into each full-log row
+        self._fl_tick = None
+        self._fl_cmd = None
+        self.last_cmd = None            # last targets written (rad); None until the first write
+        self.max_step_deg = MAX_SCRIPT_STEP_DEG
+        self.jerk_deg = POLICY_JERK_DEG
+        self.jerk_ticks = 0             # policy ticks with a target change > jerk_deg
+        self.jerk_worst_deg = 0.0
+        self.last_jump_deg = 0.0
+
+    # ---------------------------------------------------------------- full log
+    def _fl_imu(self, a_chip, w_chip, ms):
+        if self._fl_tick is not None:
+            self._fl_tick.update(acc=np.asarray(a_chip, float).copy(), gyr=np.asarray(w_chip, float).copy(),
+                                 g_body=np.asarray(self.g_b, float).copy(), imu_ms=ms)
+
+    def close_full(self, outcome, extra_meta=None):
+        if self.full is None:
+            return None
+        self.full.row(self._fl_tick)
+        self._fl_tick = None
+        loop = self.full.close(outcome, extra_meta)
+        return loop
 
     # ---------------------------------------------------------------- sensing
+    def _loop_health(self):
+        now = self.io.now()
+        if self._last_rj is not None:
+            gap = now - self._last_rj
+            if gap < 0.25:  # longer gaps are prompts / waits, not ticks
+                self._gaps.append(gap)
+                if gap > 1.25 * self.dt:
+                    self.overruns += 1
+                    self.overrun_worst_ms = max(self.overrun_worst_ms, 1000 * gap)
+                    if self.overruns <= 5 or self.overruns % 50 == 0:
+                        msg = (f"OVERRUN #{self.overruns}: tick took {1000 * gap:.1f} ms (> {1250 * self.dt:.0f}) in "
+                               f"'{self.label}'; cpu {json.dumps(self.cpu_last)}")
+                        if self.full is not None:
+                            self.full.event("overrun", msg)
+                        if self.verbose or self.overruns <= 5 or gap > 2.0 * self.dt:
+                            self.ui.say(msg)
+                if self.label == "policy" and len(self._gaps) == self._gaps.maxlen:
+                    hz = 1.0 / float(np.median(self._gaps))
+                    if hz < self.min_hz:
+                        self._gaps.clear()
+                        raise Fault(f"loop too slow: {hz:.1f} Hz median over the last 5 s (< {self.min_hz:g}); "
+                                    f"a 50 Hz policy is not safe there; cpu {json.dumps(self.cpu_last)}")
+        self._last_rj = now
+        if self._cpu_next is None or now >= self._cpu_next:
+            self._cpu_next = now + self.cpu_every_s
+            try:
+                self.cpu_last = self.cpu.sample()
+            except Exception as e:  # noqa: BLE001
+                self.cpu_last = {"error": repr(e)}
+            if self.full is not None and self.cpu_last:
+                self.full.event("cpu", json.dumps(self.cpu_last))
+
     def read_joints(self):
+        self._loop_health()
+        if self.full is not None:
+            self.full.row(self._fl_tick)  # the previous tick is complete
+            t_rd, c_rd = self.full.now(), self.io.now()
         steps = self.io.read_steps(self.mask)
+        if self.full is not None:
+            st = self.io.status_snapshot() or {}
+            for j, d in st.items():
+                d.setdefault("steps", d.get("pos"))
+            self._fl_tick = dict(t_read=t_rd, label=self.label,
+                                 read_ms=self.io.last_read_ms if self.io.last_read_ms is not None else 1000 * (self.io.now() - c_rd),
+                                 q_deg=np.degrees(self.jm.steps_to_rad(steps)), status=st,
+                                 n_missing=int(np.sum(self.mask & np.isnan(steps))),
+                                 cmd_deg=self._fl_cmd, t_write=None, write_ms=None)
         q_new = self.jm.steps_to_rad(steps)
         ok = self.mask & ~np.isnan(q_new)
         bad = self.mask & ~ok
@@ -763,22 +1030,120 @@ class Harness:
     def read_imu(self, dt=None, reset=False):
         if self.imu_frame is None:  # calibrate runs without it; stand/walk refuse earlier
             return self.gyro_b, self.g_b
+        c_im = self.io.now()
         a, w = self.io.read_imu()
+        ms = 1000 * (self.io.now() - c_im)
         self.accel_b = self.imu_frame.to_body(a)
         self.gyro_b = self.imu_frame.to_body(w)
         if reset or self.grav.g is None:
             self.grav.reset(self.accel_b)
         self.g_b = self.grav.update(self.accel_b, self.gyro_b, self.dt if dt is None else dt)
+        self._fl_imu(a, w, ms)
         return self.gyro_b, self.g_b
 
     # ---------------------------------------------------------------- acting
-    def send(self, q_target, slow=False):
+    def jump_deg(self, q_c, policy=False):
+        """Per-joint jump (deg) of a new target, driven joints only. Scripted: from the last command
+        AND from the measured pose, whichever is smaller (holding where the joint is cannot jerk it).
+        Policy: the change of the target from the previous tick (the measured pose before the first)."""
+        m = self.mask
+        if not m.any():
+            return np.zeros(0)
+        d_meas = np.abs(q_c - self.q)[m]
+        d_meas = np.where(np.isnan(d_meas), np.inf, d_meas)
+        if self.last_cmd is None:
+            return np.degrees(d_meas)
+        d_cmd = np.abs(q_c - self.last_cmd)[m]
+        return np.degrees(d_cmd if policy else np.minimum(d_cmd, d_meas))
+
+    def send(self, q_target, slow=False, policy=False, bounds=None):
+        """Write targets. Scripted writes (policy=False) that jump more than max_step_deg are REFUSED
+        (StepRefused, nothing sent). Policy writes are sent and a jump > jerk_deg is flagged."""
         q_target = np.asarray(q_target, float)
-        q_c = np.clip(q_target, self.lo, self.hi)
+        lo, hi = (self.lo, self.hi) if bounds is None else bounds
+        q_c = np.clip(q_target, lo, hi)
+        jd = self.jump_deg(q_c, policy)
+        worst = float(np.max(jd)) if jd.size else 0.0
+        self.last_jump_deg = worst
+        if not policy and worst > self.max_step_deg + 1e-9:
+            j = self.jm.names[int(np.flatnonzero(self.mask)[int(np.argmax(jd))])]
+            msg = f"step refused: {j} target would jump {worst:.1f} deg in one write (limit {self.max_step_deg:g}; ramp it)"
+            if self.full is not None:
+                self.full.event("step_refused", msg)
+            raise StepRefused(msg)
+        if policy and worst > self.jerk_deg:
+            self.jerk_ticks += 1
+            self.jerk_worst_deg = max(self.jerk_worst_deg, worst)
+            j = self.jm.names[int(np.flatnonzero(self.mask)[int(np.argmax(jd))])]
+            if self.full is not None:
+                self.full.event("policy_jerk", f"tick {self.tick}: {j} target changed {worst:.1f} deg in one tick "
+                                               f"(flag above {self.jerk_deg:g})")
+            if self.verbose and (self.jerk_ticks <= 5 or self.jerk_ticks % 50 == 0):
+                self.ui.say(f"JERK: policy moved {j} {worst:.1f} deg in one tick (#{self.jerk_ticks}, flag above {self.jerk_deg:g})")
         n_clamp = int(np.sum(np.abs(q_c - q_target) > 1e-9))
         self.clamped += n_clamp
+        self._jaw_tick()
+        t_wr, c_wr = (self.full.now(), self.io.now()) if self.full is not None else (None, None)
         self.io.write_steps(self.jm.rad_to_steps(q_c), self.mask, slow=slow)
+        self.last_cmd = q_c.copy()
+        if self.full is not None:
+            self._fl_cmd = np.where(self.mask, np.degrees(q_c), np.nan)
+            if self._fl_tick is not None:
+                self._fl_tick.update(cmd_deg=self._fl_cmd, t_write=t_wr,
+                                     write_ms=self.io.last_write_ms if self.io.last_write_ms is not None
+                                     else 1000 * (self.io.now() - c_wr))
         return q_c, n_clamp
+
+    def start_say(self, path):
+        """Play a WAV and move the jaw from its loudness (jaw.py), alongside whatever the robot is doing."""
+        import jaw
+        if self.talker is not None:
+            self.talker.stop()
+        try:
+            t = jaw.Talker(path, latency_s=self.say_latency, play=self.say_play)
+            if not self._jaw_on and getattr(self.io, "has_head_driver", True):
+                self.io.torque_ids("scs0009", [jaw.JAW_ID], True)
+                self._jaw_on = True
+            t.start(self.io.now())
+        except Exception as e:  # noqa: BLE001  speech must never stop the motion
+            self.ui.say(f"say {path}: {e}")
+            if self.full is not None:
+                self.full.event("say_error", f"{path}: {e!r}")
+            self.talker = None
+            return False
+        self.talker = t
+        if self.full is not None:
+            self.full.event("say", f"{path}: {t.duration_s:.2f} s, latency {t.latency_s:g} s, player {t.player}, "
+                                   f"jaw t0 {t.t0:.3f} (io clock), {len(t.env)} windows of {jaw.WIN_S * 1000:.0f} ms")
+        return True
+
+    def stop_say(self):
+        if self.talker is not None:
+            self.talker.stop()
+            self.talker = None
+            import jaw
+            self.io.set_jaw(jaw.JAW_CLOSED)
+
+    def _jaw_tick(self):
+        self._say_poll += 1
+        if self.say_file and self._say_poll % 10 == 0 and os.path.exists(self.say_file):
+            try:
+                with open(self.say_file) as f:
+                    path = f.read().strip()
+                os.remove(self.say_file)
+            except OSError:
+                path = ""
+            if path:
+                self.start_say(path)
+        if self.talker is None:
+            return
+        g = self.talker.goal(self.io.now())
+        if g is not None:
+            self.io.set_jaw(g)
+        if self.talker.done:
+            self.talker = None
+            if self.say_queue:
+                self.start_say(self.say_queue.pop(0))
 
     def check_faults(self, tilt_check=True):
         if self.stop_file and os.path.exists(self.stop_file):
@@ -851,7 +1216,8 @@ class Harness:
         return (["t", "tick", "vx_target", "vx_cmd", "phase", "loop_ms", "late", "n_clamped"]
                 + [f"obs{i}" for i in range(self.ob.dim)] + [f"act_{x}" for x in n]
                 + [f"tgt_{x}" for x in n] + [f"q_{x}" for x in n] + [f"qd_{x}" for x in n]
-                + ["acc_x", "acc_y", "acc_z", "gyr_x", "gyr_y", "gyr_z", "g_x", "g_y", "g_z", "tilt_deg"])
+                + ["acc_x", "acc_y", "acc_z", "gyr_x", "gyr_y", "gyr_z", "g_x", "g_y", "g_z", "tilt_deg"]
+                + ["max_tgt_jump_deg"] + TIMING_COLS)
 
     # ---------------------------------------------------------------- phases
     def startup(self, ping=True):
@@ -867,16 +1233,26 @@ class Harness:
         self.io.sleep(0.05)
         self.io.torque(True, self.mask)
 
-    def ramp_to(self, q_goal, seconds=2.0, max_speed=0.5, tilt_check=False):
-        """Linear move from the measured pose to q_goal at 50 Hz (>= seconds, <= max_speed rad/s)."""
+    def ramp_to(self, q_goal, seconds=None, max_speed=None, tilt_check=False):
+        """Minimum-jerk move from the measured pose to q_goal at 50 Hz: >= seconds (default MOVE_S home_s) and a peak
+        joint speed <= max_speed rad/s (default MOVE_S home_max_dps). Speed starts and ends at zero (no jolt)."""
+        seconds = MOVE_S["home_s"] if seconds is None else seconds
+        max_speed = math.radians(MOVE_S["home_max_dps"]) if max_speed is None else max_speed
+        self.label = "ramp"
+        self._last_rj = None  # a new loop: the gap since the last read is not a tick
         q0, _ = self.read_joints()
-        q_goal = np.asarray(q_goal, float)
+        q_goal = np.clip(np.asarray(q_goal, float), self.lo, self.hi)
         dist = float(np.max(np.abs(q_goal - q0)[self.mask])) if self.mask.any() else 0.0
-        T = max(seconds, dist / max_speed)
+        T = max(seconds, 1.875 * dist / max_speed)
         n = max(1, int(round(T / self.dt)))
+        # A joint that starts OUTSIDE the trained range (a limp leg hanging past it: left ankle 66 deg vs
+        # 55.2 on 2026-12-21) is ramped in from where it is: the range is widened to its start for this
+        # move only, so the clamp cannot snap it (the step guard refused that snap).
+        q0n = np.where(np.isnan(q0), q_goal, q0)
+        bounds = (np.minimum(self.lo, q0n), np.maximum(self.hi, q0n))
         t_next = self.io.now()
         for k in range(1, n + 1):
-            self.send(q0 + (q_goal - q0) * k / n, slow=True)
+            self.send(q0n + (q_goal - q0n) * minjerk(k / n), slow=True, bounds=bounds)
             t_next += self.dt
             self.io.sleep(t_next - self.io.now())
             self.read_joints()
@@ -888,13 +1264,16 @@ class Harness:
         """Keep holding the last targets for a moment, then start the gravity estimate from
         the mean accelerometer reading (the robot was just put down; one sample can be an impact)."""
         acc = []
+        self.label = "settle"
         t_next = self.io.now()
         for _ in range(max(1, int(round(seconds / self.dt)))):
             t_next += self.dt
             self.io.sleep(t_next - self.io.now())
             self.read_joints()
             if self.imu_frame is not None:
-                a, _ = self.io.read_imu()
+                c_im = self.io.now()
+                a, w = self.io.read_imu()
+                self._fl_imu(a, w, 1000 * (self.io.now() - c_im))
                 acc.append(self.imu_frame.to_body(a))
         if acc:
             self.grav.reset(np.mean(acc, axis=0))
@@ -903,24 +1282,39 @@ class Harness:
 
     def policy_step(self, twist, write=True):
         """One 50 Hz tick: sense -> obs -> ONNX -> targets. Returns a dict for logging/tests."""
+        now = self.io.now
+        t0 = now()
         q, qd = self.read_joints()
+        t1 = now()
         gyro, grav = self.read_imu()
+        t2 = now()
         obs = self.ob.build(gyro, grav, q, qd, self.last_action, twist, self.tick)
         act = self.policy(obs)
+        t3 = now()
         tgt = self.home + self.c["action_scale"] * act.astype(float)
         out = dict(obs=obs, action=act, phase=self.ob.phase(self.tick), q=q, qd=qd)
         self.last_action = act.copy()
         self.tick += 1
         if write:
-            out["target"], out["n_clamped"] = self.send(tgt)
+            out["target"], out["n_clamped"] = self.send(tgt, policy=True)
+            out["jump_deg"] = self.last_jump_deg
         else:
             out["target"], out["n_clamped"] = tgt, 0
+            out["jump_deg"] = 0.0
+        t4 = now()
+        # Harness share of the command delay, measured every tick: the joints are sampled during
+        # the read, the targets leave at the end of the write. read_to_write = t4 - t0 (upper bound).
+        out["timing_ms"] = [1000 * (t1 - t0), 1000 * (t2 - t1), 1000 * (t3 - t2), 1000 * (t4 - t3), 1000 * (t4 - t0)]
         return out
 
     def run_policy(self, duration=None, command_fn=None, keyboard=None, max_ticks=None, on_tick=None):
         """Policy loop. command_fn(t) -> target vx (sim/tests); keyboard for 'walk'.
         Returns (reason, stats). Raises Fault on a safety stop."""
         self.tick = 0
+        self.label = "policy"
+        self._last_rj = None
+        self._gaps.clear()
+        self.r2w_ms = []
         self.last_action = np.zeros(self.jm.n, np.float32)
         self.ramp.current = self.ramp.target = 0.0
         self.ramp._k = 0
@@ -930,6 +1324,8 @@ class Harness:
         quit_req = False
         zero_since = None
         reason = "duration"
+        if self.say_queue and self.talker is None:
+            self.start_say(self.say_queue.pop(0))
         while True:
             t_start = self.io.now()
             t = t_start - t0
@@ -965,15 +1361,19 @@ class Harness:
             late = int(t_start - t_next > 0.005 or work_ms > 1000 * self.dt)
             self.late += late
             self.worst_ms = max(self.worst_ms, work_ms)
+            self.r2w_ms.append(r["timing_ms"][-1])
             a, w, g = self.accel_b, self.gyro_b, self.g_b
             self.log([t, self.tick - 1, self.ramp.target, vx, r["phase"], work_ms, late, r["n_clamped"],
-                      *r["obs"], *r["action"], *r["target"], *r["q"], *r["qd"], *a, *w, *g, tilt_deg(g)])
+                      *r["obs"], *r["action"], *r["target"], *r["q"], *r["qd"], *a, *w, *g, tilt_deg(g),
+                      r.get("jump_deg", 0.0), *r["timing_ms"]])
             if on_tick is not None:
                 on_tick(self, r)
             if self.verbose and t_start - last_report >= 2.0:
                 p, rl = pitch_roll_deg(g)
                 self.ui.say(f"t {t:6.1f}s  vx target {self.ramp.target:.2f} cmd {vx:.2f}  pitch {p:+5.1f} roll {rl:+5.1f}  "
-                            f"late loops {self.late}  worst {self.worst_ms:.1f} ms  clamped {self.clamped}")
+                            f"late loops {self.late}  worst {self.worst_ms:.1f} ms  clamped {self.clamped}  "
+                            f"jerk ticks {self.jerk_ticks}  "
+                            f"read->write median {np.median(self.r2w_ms[-100:]):.1f} ms")
                 last_report = t_start
             t_next += self.dt
             slack = t_next - self.io.now()
@@ -981,28 +1381,135 @@ class Harness:
                 self.io.sleep(slack)
             else:
                 t_next = self.io.now()  # fell behind: do not try to catch up with a burst
-        return reason, dict(ticks=self.tick, late=self.late, worst_ms=self.worst_ms, clamped=self.clamped)
+        if self.overruns:
+            self.ui.say(f"LOOP OVERRUNS: {self.overruns} ticks took longer than {1250 * self.dt:.0f} ms "
+                        f"(worst {self.overrun_worst_ms:.0f} ms)")
+        if self.jerk_ticks:
+            self.ui.say(f"POLICY JERK: {self.jerk_ticks} of {self.tick} ticks moved a target more than {self.jerk_deg:g} deg "
+                        f"(worst {self.jerk_worst_deg:.1f} deg)")
+        return reason, dict(ticks=self.tick, late=self.late, overruns=self.overruns, worst_ms=self.worst_ms, clamped=self.clamped,
+                            jerk_ticks=self.jerk_ticks, jerk_worst_deg=self.jerk_worst_deg, jerk_limit_deg=self.jerk_deg,
+                            read_to_write_ms_median=float(np.median(self.r2w_ms)) if self.r2w_ms else None,
+                            read_to_write_ms_p95=float(np.percentile(self.r2w_ms, 95)) if self.r2w_ms else None)
+
+    def sit(self, seconds=None, release=None):
+        """Glide to the rest crouch (SIT_LEFT_DEG), hold 2 s. release: True = fade the torque off (hand on the robot),
+        False = keep holding (torque stays on after the program ends), None = ask (default: fade; --yes: keep)."""
+        self.label = "sit"
+        q_sit = sit_pose(list(self.jm.names), self.home)
+        self.ui.say("heads-up: sitting down (slow crouch)")
+        if self.full is not None:
+            self.full.event("sit", "glide to the rest crouch")
+        self.ramp_to(q_sit, seconds=MOVE_S["sit_s"] if seconds is None else seconds,
+                     max_speed=math.radians(MOVE_S["sit_max_dps"]))
+        t_end = self.io.now() + MOVE_S["sit_hold_s"]
+        while self.io.now() < t_end:
+            self.send(q_sit)
+            self.io.sleep(self.dt)
+            self.read_joints()
+        if release is None:
+            yes = getattr(self.ui, "yes", False)
+            k = self.ui.ask("Robot SITTING, still powered. Hand on it, then Enter = fade the torque off; "
+                            "[k] keep holding (stays powered after exit):", "k" if yes else "f")
+            release = k != "k"
+        if release:
+            self.torque_fade()
+        else:
+            self.ui.say("still holding the sit pose; torque stays ON after exit (power off with a hand on it)")
+            if self.full is not None:
+                self.full.event("sit", "holding, torque on")
+
+    def torque_fade(self, seconds=None, steps=10):
+        """Lower the ST3215 torque limit to 0 over `seconds`, then torque off and restore the limit (RAM)."""
+        seconds = MOVE_S["torque_fade_s"] if seconds is None else seconds
+        st = [int(j) for j in np.flatnonzero(self.mask) if self.jm.servo[j] == "st3215"]
+        orig = {}
+        for j in st:
+            r = self.io.read_register(j, ST_TORQUE_LIMIT_ADDR, 2)
+            if r is not None and len(r) == 2:
+                orig[j] = int(r[0]) | (int(r[1]) << 8)
+        if self.full is not None:
+            self.full.event("torque_fade", f"{seconds:g} s over {len(orig)} ST3215 (torque_limit {sorted(set(orig.values()))})")
+        if orig:
+            for k in range(1, steps + 1):
+                for j, v in orig.items():
+                    lim = int(round(v * (1.0 - k / steps)))
+                    self.io.write_register(j, ST_TORQUE_LIMIT_ADDR, [lim & 0xFF, lim >> 8])
+                self.io.sleep(seconds / steps)
+                try:
+                    self.read_joints()
+                except Exception:  # noqa: BLE001
+                    pass
+        self.io.torque(False, self.mask)
+        for j, v in orig.items():  # torque is off: restoring the limit does not move anything
+            self.io.write_register(j, ST_TORQUE_LIMIT_ADDR, [v & 0xFF, v >> 8])
+        self.ui.say("torque faded and released")
 
     def stop_sequence(self, reason, choice=None):
-        """Hold the current pose, then ramp to HOME or release torque on confirm."""
+        """Hold the current pose, then (default) sit down: glide to the rest crouch and fade the torque off with a
+        hand on the robot (or keep holding). [h] = ramp to HOME first, [r] = release torque now."""
         self.ui.say(f"\n*** STOP: {reason}")
+        self.label = "stop"
+        self.say_queue = []
+        self.stop_say()
         try:
             q = self.q.copy()
-            self.send(q)
+            self.send(q, bounds=(np.fmin(self.lo, q), np.fmax(self.hi, q)))  # hold where it is, even past the range
         except Exception as e:  # noqa: BLE001
             self.ui.say(f"could not hold the pose ({e}); releasing torque")
             choice = "r"
         if choice is None:
-            choice = self.ui.ask("Robot is HOLDING its pose. [h] ramp to HOME first, [Enter] release torque:", "r")
+            choice = self.ui.ask("Robot is HOLDING its pose. [Enter] sit down, [h] ramp to HOME first, "
+                                 "[r] release torque now:", "s")
+        # Rule (2026-12-21, after a bare Enter dropped the robot from standing): torque goes off only on a typed 'r'
+        # (or a caller's explicit "r"); empty or unknown answers sit.
+        if choice not in ("s", "h", "r"):
+            choice = "s"
+        if choice == "s":
+            t = tilt_deg(self.g_b) if self.g_b is not None else 0.0
+            q_sit = sit_pose(list(self.jm.names), self.home)
+            fits = bool(np.all(q_sit[self.mask] >= self.lo[self.mask] - 1e-9) and np.all(q_sit[self.mask] <= self.hi[self.mask] + 1e-9))
+            if not fits:
+                # constants of the old forward-knee model (knee range ends at 89 deg): the crouch does not exist there
+                self.ui.say("the sit crouch is outside these constants' joint range (not the backward-knee robot): not sitting")
+                if not self._release_typed():
+                    return
+            elif t > SIT_MAX_TILT_DEG:
+                # fallen (not standing): releasing is the safe default here, so Enter releases
+                self.ui.say(f"tilted {t:.0f} deg: not sitting from here")
+                if self.ui.ask("Robot is DOWN. Enter = release torque, [k] keep holding:", "r") == "k":
+                    return
+            else:
+                try:
+                    self.sit()
+                    return
+                except Exception as e:  # noqa: BLE001
+                    self.ui.say(f"sit stopped ({e}); holding where it is")
+                    try:
+                        q = self.q.copy()
+                        self.send(q, bounds=(np.fmin(self.lo, q), np.fmax(self.hi, q)))
+                    except Exception:  # noqa: BLE001
+                        pass
+                    if not self._release_typed():
+                        return
         if choice == "h":
             try:
-                self.ramp_to(self.home, seconds=2.0)
+                self.ramp_to(self.home)
             except Fault as e:
                 self.ui.say(f"stopped the ramp: {e}")
-            if self.ui.ask("At HOME. Hold the robot, then press Enter to release torque:", "r") == "k":
+            if not self._release_typed("At HOME."):
                 return
         self.io.torque(False, self.mask)
         self.ui.say("torque released")
+
+    def _release_typed(self, lead=""):
+        """True only if the user TYPES r: Enter, anything else and --yes keep holding (torque stays on)."""
+        ans = self.ui.ask(f"{lead + ' ' if lead else ''}Hold the robot, then type r + Enter to release torque; "
+                          "Enter = keep holding (torque stays on):", "k")
+        if ans == "r":
+            return True
+        self.ui.say("keeping the pose; torque stays ON (power off with a hand on it)")
+        return False
 
 
 # =============================================================================
@@ -1413,7 +1920,7 @@ def check_setup(io, jm, c, rmap, args, ui):
                 m1 = np.zeros(len(jm.names), bool)
                 m1[i] = True
                 tgt = np.full(len(jm.names), np.nan)
-                ui.say(f"\n== {name} (servo ID {want}): it will turn BY ITSELF about 15 deg, hold 2 s, then go back. "
+                ui.say(f"\n== {name} (servo ID {want}): it will turn BY ITSELF about 15 deg (1 s glide), hold 1 s, then glide back. "
                        f"Watch the {probe}.")
                 ui.ask("   Robot hanging, hands clear of this joint? Press Enter to move it:")
                 moved = None
@@ -1421,13 +1928,11 @@ def check_setup(io, jm, c, rmap, args, ui):
                     tgt[i] = cur
                     io.write_steps(tgt, m1, slow=True)
                     io.torque(True, m1)
-                    tgt[i] = cur + amp
-                    io.write_steps(tgt, m1, slow=True)
-                    io.sleep(2.0)
-                    moved = io.read_raw(servo, want)
-                    tgt[i] = cur
-                    io.write_steps(tgt, m1, slow=True)
+                    _glide_raw(io, tgt, i, cur, cur + amp, 1.0)  # no steps (2026-12-21): 1 s eased glide
                     io.sleep(1.0)
+                    moved = io.read_raw(servo, want)
+                    _glide_raw(io, tgt, i, cur + amp, cur, 1.0)
+                    io.sleep(0.5)
                 finally:
                     io.torque(False, m1)
                 if moved is None or abs(moved - cur) < 0.3 * amp:
@@ -1554,65 +2059,21 @@ def _write_map(path, fixes, imu_fix=None):
     print("updated", path)
 
 
-def mode_calibrate(io, jm, c, rmap, args, ui, h: Harness):
-    """Robot in the air: per joint, sine sweeps then steps around HOME; log cmd vs measured."""
-    legs = [n for n, s in zip(jm.names, jm.servo) if s == "st3215" and n != "neck_pitch"]
-    joints = args.joints or legs
-    swept = np.array([n in joints for n in jm.names])
-    body = np.array([s != HEAD_SERVO for s in jm.servo])  # the other legs/neck hold HOME
-    h.mask = (swept if args.only_swept else (swept | body)) & jm.active
-    _need(jm, h.mask)
-    ui.ask("Robot HELD IN THE AIR (feet free)? Press Enter to turn torque on and move slowly to HOME:")
-    h.startup()
-    h.check_gains(set_kp=args.set_kp)
-    h.torque_on()
-    h.ramp_to(h.home, seconds=3.0)
-    amp = math.radians(args.amp_deg)
-    freqs = [float(f) for f in args.freqs.split(",")]
-    rate = args.rate
-    h.open_log(["t", "joint", "segment", "cmd_rad", "meas_rad", "meas_steps", "speed", "load", "volt", "temp", "loop_ms"])
-    t0 = io.now()
-    hot = 0
-    try:
-        for name in joints:
-            i = jm.names.index(name)
-            segs = []
-            for f in freqs:
-                segs.append((f"sine_{f:g}Hz", max(3.0 / f, 2.0), lambda t, f=f: amp * math.sin(2 * math.pi * f * t)))
-            for s in (+1, -1):
-                segs.append((f"step_{'+' if s > 0 else '-'}", 1.0, lambda t, s=s: s * amp))
-                segs.append(("step_0", 1.0, lambda t: 0.0))
-            ui.say(f"{name}: {', '.join(s[0] for s in segs)}")
-            for seg, T, fn in segs:
-                ts = io.now()
-                t_next = ts
-                while True:
-                    tl = io.now()
-                    t = tl - ts
-                    if t >= T:
-                        break
-                    tgt = h.home.copy()
-                    tgt[i] += fn(t)
-                    h.send(tgt)
-                    st = io.read_status(i) or {}
-                    pos = st.get("pos")
-                    meas = float(jm.steps_to_rad(np.where(np.arange(jm.n) == i, pos if pos is not None else np.nan, np.nan))[i])
-                    h.log([tl - t0, name, seg, tgt[i], meas, pos, st.get("speed"), st.get("load"), st.get("volt"),
-                           st.get("temp"), 1000 * (io.now() - tl)])
-                    hot = hot + 1 if (st.get("temp") is not None and st["temp"] > h.max_temp) else 0
-                    if hot >= 3:  # 3 reads in a row: one garbled reply read 101 C on 2026-12-19
-                        raise Fault(f"{name} at {st['temp']} C (3 reads in a row)")
-                    if os.path.exists(h.stop_file):
-                        raise Fault("stop file")
-                    if rate > 0:
-                        t_next += 1.0 / rate
-                        io.sleep(t_next - io.now())
-            h.ramp_to(h.home, seconds=0.5)
-    finally:
-        h.close_log()
-    ui.say(f"log written to {h.log_path}")
-    h.stop_sequence("calibration finished", choice=None if not ui.yes else "r")
-    return 0
+def _ease(x):
+    """0 -> 1 cosine ease over x in [0, 1] (zero speed at both ends)."""
+    x = min(1.0, max(0.0, x))
+    return 0.5 - 0.5 * math.cos(math.pi * x)
+
+
+def _glide_raw(io, tgt, i, frm, to, secs=1.0, dt=0.02):
+    """Single-joint raw-steps glide (eased) for the bring-up modes that bypass Harness.send."""
+    n = max(1, int(round(secs / dt)))
+    for k in range(1, n + 1):
+        tgt[i] = frm + (to - frm) * _ease(k / n)
+        m1 = np.zeros(len(tgt), bool)
+        m1[i] = True
+        io.write_steps(tgt, m1, slow=True)
+        io.sleep(dt)
 
 
 def mode_policy(io, jm, c, rmap, args, ui, h: Harness, walk: bool):
@@ -1626,9 +2087,9 @@ def mode_policy(io, jm, c, rmap, args, ui, h: Harness, walk: bool):
                "motion); the head joints are fed as HOME in the observation and nothing is sent to them.")
     h.startup()
     h.check_gains(set_kp=args.set_kp)
-    ui.ask("Hold the robot upright (feet just touching or in the air). Press Enter: torque on, 2 s ramp to HOME.")
+    ui.ask("Hold the robot upright (feet just touching or in the air). Press Enter: torque on, 3 s ramp to HOME.")
     h.torque_on()
-    h.ramp_to(h.home, seconds=2.0)
+    h.ramp_to(h.home)
     ui.ask("At HOME. Put the robot down on its feet, keep a hand near it, press Enter to START the policy (Ctrl+C = stop).")
     h.settle(0.3)
     t = tilt_deg(h.g_b)
@@ -1647,10 +2108,73 @@ def mode_policy(io, jm, c, rmap, args, ui, h: Harness, walk: bool):
     return 0
 
 
+def mode_hold(io, jm, c, rmap, args, ui, h: Harness, seconds=10.0, abort_tilt_deg=15.0):
+    """Servos only, no policy: glide to HOME, user sets the robot down, then (hands off) log
+    IMU pitch/roll and every leg servo's position and load for `seconds`. Rung 1 of the stand ladder."""
+    _need(jm, h.mask)
+    if h.imu_frame is None:
+        raise MapError("set imu.up / imu.fwd in robot_map.json (and confirm them with 'check')")
+    if not rmap["imu"].get("confirmed"):
+        raise MapError("imu.confirmed is false in robot_map.json (confirm the gravity printout with 'check')")
+    h.startup()
+    h.check_gains(set_kp=args.set_kp)
+    ui.ask("Hold the robot upright (feet just touching or in the air). Press Enter: torque on, 3 s ramp to HOME.")
+    h.torque_on()
+    h.ramp_to(h.home)
+    ui.ask("At HOME, servos holding (no policy). Put it down on its feet. Are both soles flat? "
+           "Then hands OFF (keep a hand near) and press Enter: logs %.0f s." % seconds)
+    h.settle(0.3)
+    st_all = [i for i in np.flatnonzero(h.mask) if jm.servo[i] == "st3215"]
+    names = [jm.names[i] for i in st_all]
+    h.open_log(["t", "pitch_deg", "roll_deg", "acc_pitch_deg", "acc_roll_deg"]
+               + [f"q_{n}" for n in jm.names] + [f"load_{n}" for n in names] + [f"volt_{n}" for n in names])
+    rows, t0, t_next, reason = [], h.io.now(), h.io.now(), "duration"
+    try:
+        while h.io.now() - t0 < seconds:
+            t_next += h.dt
+            h.io.sleep(t_next - h.io.now())
+            q, _ = h.read_joints()
+            h.read_imu()
+            p, r = pitch_roll_deg(h.g_b)
+            ap, ar = pitch_roll_deg(-h.accel_b / max(1e-6, float(np.linalg.norm(h.accel_b))))
+            st = (h.io.read_status_many(st_all) if hasattr(h.io, "read_status_many")
+                  else {i: h.io.read_status(i) for i in st_all})
+            ld = [np.nan if (st.get(i) or {}).get("load") is None else st[i]["load"] / 10.0 for i in st_all]
+            vt = [np.nan if (st.get(i) or {}).get("volt") is None else st[i]["volt"] for i in st_all]
+            row = [h.io.now() - t0, p, r, ap, ar] + [math.degrees(x) for x in q] + ld + vt
+            rows.append(row)
+            h.log(row)
+            if h.stop_file and os.path.exists(h.stop_file):
+                reason = "stop file"
+                break
+            if tilt_deg(h.g_b) > abort_tilt_deg:
+                reason = f"tilt > {abort_tilt_deg:.0f} deg (did not stand hands-off)"
+                break
+    except KeyboardInterrupt:
+        reason = "Ctrl+C"
+    finally:
+        h.close_log()
+    A = np.array(rows) if rows else np.zeros((0, 5))
+    if len(A):
+        def tm(x):
+            x = np.sort(x[~np.isnan(x)]); k = len(x) // 10
+            return float(np.mean(x[k:len(x) - k])) if len(x) > 2 * k else float("nan")
+        ui.say(f"hold ended ({reason}) after {A[-1, 0]:.1f} s, {len(A)} ticks")
+        ui.say(f"  IMU pitch mean {np.nanmean(A[:, 1]):+.2f} trimmed {tm(A[:, 1]):+.2f} | roll mean {np.nanmean(A[:, 2]):+.2f} "
+               f"trimmed {tm(A[:, 2]):+.2f} | raw-accel pitch {tm(A[:, 3]):+.2f} roll {tm(A[:, 4]):+.2f} deg")
+        nq = len(jm.names)
+        for k, i in enumerate(st_all):
+            ui.say(f"  {jm.names[i]:16s} q {tm(A[:, 5 + i]):+7.2f} deg (HOME {math.degrees(h.home[i]):+7.2f})  "
+                   f"load {tm(A[:, 5 + nq + k]):+6.1f} %  volt {tm(A[:, 5 + nq + len(st_all) + k]):.1f}")
+    h.stop_sequence(f"hold ended: {reason}")
+    ui.say(f"log: {h.log_path}")
+    return 0
+
+
 # =============================================================================
 def build_parser():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=("check", "calibrate", "stand", "walk"))
+    ap.add_argument("mode", choices=("check", "calibrate", "stand", "walk", "hold", "char", "show", "play"))
     ap.add_argument("--onnx", default=None, help="policy file (default: the constants' \"onnx\" next to harness.py)")
     ap.add_argument("--map", default=MAP_PATH)
     ap.add_argument("--constants", default=CONSTANTS_PATH)
@@ -1666,6 +2190,30 @@ def build_parser():
                          "3000 for the first runs hanging in a harness")
     ap.add_argument("--set-kp", action="store_true", help="write the sim's P gain into each servo (RAM) before moving")
     ap.add_argument("--seconds", type=float, default=None, help="stop the policy after this long")
+    ap.add_argument("--cmd-port", type=int, default=5010, help="show: UDP port for the coordinator's cmd (protocol v1)")
+    ap.add_argument("--cmd-bind", default="127.0.0.1", help="show: address to listen on (0.0.0.0 = the network too)")
+    ap.add_argument("--state-to", default="127.0.0.1:5011", help="show: where the state messages go (host:port)")
+    ap.add_argument("--allow-walk", action="store_true", help="show: let mode 'walk' send vx (needs a walk policy)")
+    ap.add_argument("--audio-dir", default="~/audio", help="show: say.wav names are files in this folder")
+    ap.add_argument("--lost-sit-s", type=float, default=2.0, help="show: no cmd for this long -> sit")
+    ap.add_argument("--move-s", default="", metavar="K=V,...",
+                    help="timed-move durations / speed caps, e.g. sit_s=3,show_glide_s=2.5 (keys: " + ", ".join(MOVE_S) + ")")
+    ap.add_argument("--no-rt", action="store_true", help="do not pin to cores 0-2 / ask for SCHED_FIFO")
+    ap.add_argument("--rt-cores", default="0,1,2", help="cores for the control loop (vision goes on the others)")
+    ap.add_argument("--min-hz", type=float, default=45.0,
+                    help="a policy loop slower than this (median over 5 s) is a Fault -> sit")
+    ap.add_argument("--say", action="append", default=[], metavar="WAV",
+                    help="speak this WAV (jaw from its loudness) when the policy starts; repeat to queue clips. "
+                         f"Any time during a run: echo /path/clip.wav > {SAY_FILE}")
+    ap.add_argument("--say-latency", type=float, default=0.06,
+                    help="speaker latency in s the jaw waits for (0.06 wired, about 0.3 Bluetooth)")
+    ap.add_argument("--char-parts", default="still_table",
+                    help="char: parts in order (still_table, necktip, weighlean; weighair in the air)")
+    ap.add_argument("--char-kp", type=int, default=32, help="char: ST3215 P gain for the run (32 = sim servo model)")
+    ap.add_argument("--play-opts", default="", metavar="K=V,...",
+                    help="play: options of deploy/play.py (hz, parts=a+b+c, rise_s, sit_s, balance, kp); run play.py instead")
+    ap.add_argument("--purpose", default="", help="one line for logs/index.tsv: why this run")
+    ap.add_argument("--no-full-log", action="store_true", help="skip the full per-servo run log (not recommended)")
     ap.add_argument("--log-dir", default=os.path.join(HERE, "logs"))
     ap.add_argument("--yes", action="store_true", help="answer prompts with their defaults (tests / sim)")
     # wiring (this run only; robot_map.json is not changed)
@@ -1681,6 +2229,8 @@ def build_parser():
                     help="check --setup: feet-flat check warns above this residual (deg)")
     ap.add_argument("--scan-max", type=int, default=30, help="check --setup: ping IDs 0..N")
     ap.add_argument("--max-ticks", type=int, default=None)
+    ap.add_argument("--jerk-deg", type=float, default=POLICY_JERK_DEG,
+                    help="policy: flag (log + count) any target change above this per 20 ms tick")
     # calibrate
     ap.add_argument("--joints", nargs="+", default=None, help="joint names (calibrate / check --setup)")
     ap.add_argument("--motor-dirs", action="store_true",
@@ -1689,25 +2239,40 @@ def build_parser():
     ap.add_argument("--keep-signs", action="store_true",
                     help="check --setup: joints whose sign is already set in robot_map.json skip the hand move; "
                          "only their zero is taken from the reference pose")
-    ap.add_argument("--amp-deg", type=float, default=8.0)
-    ap.add_argument("--freqs", default="0.5,1,2,3,4")
-    ap.add_argument("--rate", type=float, default=200.0, help="calibrate loop rate, Hz (0 = as fast as the bus allows)")
-    ap.add_argument("--only-swept", action="store_true", help="calibrate: torque only the swept joints")
+    ap.add_argument("--facts", default=os.path.join(os.path.dirname(HERE), "src", "mjlab_microduck", "robot",
+                                                     "robot_facts_nobatt.json"),
+                    help="calibrate: write the measured stop limits into this facts file ('' = don't)")
     return ap
 
 
 def main(argv=None, io: RobotIO | None = None):
     args = build_parser().parse_args(argv)
+    try:
+        parse_move_s(args.move_s)
+    except ValueError as e:
+        print(e)
+        return 2
     c = load_json(args.constants)
     if args.onnx is None:
-        args.onnx = os.path.join(HERE, c.get("onnx", "lightdr_749.onnx"))
+        name = c.get("onnx", "lightdr_749.onnx")
+        if name is None:  # constants with no ONNX paired yet (one-robot / pose G files): servo-only modes still run
+            if args.mode in ("stand", "walk"):
+                raise SystemExit(f"{os.path.basename(args.constants)} has no ONNX paired: pass --onnx or use a paired file")
+            args.onnx = "(no policy)"
+        else:
+            args.onnx = os.path.join(HERE, name)
     rmap = apply_overrides(load_json(args.map), args)
     ui = ConsoleUI(yes=args.yes)
     hip = c["home_rad"][c["joint_names"].index("left_hip_pitch")]
     ui.say(f"policy {os.path.basename(args.onnx)} ({c.get('task_id')}), constants {os.path.basename(args.constants)}, "
            f"HOME left hip pitch {hip:+.4f} rad ({math.degrees(hip):+.1f} deg)")
-    if args.mode in ("stand", "walk"):
+    if args.mode in ("stand", "walk", "hold", "char", "show", "play"):
         _need(JointMap(rmap, c, use_head=not args.no_head))  # refuse BEFORE touching the bus
+    rt = "not requested (--no-rt)" if args.no_rt else "fake IO: not pinned"
+    if io is None and args.mode != "check" and not args.no_rt:
+        import syswatch  # before the bus threads start: they inherit the cores and the priority
+        ok, rt = syswatch.pin_realtime(tuple(int(x) for x in args.rt_cores.split(",")))
+        print(("realtime: " if ok else "WARNING realtime: ") + rt, flush=True)
     if io is None:
         # before ANY port is opened: both UARTs exist and are not the console, the IMU answers
         problems = preflight(rmap, use_head=not args.no_head, say=ui.say)
@@ -1744,6 +2309,9 @@ def main(argv=None, io: RobotIO | None = None):
     io.bind(jm)
     stamp = time.strftime("%Y%m%d_%H%M%S")
     log_path = os.path.join(args.log_dir, f"{args.mode}_{stamp}.csv")
+    for w in args.say:
+        if not os.path.exists(w):
+            raise MapError(f"--say {w}: no such file")
     policy = Policy(args.onnx, c) if args.mode in ("stand", "walk") else None
     if args.servo_speed is not None:
         rmap["policy_write"]["st3215_speed"] = args.servo_speed
@@ -1753,29 +2321,98 @@ def main(argv=None, io: RobotIO | None = None):
                        cap=min(args.max_speed, float(c["train_cmd_vx_range"][1])) if args.mode == "walk" else 0.0)
     h = Harness(io, jm, c, rmap, policy=policy, ui=ui, log_path=log_path, gravity_mode=args.gravity,
                 gravity_tau=args.gravity_tau, ramp=ramp)
+    h.jerk_deg = args.jerk_deg
+    h.min_hz = args.min_hz
+    h.rt_note = rt
+    h.say_queue = list(args.say)
+    h.say_latency = args.say_latency
+    if args.mode != "check" and not args.no_full_log:
+        ui = h.ui = open_full_log(h, io, jm, c, rmap, args, stamp, ui)
+    outcome = "unknown"
+    try:
+        rc = _run_mode(io, jm, c, rmap, args, ui, h)
+        outcome = f"ended rc={rc}"
+        return rc
+    except (Fault, KeyboardInterrupt) as e:
+        outcome = f"stopped: {e or 'Ctrl+C'}"
+        raise
+    except Exception as e:  # noqa: BLE001
+        outcome = f"error: {e!r}"
+        raise
+    finally:
+        if h.full is not None:
+            try:
+                end = runlog.register_dump(io, jm, h.mask)
+            except Exception as e:  # noqa: BLE001
+                end = f"failed: {e!r}"
+            loop = h.close_full(outcome, dict(registers_end=end, harness_log=os.path.basename(log_path)))
+            if loop:
+                d = loop["tick_dt_ms"] or {}
+                print(f"full log: {h.full.paths['full']} ({loop['ticks']} ticks, median {loop['median_hz']} Hz, "
+                      f"tick p95 {d.get('p95')} ms, max {d.get('max')} ms; read p50 "
+                      f"{(loop['read_ms'] or {}).get('p50')} ms, log row p50 {(loop['log_row_ms'] or {}).get('p50')} ms)",
+                      flush=True)
+        io.close()
+
+
+def open_full_log(h, io, jm, c, rmap, args, stamp, ui):
+    """Header of the full log: everything needed to reproduce / interpret the run."""
+    names = list(jm.names)
+    code = {f: runlog.md5_of(os.path.join(HERE, f)) for f in ("harness.py", "robot_io_hw.py", "runlog.py", "selfcal.py",
+                                                             "st3215.py", "scs0009.py")}
+    ver = os.path.join(HERE, "BUNDLE_VERSION")
+    meta = dict(argv=sys.argv, args=vars(args), host=os.uname().nodename if hasattr(os, "uname") else None,
+                wall_time=time.strftime("%Y-%m-%d %H:%M:%S"), joints=names, servo=list(jm.servo), ids=list(jm.ids),
+                active=[bool(x) for x in h.mask], map_path=os.path.abspath(args.map), map_md5=runlog.md5_of(args.map),
+                robot_map=rmap, constants_path=os.path.abspath(args.constants), constants_md5=runlog.md5_of(args.constants),
+                constants=c, onnx=args.onnx, onnx_md5=runlog.md5_of(args.onnx), code_md5=code,
+                bundle_version=open(ver).read().strip() if os.path.exists(ver) else None,
+                control_dt_s=h.dt, policy_write=rmap.get("policy_write"), bus=rmap.get("bus"),
+                realtime=getattr(h, "rt_note", None), cpu_start=h.cpu.sample())
+    try:
+        meta["registers_start"] = runlog.register_dump(io, jm, h.mask)
+    except Exception as e:  # noqa: BLE001
+        meta["registers_start"] = f"failed: {e!r}"
+    h.full = runlog.FullLog(args.log_dir, args.mode, stamp, names, purpose=args.purpose, meta=meta, clock=io.now)
+    ui.say(f"full log: {h.full.paths['full']} (+ _events.csv, _meta.json, index.tsv)")
+    return runlog.EventUI(ui, h.full)
+
+
+def _run_mode(io, jm, c, rmap, args, ui, h):
     try:
         if args.mode == "check":
             return mode_check(io, jm, c, rmap, args, ui)
         if args.mode == "calibrate":
-            return mode_calibrate(io, jm, c, rmap, args, ui, h)
+            import selfcal  # the whole map from the robot: stops, hand references, top-plate level, held stand
+            return selfcal.mode_selfcal(io, jm, c, rmap, args, ui, h)
+        if args.mode == "hold":
+            return mode_hold(io, jm, c, rmap, args, ui, h, seconds=args.seconds or 10.0)
+        if args.mode == "show":
+            import show
+            return show.mode_show(io, jm, c, rmap, args, ui, h)
+        if args.mode == "char":
+            import charrun
+            return charrun.mode_char(io, jm, c, rmap, args, ui, h)
+        if args.mode == "play":
+            import play  # the hand-scripted routine (2026-12-23)
+            return play.mode_play(io, jm, c, rmap, args, ui, h)
         return mode_policy(io, jm, c, rmap, args, ui, h, walk=args.mode == "walk")
     except (Fault, KeyboardInterrupt) as e:
         if args.mode == "check":
             ui.say("aborted; nothing written")
             return 130
-        h.stop_sequence(str(e) or "Ctrl+C", choice="r" if args.yes else None)
+        h.stop_sequence(str(e) or "Ctrl+C", choice="s" if args.yes else None)
         return 2 if isinstance(e, Fault) else 130
     except Exception as e:  # noqa: BLE001  unexpected: do not leave a robot stiff and unattended
         if args.mode != "check":
             ui.say(f"unexpected error: {e!r}")
             try:
-                h.stop_sequence(f"error {e!r}", choice="r" if args.yes else None)
+                h.stop_sequence(f"error {e!r}", choice="s" if args.yes else None)
             except Exception:  # noqa: BLE001
                 io.torque(False, jm.active)
         raise
     finally:
         h.close_log()
-        io.close()
 
 
 if __name__ == "__main__":

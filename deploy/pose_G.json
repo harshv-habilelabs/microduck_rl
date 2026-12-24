@@ -1,0 +1,53 @@
+{
+ "_doc": "Pose G (user decision 2026-12-21, chief): the robot policy trains crouched in G. The friend's pose (pose_friend_steps.json) with mirrored sagittal deltas, LEFT sign: hip pitch +15.67, knee +30, ankle +14.32 deg; hip and ankle solved on the repo model (f11db929) for soles flat and the CoM at the support centre at trunk pitch -3.8, neck/head 20/20 unchanged. Source: side-session-notes stance_and_neck_study_20261221.md, pose_study/candidates.json 'G k30 n20 p-3.8'. Joint angles in the policy convention, map md5 as the friend pose.",
+ "map_md5": "eb560ae0537d4447e64f918568ac7bec",
+ "date": "2026-12-21",
+ "joint_names": [
+  "left_hip_yaw",
+  "left_hip_roll",
+  "left_hip_pitch",
+  "left_knee",
+  "left_ankle",
+  "neck_pitch",
+  "head_pitch",
+  "head_yaw",
+  "head_roll",
+  "right_hip_yaw",
+  "right_hip_roll",
+  "right_hip_pitch",
+  "right_knee",
+  "right_ankle"
+ ],
+ "q_rad": [
+  0.012272,
+  -0.041417,
+  0.918043,
+  1.477945,
+  0.616276,
+  0.3491,
+  0.3491,
+  0.0,
+  0.0,
+  -0.001534,
+  -0.024544,
+  -0.95487,
+  -1.49662,
+  -0.616101
+ ],
+ "deg": {
+  "left_hip_yaw": 0.7,
+  "left_hip_roll": -2.37,
+  "left_hip_pitch": 52.6,
+  "left_knee": 84.68,
+  "left_ankle": 35.31,
+  "neck_pitch": 20.0,
+  "head_pitch": 20.0,
+  "head_yaw": 0.0,
+  "head_roll": 0.0,
+  "right_hip_yaw": -0.09,
+  "right_hip_roll": -1.41,
+  "right_hip_pitch": -54.71,
+  "right_knee": -85.75,
+  "right_ankle": -35.3
+ }
+}

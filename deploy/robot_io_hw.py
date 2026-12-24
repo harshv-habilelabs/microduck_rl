@@ -117,10 +117,26 @@ def _signed15(v):
     return -(v & 0x7FFF) if v & 0x8000 else v
 
 
+def _load10(v):
+    """STS present load: 0..1000 = 0..100.0 % in bits 0-9, direction in bit 10 (not bit 15 like speed)."""
+    return -(v & 0x3FF) if v & 0x400 else v & 0x3FF
+
+
 def sts_status(params):
     """8 bytes from ADDR_PRESENT -> dict like st3215.ST3215.status()."""
-    return dict(pos=sts_u16(params, 0), speed=_signed15(sts_u16(params, 2)), load=_signed15(sts_u16(params, 4)),
+    return dict(pos=sts_u16(params, 0), speed=_signed15(sts_u16(params, 2)), load=_load10(sts_u16(params, 4)),
                 volt=params[6] / 10.0, temp=params[7])
+
+
+FULL_N = 15  # 56..70: pos(2) speed(2) load(2) volt temp async status moving (67,68) current(2)
+
+
+def sts_status_full(params):
+    """15 bytes from ADDR_PRESENT -> pos, speed, load (bit-10 sign), volt, temp, status (error bits),
+    moving, current (raw, 6.5 mA per count, bit-15 sign)."""
+    d = sts_status(params)
+    d.update(status=params[9], moving=params[10], current=_signed15(sts_u16(params, 13)))
+    return d
 
 
 def _no_flush():
@@ -230,6 +246,7 @@ def _open_driver(cls, port, baud, servo):
 class HardwareRobotIO(RobotIO):
     def __init__(self, rmap: dict, use_head: bool = True):
         bus = rmap["bus"]
+        self.jaw_id = int(rmap.get("jaw_id", 11))
         ports = bus_ports(rmap, use_head)  # MapError if the head port is missing and the head is used
         self.ports = ports
         driver_dir = bus.get("driver_dir") or HERE
@@ -278,10 +295,21 @@ class HardwareRobotIO(RobotIO):
         self.jm = None
         self.sync = StsSyncReader(self.st.ser, bus.get("sync_read_timeout_s", 0.006))
         self.read_method = None  # "sync" / "single", decided once at bind()
+        # full_status: the per-tick sync read takes the whole present block (15 bytes/servo, all of
+        # FULL_N) instead of 2, so the full run log gets load/current/volt/temp/status for free
+        # (one packet either way); SCS0009 head reads take 8 bytes (no current register there).
+        self.full_status = bool(bus.get("full_status", True))
+        self._st_stat, self._hd_stat = {}, {}  # id -> status dict of the last real read
+        self.last_read_ms = self.last_write_ms = None
         self.head_every = max(1, int(bus.get("head_read_every", 1)))
         self._head_k = 0
         self._head_hist = {}  # id -> (previous, last) reading, for skipped ticks
         self.parallel = bool(bus.get("parallel_buses", True)) and self.scs is not None
+        # head_async: read the SCS0009 head right AFTER each target write (during the tick's idle time)
+        # and use that reading at the next tick, so the leg read -> write path never waits for the
+        # slow head bus. The head obs is then up to one tick (20 ms) older than the legs'.
+        self.head_async = bool(bus.get("head_async", False)) and self.parallel
+        self._head_fut = None
         self._pool = ThreadPoolExecutor(1, thread_name_prefix="scs-bus") if self.parallel else None
         if self._pool is not None:
             self._pool.submit(lambda: None).result()  # start the worker now, not inside the first policy tick
@@ -299,6 +327,8 @@ class HardwareRobotIO(RobotIO):
         finally:
             b = fut.result()
         return a, b
+
+    jaw_id = 11   # the mouth: SCS0009 ID 11 on the head bus (robot_map "jaw_id" overrides)
 
     def bind(self, jm):
         super().bind(jm)
@@ -369,8 +399,13 @@ class HardwareRobotIO(RobotIO):
     def _read_st(self, ids, method=None):
         if (method or self.read_method) == "sync":
             try:
+                if self.full_status:
+                    got = {i: sts_status_full(p) for i, p in self.sync.read(ids, ADDR_PRESENT, FULL_N).items()}
+                    self._st_stat = got
+                    return {i: v["pos"] for i, v in got.items()}
                 return self.sync.positions(ids)
             except Exception:  # noqa: BLE001
+                self._st_stat = {}
                 return {}
         return {i: p for i in ids if (p := self._single(self.st, i)) is not None}
 
@@ -387,18 +422,58 @@ class HardwareRobotIO(RobotIO):
                 rate = (last - prev) / (k_last - k_prev) if k_last > k_prev else 0.0
                 out[sid] = last + rate * (self._head_k - k_last)
                 continue
-            p = self._single(self.scs, sid)
+            if self.full_status:
+                try:
+                    stt = self.scs.status(sid)
+                except Exception:  # noqa: BLE001
+                    stt = None
+                if stt is not None:
+                    self._hd_stat[sid] = dict(stt, k=self._head_k)
+                p = None if stt is None else stt["pos"]
+            else:
+                p = self._single(self.scs, sid)
             if p is not None:
                 self._head_hist[sid] = (h[2], h[3], float(p), self._head_k) if h else (float(p), self._head_k, float(p), self._head_k)
                 out[sid] = float(p)
         return out
 
+    def status_snapshot(self):
+        """{joint: status dict} from the last read_steps (no bus traffic). Head entries carry
+        'age' = ticks since that servo was really read."""
+        out = {}
+        for j in range(self.jm.n):
+            sid = self.jm.ids[j]
+            if self.jm.servo[j] == "st3215":
+                if sid in self._st_stat:
+                    out[j] = self._st_stat[sid]
+            elif sid in self._hd_stat:
+                d = dict(self._hd_stat[sid])
+                d["age"] = self._head_k - d.pop("k")
+                out[j] = d
+        return out
+
     def read_steps(self, mask):
+        t_rd = time.perf_counter()
+        try:
+            return self._read_steps(mask)
+        finally:
+            self.last_read_ms = 1000 * (time.perf_counter() - t_rd)
+
+    def _read_steps(self, mask):
         out = np.full(self.jm.n, np.nan)
         st_ids = self._st_ids(mask)
         head = self._head_ids(mask)
-        st, hd = self._both(lambda: self._read_st(st_ids),
-                            (lambda: self._read_head(head)) if (head and self.scs is not None) else None)
+        if self.head_async and head and self._head_fut is not None:
+            st = self._read_st(st_ids)
+            try:
+                hd = self._head_fut.result()  # started after the last write: normally done by now
+            except Exception:  # noqa: BLE001  (a failed head read counts as missing replies)
+                hd = {}
+            self._head_fut = None
+        else:
+            st, hd = self._both(lambda: self._read_st(st_ids),
+                                (lambda: self._read_head(head)) if (head and self.scs is not None) else None)
+        self._head_ids_async = head
         hd = hd or {}
         for j in np.flatnonzero(mask):
             v = (st if self.jm.servo[j] == "st3215" else hd).get(self.jm.ids[j])
@@ -454,12 +529,22 @@ class HardwareRobotIO(RobotIO):
         return {ids[i]: v for i, v in got.items()}
 
     def write_steps(self, steps, mask, slow=False):
+        t_wr = time.perf_counter()
+        try:
+            return self._write_steps(steps, mask, slow)
+        finally:
+            self.last_write_ms = 1000 * (time.perf_counter() - t_wr)
+
+    def _write_steps(self, steps, mask, slow=False):
         groups = {"st3215": {}, HEAD_SERVO: {}}
         for j in np.flatnonzero(mask):
             if not np.isnan(steps[j]):
                 groups[self.jm.servo[j]][self.jm.ids[j]] = self._limit(j, steps[j])
         sp = self.speeds
         st_g, hd_g = groups["st3215"], groups[HEAD_SERVO]
+        if self.jaw_goal is not None and self.scs is not None and self.jaw_goal != getattr(self, "_jaw_sent", None):
+            hd_g[self.jaw_id] = int(min(max(self.jaw_goal, 170), 202))  # the jaw: talk.py's 202 closed / 170 open
+            self._jaw_sent = self.jaw_goal
 
         def st_write():
             if st_g:
@@ -470,6 +555,9 @@ class HardwareRobotIO(RobotIO):
             self.scs.sync_move(hd_g, speed=sp["slow_scs0009_speed"] if slow else sp["scs0009_speed"])
 
         self._both(st_write, hd_write if (hd_g and self.scs is not None) else None)
+        head = getattr(self, "_head_ids_async", None)
+        if self.head_async and head and self._head_fut is None:
+            self._head_fut = self._pool.submit(self._read_head, head)  # read the head while the tick idles
 
     def torque(self, on, mask):
         for j in np.flatnonzero(mask):

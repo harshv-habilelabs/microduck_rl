@@ -1,0 +1,63 @@
+stamp	mode	purpose	outcome	ticks	median_hz	files
+20261220_112200	stand	(before full logs) stand policy	see chat Dec 20	
+20261220_112601	stand	(before full logs) stand policy	see chat Dec 20	
+20261220_115147	stand	(before full logs) stand policy	see chat Dec 20	
+20261220_115641	stand	(before full logs) stand policy	see chat Dec 20	
+20261220_123152	hold	(before full logs) HOME 10 s, soles flat	held	
+20261220_130835	hold	(before full logs) HOME 60 s	held	
+20261220_131455	hold	(before full logs) friend pose 10 s, OLD map	held	
+20261220_132246	hold	(before full logs) friend pose 90 s, photo run, OLD map	held	
+20261220_133611	hold	(before full logs) corrected HOME (hip +12/+11.2)	fell BACKWARD at 18.9 s, tilt abort; soles not flat, handled	
+20261220_134601	hold	(before full logs) friend pose	disturbed by another program on the bus	
+20261220_135226	hold	(before full logs) friend steps 90 s, current map	stood: pitch -2.5 roll -1.6	
+20261220_135540	hold	(before full logs)	partial	
+20261220_140359	hold	(before full logs)	unknown	
+20261220_141256	lean	(before full logs) ankle lean from friend steps, back then forward	back held +7 tipped +8; forward line FALSE (stale gravity ref)	
+20261220_141729	lean	(before full logs) ankle lean forward only, fixed reference	held -6, tipped -7	
+20261220_144029	char	servo characterisation Dec 20	ended rc=130	44731	50.0	char_20261220_144029_full.csv,char_20261220_144029_events.csv,char_20261220_144029_meta.json
+20261220_150609	char	table part after left hip +1.4	ended rc=130	102	50.0	char_20261220_150609_full.csv,char_20261220_150609_events.csv,char_20261220_150609_meta.json
+20261220_151135	char	table part from friend pose	ended rc=0	12555	50.0	char_20261220_151135_full.csv,char_20261220_151135_events.csv,char_20261220_151135_meta.json
+20261220_152615	char	tip windows, neck -15/0/+15	ended rc=0	9429	50.0	char_20261220_152615_full.csv,char_20261220_152615_events.csv,char_20261220_152615_meta.json
+20261221_070636	char	pose G crouch and tip test (user go 2026-12-21)	ended rc=2	2	0.1	char_20261221_070636_full.csv,char_20261221_070636_events.csv,char_20261221_070636_meta.json
+20261221_071355	char	pose G crouch and tip test (user go 2026-12-21)	ended rc=0	13712	39.5	char_20261221_071355_full.csv,char_20261221_071355_events.csv,char_20261221_071355_meta.json
+20261221_134044	show	compute gate 1: motor loop alone, stance G	ended rc=0	7607	49.9	show_20261221_134044_full.csv,show_20261221_134044_events.csv,show_20261221_134044_meta.json
+20261221_134459	show	face follow, brain det 3 Hz fps 5 core 3, head live	ended rc=130	15422	50.0	show_20261221_134459_full.csv,show_20261221_134459_events.csv,show_20261221_134459_meta.json
+20261221_142941	char	bench air left leg	ended rc=130	8702	50.0	char_20261221_142941_full.csv,char_20261221_142941_events.csv,char_20261221_142941_meta.json
+20261221_143440	char	on-table sway sweep in G	ended rc=0	10862	50.0	char_20261221_143440_full.csv,char_20261221_143440_events.csv,char_20261221_143440_meta.json
+20261222_105206	char	necktip: neck-only forward tip from G + slow return (ankle zero vs forward weight; head moment from load)	ended rc=0	6062	50.0	char_20261222_105206_full.csv,char_20261222_105206_events.csv,char_20261222_105206_meta.json
+20261222_121536	char	weighing sweeps: 9 joints +-15 up/back in air; ankle lean +-4.5 x2 on table	ended rc=0	10419	50.0	char_20261222_121536_full.csv,char_20261222_121536_events.csv,char_20261222_121536_meta.json
+20261222_130057	char	weighing set: squats at 3 leans, ankle lean at neck -15/+15, side sway 3/6 deg (mirrored M0)	ended rc=0	10475	50.0	char_20261222_130057_full.csv,char_20261222_130057_events.csv,char_20261222_130057_meta.json
+20261222_140742	char	heel gap: C paper under heels/toes at +4 back, A back tip from mirrored M0, B back tip with tether held slack	ended rc=0	4860	50.0	char_20261222_140742_full.csv,char_20261222_140742_events.csv,char_20261222_140742_meta.json
+20261222_141858	char	still-G paper baseline under heels and toes (pad end face reference)	ended rc=0	1328	50.0	char_20261222_141858_full.csv,char_20261222_141858_events.csv,char_20261222_141858_meta.json
+20261223_081648	play	play run 1: 50 Hz, 3 s rise and sit, baseline for smoothness	ended rc=0	1492	50.0	play_20261223_081648_full.csv,play_20261223_081648_events.csv,play_20261223_081648_meta.json
+20261223_082608	play	play run 2: 100 Hz, 3 s rise and sit, against run 1	ended rc=0	1483	46.9	play_20261223_082608_full.csv,play_20261223_082608_events.csv,play_20261223_082608_meta.json
+20261223_084238	play	play run 3: 100 Hz, 2 s rise and sit, head moves short with rests	ended rc=0	1302	47.4	play_20261223_084238_full.csv,play_20261223_084238_events.csv,play_20261223_084238_meta.json
+20261223_084641	play	head test: plain, lead, speed cap, both; then hand wiggle	ended rc=2	118	50.0	play_20261223_084641_full.csv,play_20261223_084641_events.csv,play_20261223_084641_meta.json
+20261223_084814	play	head test retry: plain, lead, speed cap, both; then hand wiggle	stopped: 	151	31.1	play_20261223_084814_full.csv,play_20261223_084814_events.csv,play_20261223_084814_meta.json
+20261223_085510	play	head test 3: plain, lead, speed cap, both; then hand wiggle	ended rc=0	4108	50.0	play_20261223_085510_full.csv,play_20261223_085510_events.csv,play_20261223_085510_meta.json
+20261223_130829	play	run 4: rise, sway with head still, hand tip and release, sit	ended rc=0	2443	50.0	play_20261223_130829_full.csv,play_20261223_130829_events.csv,play_20261223_130829_meta.json
+20261223_131502	play	run 5: hand tip and release, counted, left and right	ended rc=0	2622	50.0	play_20261223_131502_full.csv,play_20261223_131502_events.csv,play_20261223_131502_meta.json
+20261223_131823	play	run 5: hand tip and release, counted, left and right	ended rc=0	2612	50.0	play_20261223_131823_full.csv,play_20261223_131823_events.csv,play_20261223_131823_meta.json
+20261223_144102	logonly	get-up from front to stand, read only	ended read-only, missed ST replies 86	28857	98.4	logonly_20261223_144102_full.csv,logonly_20261223_144102_meta.json
+20261223_145818	logonly	friend stand-up session: read only, armed between their runs	read-only, yielded to: python3 -c import time; time.sleep(1.5), missed ST replies 5	582	85.4	logonly_20261223_145818_full.csv,logonly_20261223_145818_meta.json
+20261223_145830	logonly	friend stand-up session: read only, armed between their runs	read-only, yielded to: python3 -m py_compile stand_auto.py, missed ST replies 1	244	78.8	logonly_20261223_145830_full.csv,logonly_20261223_145830_meta.json
+20261223_145914	logonly	friend stand-up session: read only, armed between their runs	read-only, stopped by signal, missed ST replies 9	5276	88.3	logonly_20261223_145914_full.csv,logonly_20261223_145914_meta.json
+20261223_150112	logonly	friend stand-up session: read only, armed between their runs	read-only, yielded to: python3 -u stand_auto.py, missed ST replies 8	1712	85.2	logonly_20261223_150112_full.csv,logonly_20261223_150112_meta.json
+20261223_150212	logonly	friend stand-up session: read only, armed between their runs	read-only, yielded to: python3 -u stand_auto.py crouch, missed ST replies 72	14225	88.6	logonly_20261223_150212_full.csv,logonly_20261223_150212_meta.json
+20261223_150552	logonly	friend stand-up session: read only, armed between their runs	read-only, yielded to: python3 -u stand_auto.py, missed ST replies 2	493	83.2	logonly_20261223_150552_full.csv,logonly_20261223_150552_meta.json
+20261223_150654	logonly	friend stand-up session: read only, armed between their runs	read-only, yielded to: python3 helpers/check.py, missed ST replies 4	1234	87.8	logonly_20261223_150654_full.csv,logonly_20261223_150654_meta.json
+20261223_150714	logonly	friend stand-up session: read only, armed between their runs	read-only, yielded to: python3 -m py_compile stand_auto.py, missed ST replies 7	2501	88.0	logonly_20261223_150714_full.csv,logonly_20261223_150714_meta.json
+20261223_150747	logonly	friend stand-up session: read only, armed between their runs	read-only, yielded to: python3 lean_test.py, missed ST replies 20	7245	88.6	logonly_20261223_150747_full.csv,logonly_20261223_150747_meta.json
+20261223_150939	logonly	friend stand-up session: read only, armed between their runs	read-only, yielded to: python3 -u lean_test.py run 0.239 NTCTCNTCTC, missed ST replies 0	440	81.4	logonly_20261223_150939_full.csv,logonly_20261223_150939_meta.json
+20261223_150949	logonly	friend stand-up session: read only, armed between their runs	read-only, yielded to: python3 -u stand_auto.py crouch, missed ST replies 163	52177	86.1	logonly_20261223_150949_full.csv,logonly_20261223_150949_meta.json
+20261223_152001	logonly	friend stand-up session: read only, armed between their runs	read-only, yielded to: python3 helpers/check.py, missed ST replies 11	2867	80.6	logonly_20261223_152001_full.csv,logonly_20261223_152001_meta.json
+20261224_154909	play	stomp run 1: one rhythm 0.5 s, push grows until the feet lift	ended rc=0	1746	49.8	play_20261224_154909_full.csv,play_20261224_154909_events.csv,play_20261224_154909_meta.json
+20261224_160720	play	stomp run 2: rhythm 0.6, 0.5, 0.45 s at push 5 mm	ended rc=0	1765	50.0	play_20261224_160720_full.csv,play_20261224_160720_events.csv,play_20261224_160720_meta.json
+20261224_161217	play	stomp run 2: rhythm 0.6, 0.5, 0.45 s at push 5 mm	ended rc=0	1261	50.0	play_20261224_161217_full.csv,play_20261224_161217_events.csv,play_20261224_161217_meta.json
+20261224_180701	play	waddle: 0.75 s cycle x3 same, then 1.5 s, push 4 mm, pose G	ended rc=3	151	32.8	play_20261224_180701_full.csv,play_20261224_180701_events.csv,play_20261224_180701_meta.json
+20261224_181753	play	waddle: 0.75 s cycle x3 same, then 1.5 s, push 4 mm, pose G	ended rc=0	2780	50.0	play_20261224_181753_full.csv,play_20261224_181753_events.csv,play_20261224_181753_meta.json
+20261224_183430	play	squat depth: 12 mm lower than G, 0.75 s cycle x3 same, push 4 mm	ended rc=3	51	33.0	play_20261224_183430_full.csv,play_20261224_183430_events.csv,play_20261224_183430_meta.json
+20261224_183644	play	squat depth: 12 mm lower than G, 0.75 s cycle x3 same, push 4 mm	ended rc=0	2165	50.0	play_20261224_183644_full.csv,play_20261224_183644_events.csv,play_20261224_183644_meta.json
+20261224_184231	play	leg pressure 4.5 mm (was 4), 12 mm lower than G, 0.75 s cycle x3 same	ended rc=2	393	50.0	play_20261224_184231_full.csv,play_20261224_184231_events.csv,play_20261224_184231_meta.json
+20261224_184523	play	leg pressure 4.5 mm (was 4), 12 mm lower than G, 0.75 s cycle x3 same	ended rc=0	2162	50.0	play_20261224_184523_full.csv,play_20261224_184523_events.csv,play_20261224_184523_meta.json
+20261224_184922	play	turn on the spot: hip yaw 6 deg at the light moment, else as run 4 (x3)	ended rc=0	2146	50.0	play_20261224_184922_full.csv,play_20261224_184922_events.csv,play_20261224_184922_meta.json

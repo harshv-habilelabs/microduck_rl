@@ -153,11 +153,71 @@ class SimRobotIO(harness.RobotIO):
         for _ in range(n):
             self.delay.apply(self.bam)
             self.bam.update()
+            if self.torque_model:  # torque off really cuts the servo; a hand can hold a joint
+                self._apply_torque_model()
             mujoco.mj_step(self.m, self.d)
             if self.pinned is not None:  # trunk held by a hand (torque-on + ramp to HOME)
                 self.d.qpos[f:f + 7] = self.pinned
                 self.d.qvel[0:6] = 0.0
+            elif self.pinned_rot is not None:  # a hand holds the trunk's orientation (and x, y unless free_xy)
+                if not self.pin_free_xy:
+                    self.d.qpos[f:f + 2] = self.pinned_rot[:2]
+                    self.d.qvel[0:2] = 0.0
+                self.d.qpos[f + 3:f + 7] = self.pinned_rot[2:]
+                self.d.qvel[3:6] = 0.0
             self.t_steps += 1
+
+    # ------------------------------------------------------------------ torque model / hand (selfcal proof)
+    # Off by default: torque() then only records the flag (the sim servos stay powered, as before).
+    torque_model = False
+    pinned_rot = None
+
+    def enable_torque_model(self, on=True):
+        self.torque_model = on
+        self.hand = {}
+        jid = {int(self.m.actuator_trnid[a, 0]): a for a in range(self.m.nu)}
+        self._act = np.array([jid[int(self.m.joint(n).id)] for n in self.sim.names])
+        self._dof = np.array([int(self.m.jnt_dofadr[self.m.joint(n).id]) for n in self.sim.names])
+        return self
+
+    def hand_hold(self, j, q_true=None, seconds=None):
+        """A hand holding joint j at q_true (true frame, rad) for `seconds` (None: until torque on); None lets go."""
+        if q_true is None:
+            self.hand.pop(j, None)
+        else:
+            self.hand[j] = (float(q_true), np.inf if seconds is None else self.now() + seconds)
+
+    def _apply_torque_model(self):
+        off = ~self.torque_on
+        if off.any():
+            self.d.ctrl[self._act[off]] = 0.0
+        for j in [j for j, (_, t) in self.hand.items() if self.now() >= t]:
+            self.hand.pop(j)
+        for j, (qt, _) in self.hand.items():
+            q = self._true_q()[j]
+            self.d.ctrl[self._act[j]] = np.clip(3.0 * (qt - q) - 0.05 * self.d.qvel[self._dof[j]], -1.5, 1.5)
+
+    pin_free_xy = False
+
+    def hold_orientation(self, R_world_trunk=None, xy=None, free_xy=False, push_n=0.0):
+        """A hand holding the trunk at orientation R (and x, y unless free_xy) but letting it sink onto its
+        feet, pressing down with push_n newtons; None lets go."""
+        tb = self.sim.trunk
+        if R_world_trunk is None:
+            self.pinned_rot = None
+            self.d.xfrc_applied[tb, :] = 0.0
+            return
+        self.pin_free_xy = free_xy
+        self.d.xfrc_applied[tb, :] = 0.0
+        self.d.xfrc_applied[tb, 2] = -float(push_n)
+        f = self.sim.free
+        q = np.zeros(4)
+        mujoco.mju_mat2Quat(q, np.asarray(R_world_trunk, float).reshape(9))
+        xy = self.d.qpos[f:f + 2].copy() if xy is None else np.asarray(xy, float)
+        self.pinned = None
+        self.pinned_rot = np.r_[xy, q]
+        self.d.qpos[f + 3:f + 7] = q
+        mujoco.mj_forward(self.m, self.d)
 
     def hold_trunk(self, on=True):
         """Pin the trunk where it is (the user holding the robot), or let go."""
@@ -213,9 +273,12 @@ class SimRobotIO(harness.RobotIO):
 
     def torque(self, on, mask):
         self.torque_on[np.asarray(mask, bool)] = on  # the sim servos stay powered (falls are what we test)
+        if on and self.torque_model:  # torque on: the hand lets go of those joints
+            for j in np.flatnonzero(np.asarray(mask, bool)):
+                self.hand.pop(int(j), None)
 
     def read_imu(self):
-        if self.ideal or self.pinned is not None:  # held still by hand: gravity only
+        if self.ideal or self.pinned is not None or self.pinned_rot is not None:  # held still by hand: gravity only
             quat = self.d.xquat[self.sim.trunk].astype(np.float32)
             pg = self.ip.PolicyInference.quat_rotate_inverse(None, quat, np.array([0, 0, -1.0], np.float32))
             acc_b = -np.asarray(pg, float)
@@ -226,7 +289,115 @@ class SimRobotIO(harness.RobotIO):
         return self.R_sb @ acc_b, self.R_sb @ gyr_b
 
     def read_status(self, j):
+        if self.servo_model:
+            return self.servo_readout(j)
         return {"temp": self.temp, "pos": float(self.read_steps(np.ones(14, bool))[j]), "load": 0, "volt": 12.0, "speed": 0}
+
+    # ------------------------------------------------------------------ servo readout (selfcal)
+    # Off by default (read_status then reports load 0, volt 12 as before). enable_servo_model() makes
+    # read_status report what an ST3215-HS PRESENT block would: 'load' = PWM duty in 0.1 % units, signed
+    # in the servo's STEP direction (what robot_io_hw._load10 returns: magnitude bits 0-9, sign bit 10),
+    # quantised the way the firmware quantises it: duty = P x error in whole encoder steps, so the
+    # register moves in steps of error_gain x kp x 1 step (6.6 counts at P32, 3.3 at P16), then to 1 count;
+    # 'volt' = the leg supply after the load sag, 0.1 V; 'current' [A] at 6.5 mA per count; 'speed' steps/s.
+    servo_model = False
+
+    def status_snapshot(self):
+        """For the full run log: what the hardware's per-tick sync read would report (servo model off:
+        position, load 0, 12 V, as read_status)."""
+        return {j: self.read_status(j) for j in range(14)}
+
+    def enable_servo_model(self, on=True, step_quantised=True):
+        self.servo_model, self.load_step_quantised = on, step_quantised
+        return self
+
+    def _leg_ctrl(self):
+        ctrl, idx = self.bam.parts[0]
+        return ctrl, list(idx)
+
+    def supply_volt(self):
+        ctrl, _ = self._leg_ctrl()
+        act = ctrl.model.actuator
+        v = act.vin
+        if ctrl.vin_drop_gain is not None:
+            v = v - ctrl.vin_drop_gain * float(np.sum(np.abs(ctrl._prev_motor_torque)))
+            if ctrl.vin_min is not None:
+                v = max(v, ctrl.vin_min)
+        return v
+
+    def servo_readout(self, j):
+        pos = float(self.read_steps(np.ones(14, bool))[j])
+        out = {"temp": self.temp, "pos": pos, "load": 0, "volt": round(self.supply_volt(), 1), "speed": 0,
+               "current": 0.0}
+        ctrl, idx = self._leg_ctrl()
+        if j not in idx:
+            return out
+        k = idx.index(j)
+        act = ctrl.model.actuator
+        duty = act.prev_duty[k] if act.prev_duty is not None else 0.0
+        if getattr(self, "load_step_quantised", True):  # firmware: P x (goal - present) in whole steps
+            per_step = act.error_gain * act.kp * self.jm_true.rad_per_step[j]
+            duty = np.round(duty / per_step) * per_step
+        sgn = self.jm_true.sign[j]
+        load = int(np.clip(np.round(sgn * duty * 1000.0), -1000, 1000))  # steps-direction duty, 0.1 %
+        dof = int(ctrl.dof_indexes[k])
+        dq = float(self.d.qvel[dof])
+        cur = (act.prev_duty[k] * self.supply_volt() - ctrl.model.kt.value * dq) / ctrl.model.R.value if act.prev_duty is not None else 0.0
+        out.update(load=load, speed=int(round(sgn * dq / self.jm_true.rad_per_step[j])),
+                   current=round(sgn * cur / 0.0065) * 0.0065)
+        return out
+
+    def read_status_many(self, js):
+        return {j: self.read_status(j) for j in js}
+
+    # ------------------------------------------------------------------ error injection (selfcal proof)
+    def inject_zero_error(self, j, deg):
+        """Make the sim's own wiring differ from sim_robot_map(): q_believed - q_true = deg for joint j."""
+        self.jm_true.zero[j] += np.radians(deg) / (self.jm_true.sign[j] * self.jm_true.rad_per_step[j])
+
+    def inject_imu_mount(self, roll_deg=0.0, pitch_deg=0.0, yaw_deg=0.0):
+        """Rotate the chip on the trunk: the chip reads R_err @ (nominal reading), R_err = Rz Ry Rx."""
+        r, p, y = np.radians([roll_deg, pitch_deg, yaw_deg])
+        Rx = np.array([[1, 0, 0], [0, np.cos(r), -np.sin(r)], [0, np.sin(r), np.cos(r)]])
+        Ry = np.array([[np.cos(p), 0, np.sin(p)], [0, 1, 0], [-np.sin(p), 0, np.cos(p)]])
+        Rz = np.array([[np.cos(y), -np.sin(y), 0], [np.sin(y), np.cos(y), 0], [0, 0, 1]])
+        f = harness.ImuFrame(SIM_IMU_UP, SIM_IMU_FWD)
+        self.R_sb = f.R.T @ (Rz @ Ry @ Rx).T  # body -> (mis-mounted) chip
+
+    def scale_subtree_mass(self, body, k, absorb="trunk_base"):
+        """Scale the mass (and inertia) of `body` and its children by k; `absorb` takes the difference so the
+        total stays the weighed mass."""
+        m = self.m
+        b0 = m.body(body).id
+        kids = [b for b in range(m.nbody) if b == b0 or self._is_desc(b, b0)]
+        dm = sum(m.body_mass[b] for b in kids) * (k - 1.0)
+        for b in kids:
+            m.body_mass[b] *= k
+            m.body_inertia[b] *= k
+        a = m.body(absorb).id
+        ka = (m.body_mass[a] - dm) / m.body_mass[a]
+        m.body_mass[a] *= ka
+        m.body_inertia[a] *= ka
+        mujoco.mj_setConst(m, self.d)
+
+    def _is_desc(self, b, anc):
+        while b > 0:
+            b = self.m.body_parentid[b]
+            if b == anc:
+                return True
+        return False
+
+    def place(self, R_world_trunk, z=0.5):
+        """Put the trunk at orientation R (3x3, trunk -> world) and hold it there (robot lying / held)."""
+        f = self.sim.free
+        q = np.zeros(4)
+        mujoco.mju_mat2Quat(q, np.asarray(R_world_trunk, float).reshape(9))
+        self.d.qpos[f:f + 3] = [0, 0, z]
+        self.d.qpos[f + 3:f + 7] = q
+        self.d.qvel[0:6] = 0.0
+        mujoco.mj_forward(self.m, self.d)
+        self.hold_orientation(None)
+        self.hold_trunk(True)
 
     def read_register(self, j, addr, n):
         return [int(self.motors.ST3215_KP_FW)] if self.jm_true.servo[j] == "st3215" else [15]

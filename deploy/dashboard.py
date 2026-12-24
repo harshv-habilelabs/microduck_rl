@@ -21,7 +21,6 @@ PY = "PYTHONPATH=~/mdlibs python3"
 MODES = {  # label -> (window, command). Fixed list: nothing else can be run from the page.
     "stand": ("0", f"cd {HD} && {PY} harness.py stand --set-kp"),
     "walk 0.1": ("0", f"cd {HD} && {PY} harness.py walk --set-kp --max-speed 0.1"),
-    "squat test": ("probe", f"cd ~ && {PY} ~/balance_probe.py squat"),
     "tilt check": ("0", f"cd {HD} && {PY} harness.py check"),
 }
 KEYS = {"h": ["h", "Enter"], "Enter": ["Enter"], "q": ["q"], "y": ["y", "Enter"]}
@@ -56,7 +55,7 @@ def stop_all():
 
 
 def busy():
-    return sh("pgrep", "-f", "harness.py|balance_probe.py|gait.py").strip() != ""
+    return sh("pgrep", "-f", "harness.py|gait.py").strip() != ""
 
 
 PAGE = r"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
