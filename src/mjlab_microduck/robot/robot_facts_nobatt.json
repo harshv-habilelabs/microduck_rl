@@ -39,56 +39,53 @@
   "date": "2026-12-20"
  },
  "joint_limits_deg": {
-  "_doc": "Real travel, [low, high] deg in the sim's joint frame, motors off, joint moved by hand to each stop (deploy/joint_limits_20261220_111634.json via cad/joint_limits_measured.json), in the joint zeros of that day. null = no trusted measurement; the gate then demands a wider margin from the model limit. See joint_limits_status for why each null is null.",
-  "left_hip_yaw": null,
+  "_doc": "Real travel, [low, high] deg in the sim's joint frame: the friend's POWERED stop sweep (robot_logs/friend_standup_20261223/robot_scripts_live/joint_limits.json) converted with the zeros and signs of deploy/robot_map_robot_calibrated_next_hipyaw.json, via cad/joint_limits_measured.json; knee bend side 148 (reached under command, see joint_limits_status). null = no trusted measurement; the gate then demands a wider margin from the model limit.",
+  "left_hip_yaw": [
+   -23.5,
+   47.6
+  ],
   "left_hip_roll": [
-   -25.3,
+   -25.5,
    22.9
   ],
   "left_hip_pitch": null,
-  "left_knee": null,
-  "left_ankle": [
-   -61.7,
-   66.0
+  "left_knee": [
+   -68.5,
+   148.0
   ],
-  "right_hip_yaw": null,
+  "left_ankle": [
+   -66.1,
+   66.3
+  ],
+  "right_hip_yaw": [
+   -48.1,
+   22.7
+  ],
   "right_hip_roll": [
-   -29.9,
-   19.2
+   -24.3,
+   19.4
   ],
   "right_hip_pitch": null,
   "right_knee": [
-   -140.7,
-   64.7
+   -148.0,
+   68.6
   ],
   "right_ankle": [
-   -64.8,
-   64.1
+   -65.4,
+   65.3
   ]
  },
  "joint_limits_status": {
-  "hip_roll, ankle (both sides), right_knee": {
+  "hip_yaw, hip_roll, knee, ankle (both sides)": {
    "status": "MEASURED",
-   "date": "2026-12-20",
-   "source": "motors-off hand test, deploy/joint_limits_20261220_111634.json; left ankle converted to the current zero (+6.70 deg) and its high stop raised to the 66.0 deg unpowered hang of char_20261221_071355 (cad/joint_limits_measured.json left_ankle_note)"
-  },
-  "left_knee": {
-   "status": "UNMEASURED",
-   "date": "2026-12-20",
-   "placeholder": "mirror of the right knee (cad/build_mjcf.py MEASURED_KNEE_SIDES)",
-   "source": "hand test read [-80.6, 130.9] but the left knee zero is not confirmed on the robot"
+   "date": "2026-12-24",
+   "source": "the friend's powered stop sweep (limits.py; every used stop ended 'blocked (lag 46-50)'), robot_logs/friend_standup_20261223/robot_scripts_live/joint_limits.json, converted with deploy/robot_map_robot_calibrated_next_hipyaw.json. Each side its own value, no guard, no mirroring (cad/build_mjcf.py). Knee bend side 148 (left +, right -): the sweep stopped at +142.7 / -145.0 but both knees reach 147.5-147.6 under command with load 0 (20 hand logs after the friend's sit-downs, 2026-12-23). Cross-check: the 2026-12-20 motors-off hand test's left knee [-80.6, 130.9], on today's left knee zero, reads -65.6..145.9, which agrees. Replaces the 2026-12-20 hand test (kept in cad/joint_limits_measured.json previous_2026_12_20_hand_test)."
   },
   "hip_pitch": {
    "status": "UNMEASURED",
-   "date": "2026-12-20",
+   "date": "2026-12-24",
    "placeholder": "CAD sweep limits",
-   "source": "no stop within reach; the logged numbers are only how far it was turned"
-  },
-  "hip_yaw": {
-   "status": "UNMEASURED",
-   "date": "2026-12-22",
-   "placeholder": "the friend's powered stops (limits.py, raw steps; ~/robot_scripts/joint_limits.json on the robot). The model uses the 2026-12-20 hand readings, sign-corrected 2026-12-22 (robot_map servos 3 and 4 were +1, are -1 by the user's hand reading): left [-31.8, +44.6], right [-50.6, +20.8] deg minus 2 deg, made left/right symmetric: left [-18.8, +42.6], right [-42.6, +18.8] (+ = toe to the robot's right). After the correction the robot has more toe-in (44.6 / 50.6) than toe-out (31.8 / 20.8) travel; the CAD sweep's first contacts are toe-in 32.0 / 28.0 and toe-out 27.5 / 32.0 deg (left / right). The robot's readings are used.",
-   "source": "hand readings are not symmetric left/right and not confirmed; re-measure powered; sign corrected 2026-12-22 by the user's hand reading of servos 3 and 4 (side-session-notes hip_yaw_direction_20261222.md)"
+   "source": "no stop: the powered sweep ended on 'max range' on one side, and the 2026-12-20 hand test numbers are only how far it was turned"
   }
  },
  "backlash_deg": {

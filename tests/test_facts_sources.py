@@ -105,9 +105,13 @@ def test_the_agreed_unmeasured_list_is_marked_unmeasured():
     assert shift["status"] == "UNMEASURED" and shift["value"] == 14.0
     assert shift["source"] == "total CoM measured by tip windows 2026-12-20; attribution to trunk assumed"
     assert "NON-PHYSICAL" in shift["placeholder"]
-    assert FACTS["joint_limits_status"]["hip_yaw"]["status"] == "UNMEASURED"
+    # leg stops: the friend's powered sweep (2026-12-24); hip pitch has no stop
+    assert FACTS["joint_limits_status"]["hip_yaw, hip_roll, knee, ankle (both sides)"]["status"] == "MEASURED"
+    assert FACTS["joint_limits_status"]["hip_pitch"]["status"] == "UNMEASURED"
     for side in ("left", "right"):
-        assert FACTS["joint_limits_deg"][f"{side}_hip_yaw"] is None
+        assert FACTS["joint_limits_deg"][f"{side}_hip_pitch"] is None
+        for j in ("hip_yaw", "hip_roll", "knee", "ankle"):
+            assert FACTS["joint_limits_deg"][f"{side}_{j}"] is not None, (side, j)
 
 
 def test_measured_joint_limits_match_the_robot_log():

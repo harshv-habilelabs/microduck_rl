@@ -324,30 +324,29 @@ HEAD_LIMIT_SOURCE_DESIGNER = HERE / "head_limits_sweep_designer.json"  # designe
 IMU_BOARD_MM = 1.6        # GY-521 PCB
 IMU_CHIP_HALF_MM = 0.45   # MPU-6050 QFN, 4 x 4 x 0.9 mm (datasheet)
 LIMIT_MARGIN_DEG = 3.0
-# Leg joint stops MEASURED on the robot (2026-12-20, motors off, moved by hand):
-# where one exists it replaces the CAD sweep's, minus MEASURED_GUARD_DEG, before the
-# left/right symmetrisation below.
-#   hip_pitch  not used: no stop within reach (the numbers are how far it was turned).
-#   knee       measured, but only on the sides in MEASURED_KNEE_SIDES (sides whose
-#              knee zero is confirmed on the robot); the other side takes the
-#              mirror of a confirmed one. The CAD sweep is not used for the knee:
-#              the real knee goes 48 deg further back than the CAD allows (right
-#              -140.7 vs -92.5) and stops 47 deg earlier forward (+64.7 vs +111.5).
-#              The model's knee pivot sits on the knee servo's shaft bore (Hough fit,
-#              0.0 mm), its axis sign and zero match the robot (straight leg reads
-#              -31 on both), yet at -140.7 the CAD ankle servo (Knee to Foot M) is
-#              11.5 mm deep in the thigh shell and 10.5 mm deep in the knee servo.
-#              So the knee region as built differs from this CAD.
+# Leg joint stops MEASURED on the robot: since 2026-12-24 the friend's powered stop sweep
+# (cad/joint_limits_measured.json, his joint_limits.json converted with robot_map zeros;
+# knee bend side 148, which both knees reach under command). Where a stop exists it
+# replaces the CAD sweep's AS IS: no guard, each side its own value, no mirroring of
+# one side onto the other (the robot is not a mirror image: knee L -68.5..148 vs
+# R -148..68.6, hip yaw L -23.5..47.6 vs R -48.1..22.7). The velocity task has no
+# mirror augmentation, so nothing needs them symmetric. Replaying the friend's get-up
+# showed the old guarded/mirrored ranges blocking the robot's own fold (knee 138.7 vs
+# 147.5 reached), and both trained walks pressed into the old hip roll / yaw / ankle limits.
+#   hip_pitch  not used: the powered sweep ended on "max range", not a stop.
+#   knee       not the CAD sweep: the real knee goes 48 deg further back than the CAD
+#              allows and stops 47 deg earlier forward; the knee region as built
+#              differs from this CAD (the CAD ankle servo is 11.5 mm inside the thigh
+#              shell at the real stop).
+# Self-collision before the measured stops (kinematic sweep from the stand pose,
+# 2026-12-24; nothing removed): hip yaw is blocked by yaw_to_roll L/R at -22.0 (L) /
+# +21.4 (R) and by hip vs the other hip's motorplate at +32.7 (L) / -35.7 (R); hip roll
+# by body_base_plate at +19.1 (L) / -20.5 (R). Knees and ankles are clear.
 MEASURED_LIMIT_SOURCE = HERE / "joint_limits_measured.json"
-MEASURED_GUARD_DEG = 2.0
+MEASURED_GUARD_DEG = 0.0
 MEASURED_SKIP = ("hip_pitch",)
-MEASURED_KNEE_SIDES = ("right",)   # add "left" once its knee zero is confirmed
-# Joints whose two sides keep their OWN measured stops (minus the guard) instead of the
-# left/right intersection: the robot's stops are not mirror images (hip roll L -25.3..22.9,
-# R -29.9..19.2; ankle L -61.7..66.0, R -64.8..64.1), and intersecting cost 2-9 deg of
-# real room (2026-12-21). The velocity task has no mirror augmentation, so nothing needs
-# them symmetric.
-MEASURED_PER_SIDE = ("hip_roll", "ankle")
+MEASURED_KNEE_SIDES = ("left", "right")
+MEASURED_PER_SIDE = ("hip_yaw", "hip_roll", "knee", "ankle")
 FREE_LIMIT_DEG = 150.0
 FREE_LIMIT_HEAD_DEG = 145.0
 NECK_BODY = "neck"

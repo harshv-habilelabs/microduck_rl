@@ -112,16 +112,16 @@ shell). Every task randomises trunk CoM x by +-23 mm because of it (+-13 until 2
 
 ## 4. Joint limits
 
-The model's ranges (deg, left leg; right = mirrored):
+The model's ranges (deg, sim joint frame; each side its own value, no guard, no mirroring):
 
-| Joint | Model range | Where it comes from |
-|---|---|---|
-| hip_yaw | -42.6 to +18.8 | 2026-12-20 hand readings minus 2 deg. **UNMEASURED**: readings not symmetric and not confirmed; re-measure powered (friend's powered stops) |
-| hip_roll | -17.2 to +20.9 | MEASURED 2026-12-20 (motors off, by hand), minus 2 deg |
-| hip_pitch | -130.1 to +169.9 | CAD sweep. No stop within reach on the robot |
-| knee | -62.7 to +138.7 | right knee MEASURED 2026-12-20, mirrored to the left (left knee zero unconfirmed) |
-| ankle | -62.1 to +55.2 | MEASURED 2026-12-20, minus 2 deg |
-| neck_pitch / head_pitch / head_yaw / head_roll | -128 to +62 / -61 to +95.5 / +-145 / +-29.5 | CAD sweep of the designer head; not measured |
+| Joint | Left | Right | Where it comes from |
+|---|---|---|---|
+| hip_yaw | -23.5 to +47.6 | -48.1 to +22.7 | MEASURED 2026-12-24: the friend's powered stop sweep (`joint_limits.json`), robot_map zeros. The CAD hulls collide earlier (yaw_to_roll L/R at -22.0 / +21.4; hip vs motorplate at +32.7 / -35.7) |
+| hip_roll | -25.5 to +22.9 | -24.3 to +19.4 | MEASURED 2026-12-24, powered sweep. body_base_plate collides at +19.1 (L) / -20.5 (R) |
+| hip_pitch | -130.1 to +169.9 | (mirror) | CAD sweep. No stop: the powered sweep ended on "max range" |
+| knee | -68.5 to +148.0 | -148.0 to +68.6 | MEASURED 2026-12-24, powered sweep; bend side 148 because both knees reach 147.5-147.6 under command (the sweep stopped at 142.7 / -145.0). The 2026-12-20 hand test's left knee on today's zero reads -65.6..145.9, which agrees |
+| ankle | -66.1 to +66.3 | -65.4 to +65.3 | MEASURED 2026-12-24, powered sweep |
+| neck_pitch / head_pitch / head_yaw / head_roll | -128 to +62 / -61 to +95.5 / +-145 / +-29.5 | | CAD sweep of the designer head; not measured |
 
 Raw readings: `cad/joint_limits_measured.json`; the ones we trust are copied into
 the facts file (`joint_limits_deg`), the rest are `null` there.
