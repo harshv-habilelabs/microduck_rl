@@ -1,0 +1,107 @@
+{
+ "1": {
+  "start": 1995,
+  "plus": 2329,
+  "plus_why": "blocked (lag 46)",
+  "minus": 1831,
+  "minus_why": "blocked (lag 46)"
+ },
+ "5": {
+  "start": 2040,
+  "plus": 2295,
+  "plus_why": "blocked (lag 50)",
+  "minus": 1745,
+  "minus_why": "blocked (lag 50)"
+ },
+ "3": {
+  "start": 2000,
+  "plus": 2271,
+  "plus_why": "blocked (lag 49)",
+  "minus": 1462,
+  "minus_why": "blocked (lag 47)"
+ },
+ "4": {
+  "start": 2015,
+  "plus": 2544,
+  "plus_why": "blocked (lag 46)",
+  "minus": 1739,
+  "minus_why": "blocked (lag 49)"
+ },
+ "7": {
+  "start": 2318,
+  "plus": 4083,
+  "plus_why": "blocked (lag 50)",
+  "minus": 517,
+  "minus_why": "max range"
+ },
+ "9": {
+  "start": 1858,
+  "plus": 3657,
+  "plus_why": "max range",
+  "minus": 91,
+  "minus_why": "blocked (lag 48)"
+ },
+ "6": {
+  "start": 2573,
+  "plus": 3474,
+  "plus_why": "blocked (lag 49)",
+  "minus": 1044,
+  "minus_why": "blocked (lag 46)"
+ },
+ "2": {
+  "start": 1773,
+  "plus": 3247,
+  "plus_why": "blocked (lag 46)",
+  "minus": 844,
+  "minus_why": "blocked (lag 46)"
+ },
+ "10": {
+  "start": 2221,
+  "plus": 2798,
+  "plus_why": "blocked (lag 48)",
+  "minus": 1312,
+  "minus_why": "blocked (lag 46)"
+ },
+ "8": {
+  "start": 1941,
+  "plus": 2852,
+  "plus_why": "blocked (lag 49)",
+  "minus": 1345,
+  "minus_why": "blocked (lag 49)"
+ },
+ "15": {
+  "start": 2054,
+  "plus": 3424,
+  "plus_why": "max range",
+  "minus": 1784,
+  "minus_why": "USER STOP"
+ },
+ "14": {
+  "start": 286,
+  "plus": 512,
+  "plus_why": "USER STOP",
+  "minus": 20,
+  "minus_why": "blocked (lag 13)"
+ },
+ "12": {
+  "start": 388,
+  "plus": 450,
+  "plus_why": "load -32%",
+  "minus": 294,
+  "minus_why": "load 32%"
+ },
+ "13": {
+  "start": 568,
+  "plus": 997,
+  "plus_why": "blocked (lag 22)",
+  "minus": 168,
+  "minus_why": "USER STOP"
+ },
+ "11": {
+  "start": 202,
+  "plus": 208,
+  "plus_why": "blocked (lag 13)",
+  "minus": 67,
+  "minus_why": "blocked (lag 13)"
+ }
+}

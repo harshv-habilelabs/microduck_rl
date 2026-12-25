@@ -1,0 +1,15 @@
+{
+ "pose": {
+  "1": 2068,
+  "2": 1846,
+  "3": 2012,
+  "4": 1996,
+  "5": 2032,
+  "6": 2459,
+  "7": 2143,
+  "8": 1861,
+  "9": 1920,
+  "10": 2293
+ },
+ "note": "symmetric stand 2026-12-20: roll/yaw/knee/ankle mirrored about joint-limit midpoints (joint_limits.json); hips 7/9 unchanged (no stops)"
+}

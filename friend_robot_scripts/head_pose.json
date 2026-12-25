@@ -1,0 +1,47 @@
+{
+  "port": "/dev/ttyS5",
+  "baud": 1000000,
+  "servo": "SCS0009",
+  "ref": {
+    "11": 203,
+    "12": 382,
+    "13": 551,
+    "14": 239
+  },
+  "notes": {
+    "11": "mouth motor; ref 202 = mouth closed (set 2026-12-18)",
+    "12": "head roll; 382 = straight/level set by hand 2026-12-20 (was 387)",
+    "13": "head yaw; 551 = straight set by hand 2026-12-20 (was 560)",
+    "14": "head pitch; idle 240 set by user 2026-12-19 (raised from 195); hard stops ~181 and ~608, keep 190-595"
+  },
+  "names": {
+    "11": "mouth",
+    "12": "head roll",
+    "13": "head yaw",
+    "14": "neck pitch (up/down)"
+  },
+  "servo_15": {
+    "port": "/dev/ttyS3",
+    "baud": 1000000,
+    "servo": "STS3215 (12 V)",
+    "ref": 2019,
+    "note": "neck pitch at the body; idle 2019 set by user 2026-12-19 (0% load); was 2179; ID changed from 11 to 15"
+  },
+  "stab": {
+    "sign": {
+      "15": -1,
+      "14": 1,
+      "12": -1,
+      "13": -1
+    },
+    "sign_meaning": "+1 if a + command moves: 15/14 nose UP, 12 roll to robot LEFT, 13 turn to robot LEFT (checked by eye 2026-12-19)",
+    "gain": {
+      "k15": 0.5,
+      "k14": 0.5,
+      "k12": 1.0,
+      "k13": 1.0,
+      "max": 25.0,
+      "smooth": 0.4
+    }
+  }
+}

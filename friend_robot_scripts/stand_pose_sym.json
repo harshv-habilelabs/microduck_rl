@@ -1,0 +1,15 @@
+{
+ "pose": {
+  "1": 2068,
+  "2": 1825,
+  "3": 2012,
+  "4": 1996,
+  "5": 2032,
+  "6": 2459,
+  "7": 2143,
+  "8": 1850,
+  "9": 1909,
+  "10": 2293
+ },
+ "note": "symmetric stand 2026-12-20: roll/yaw/knee/ankle mirrored about joint-limit midpoints (joint_limits.json); hips 7/9 unchanged (no stops) | 2026-12-22: left leg shortened 1.5 mm (2 -21, 8 -11, 9 -11): knee loads on table were L 8%/R 3% (0.8% in air) -> now L 4.8%/R 4.8%. Old: stand_pose_sym_before_leftleg_20261222.json"
+}
