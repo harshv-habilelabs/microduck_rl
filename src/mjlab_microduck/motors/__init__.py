@@ -7,12 +7,19 @@ the JSON files here.
 ``st3215hs.json`` (BAM m6)
     SET FROM MEASUREMENTS (2026-12-22): ``bench_params/st3215hs/m6_robot_set_20261222_torque_scale.json``.
     The 2026-12-20 air fit (``scripts/servo_char_fit.py``) and the 2026-12-21 load-friction refit, with the
-    duty->torque scale fixed at the robot's: full duty = 12.1 V x kt / R = 2.97 N.m (337 load counts per N.m;
-    measured 321-343). kt kept (no-load speed 12.1 / kt = 7.28 rad/s; the robot 7.68). Free air kept by dividing
-    armature, base friction and the total damping (kt^2/R + viscous) by the same factor R/R_old = 2.51; load
-    friction x0.6, set from the squat ladder (char_20261222_130057). The 1.5 A limit caps torque at kt x 1.5 =
-    2.5 N.m. Known gaps (facts file, open_items): the gain does not carry to P16, the static dead band is
-    under-predicted by 0.3-0.9 deg, the neck's held-out air RMS is 2.6 deg (was 1.8).
+    duty->torque scale set to full duty = 12.1 V x kt / R = 2.97 N.m (337 load counts per N.m; measured 321-343
+    AT 2-14 % DUTY ONLY; torque per duty at high duty is not known). Armature, base friction and the total
+    damping (kt^2/R + viscous) were divided by R/R_old = 2.51 to keep the air fit; load friction x0.6, set from
+    the squat ladder (char_20261222_130057). The model clamps current at 1.5 A, i.e. torque at kt x 1.5 = 2.5 N.m.
+
+    KNOWN WRONG (2026-12-27 audit, scale_no_train/AUDIT.md section 4; not yet corrected in the file):
+    kt/ke is 1.663 here; two independent fits of the robot logs give ke = 0.95 +- 0.06 V.s/rad. R is 6.78 here;
+    the logs give 4.5 +- 0.5 ohm while moving, rising with duty at standstill (3.4 to 7). The armature and the
+    friction terms were scaled to compensate for that kt and R. The model's no-load speed (12.1 / kt = 7.28 rad/s)
+    is therefore wrong; the servo's top speed is not measured.
+    NOT KNOWN: torque per duty above about 30 % duty; what the servo does at its protection current; rotor
+    inertia; anything below P16. Other known gaps (facts file, open_items): the gain does not carry to P16, the
+    static dead band is under-predicted by 0.3-0.9 deg, the neck's held-out air RMS is 2.6 deg (was 1.8).
 
 ``scs0009.json`` (BAM m1)
     No published measurement exists. kt and R from the datasheet (2.3 kg.cm and
@@ -60,15 +67,18 @@ ST3215_VIN_DROP_GAIN_RANGE = (0.0, 0.2)
 ST3215_VIN_MIN = 9.0
 SCS0009_VIN_RANGE = (5.8, 6.2)
 
-# Firmware current limit (register 28 = 230, ~1.5 A; stall is 2.4 A), modelled by
-# BAM's duty-window limiter, and the PWM slew limit [duty/s] (refit: 7.71 /s).
+# Register 28 ("protection current") reads 230 = 1.495 A on every servo (stall is 2.4 A). The model treats
+# it as an instant clamp (BAM's duty-window limiter). WHETHER THE SERVO CLAMPS AT ONCE IS NOT KNOWN: no log
+# goes above 0.66 A, and the maker's memory table describes a protection that acts after a time (registers
+# 34-38: overload 50 % for 2 s, then 20 % torque). The timed protection is not modelled.
+# PWM slew limit [duty/s] (refit: 7.71 /s; big steps in the logs rise at about 10 /s).
 ST3215_CURRENT_LIMIT_A = 1.5
 ST3215_DUTY_SLEW = 7.705
 # Model P gain = P register x this (refit, at P32).
 ST3215_KP_SCALE = 0.8421
-# Top speed, 30 deg full-speed moves in the air at goal speed 0 (2026-12-20): the robot
-# reaches 440 deg/s; this model 385 deg/s (12 % slow). Its no-load speed is vin / kt.
-ST3215_TOP_SPEED_MEASURED_RAD_S = 7.68
+# Peak speed of a 30 deg move in the air at goal speed 0 (2026-12-20): 440 deg/s on the robot, at 56-75 %
+# duty; this model 385 deg/s. NOT A TOP SPEED: the servo's top speed is not measured.
+ST3215_SHORT_MOVE_PEAK_RAD_S = 7.68
 
 # Command delay in physics steps (5 ms), from the policy's observation to the servo's
 # PWM reacting. Measured on the robot 2026-12-20:

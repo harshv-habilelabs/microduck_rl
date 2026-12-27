@@ -21,15 +21,15 @@
   "date": "2026-12-19"
  },
  "st3215_kp_fw_on_robot": {
-  "value": 16,
-  "source": "harness --set-kp writes P=16 (register 21) at every run, and the robot policy_constants say 16 (Dec 19 2026). NOTE: after a power cycle the register reads 32 (factory, read Dec 19 15:11), so any program that does not write it runs at P=32. 2026-12-20: the characterisation run and the tip tests ran at P32.",
+  "value": 32,
+  "source": "P register read back in every run log's _meta.json: 32 on all 11 ST3215 in every run since 2026-12-20 (1672 servo records on the board; the 88 records at 16 are 2026-12-19/20 runs). 32 is also the power-up value (read 2026-12-19 15:11). Was 16 here until 2026-12-27 (the harness wrote 16 on 2026-12-19).",
   "status": "MEASURED",
-  "date": "2026-12-19"
+  "date": "2026-12-27"
  },
  "st3215_no_load_speed_rad_s": {
   "value": 7.28,
-  "status": "MEASURED",
-  "source": "no-load speed of the refitted servo model at 12.1 V (vin / kt = 12.1 / 1.663). The robot itself reaches 440 deg/s = 7.68 rad/s in 30 deg full-speed moves at goal speed 0 (316 deg/s at goal speed 3400, 148 at 1500; robot_logs/char_20261220_144029); the model tops out at 385 deg/s, 12 % slow. The gate uses this, the lower of the two. Was the datasheet 11.1 rad/s.",
+  "status": "FITTED",
+  "source": "NOT A MEASUREMENT: the no-load speed of the servo model file at 12.1 V (vin / kt = 12.1 / 1.663). Kept only because the pre-training gate reads it. The model's kt is itself wrong: two independent fits of the robot logs give ke = 0.95 +- 0.06 V.s/rad (scale_no_train/AUDIT.md section 4, 2026-12-27), which is 12.7 rad/s with no friction; the seller's sheet says 11.1 rad/s (106 rpm). The servo's top speed on the robot is not measured.",
   "date": "2026-12-20"
  },
  "supply_voltage_v": {
@@ -106,7 +106,7 @@
   "value": 337.0,
   "status": "MEASURED",
   "date": "2026-12-22",
-  "source": "robot session: load register (PWM duty, 0.1 %/count) against gravity torque, 321-343 counts/N.m (knee pair pass mean in the squat ladder char_20261222_130057 against CAD-mass gravity, 321 +- 6; neck register; older knee logs); datasheet ~337. The model: 1000 R / (kt 12.1 V) = 337 (motors/st3215hs.json R = 6.78)"
+  "source": "robot session: load register (PWM duty, 0.1 %/count) against gravity torque, 321-343 counts/N.m (knee pair pass mean in the squat ladder char_20261222_130057 against CAD-mass gravity, 321 +- 6; neck register; older knee logs); datasheet ~337. The model: 1000 R / (kt 12.1 V) = 337 (motors/st3215hs.json R = 6.78) VALID AT 2-14 % DUTY ONLY (the duty range of the weighing, 2026-12-27 audit): torque per duty above about 30 % duty is not known; ke and R from the logs would give 2.55 N.m at full duty (392 counts/N.m), the seller's sheet 1.96 N.m (510)."
  },
  "sole_friction": {
   "value": null,
@@ -502,10 +502,10 @@
    "source": "refit bench_params/st3215hs/m6_robot_fit_20261220_char.json (scripts/servo_char_fit.py, robot_logs/char_20261220_144029): model gain = P register x 0.842 at P32. Does not carry to P16 (open_items)",
    "date": "2026-12-20"
   },
-  "motors.ST3215_TOP_SPEED_MEASURED_RAD_S": {
+  "motors.ST3215_SHORT_MOVE_PEAK_RAD_S": {
    "value": 7.68,
    "status": "MEASURED",
-   "source": "440 deg/s, see st3215_top_speed_deg_s",
+   "source": "440 deg/s, the peak of a 30 deg move at 56-75 % duty, not a top speed; see st3215_top_speed_deg_s",
    "date": "2026-12-20"
   },
   "microduck_constants.NOBATT_HOME_BASE_PITCH": {
@@ -581,13 +581,13 @@
   "value": 0.8,
   "status": "MEASURED",
   "date": "2026-12-22",
-  "source": "robot session, slow ankle leans in the existing logs: ankle torque slope against lean = M g h gives the CoM height above the ankle axis 0.80 +- 0.07 x the model's (about 100-108 mm against 119-128 mm; per-run 85-117 mm); fore-aft offset ratio 0.93. NOT applied: masses come from the robot's segment sweep (user, 2026-12-22: CAD dimensions are known, masses are not)"
+  "source": "robot session, slow ankle leans in the existing logs: ankle torque slope against lean = M g h gives the CoM height above the ankle axis 0.80 +- 0.07 x the model's (about 100-108 mm against 119-128 mm; per-run 85-117 mm); fore-aft offset ratio 0.93. NOT applied: masses come from the robot's segment sweep (user, 2026-12-22: CAD dimensions are known, masses are not) MEASURED BUT NOT USED BY THE MODEL (still so on 2026-12-27): the model's own value is the uncorrected one."
  },
  "head_moment_gm": {
   "value": 17.0,
   "status": "MEASURED",
   "date": "2026-12-22",
-  "source": "robot session, neck load register on the slow way back of the necktip run (char_20261222_105206): head moment about neck pitch ~17 g.m (+-5), 0.73-0.83 x the model's 21.8. NOT applied: waits for the segment sweep"
+  "source": "robot session, neck load register on the slow way back of the necktip run (char_20261222_105206): head moment about neck pitch ~17 g.m (+-5), 0.73-0.83 x the model's 21.8. NOT applied: waits for the segment sweep MEASURED BUT NOT USED BY THE MODEL (still so on 2026-12-27): the model's own value is the uncorrected one."
  },
  "open_items": {
   "status": "UNMEASURED",
@@ -609,7 +609,7 @@
    "model_goal_speed_0": 385
   },
   "status": "MEASURED",
-  "source": "robot_logs/char_20261220_144029, 30 deg full-speed moves in the air (docs/handoff_v5_model_20261220.md)",
+  "source": "robot_logs/char_20261220_144029, 30 deg moves in the air (docs/handoff_v5_model_20261220.md). THESE ARE PEAKS OF SHORT MOVES, NOT TOP SPEEDS: the 440 deg/s move ran at 56-75 % duty and the duty never passed about 60 % (2026-12-27 audit). The servo's top speed is not measured.",
   "date": "2026-12-20"
  },
  "head_moment_scale": {

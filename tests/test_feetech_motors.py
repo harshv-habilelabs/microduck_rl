@@ -53,7 +53,7 @@ def test_st3215hs_is_the_robot_fit():
     assert 1000.0 * m.R.value / (m.kt.value * motors.ST3215_VIN) == pytest.approx(337.0, abs=0.5)
     # the model's no-load speed is 5 % under the robot's measured top speed (440 deg/s)
     assert motors.ST3215_VIN / m.kt.value == pytest.approx(7.28, abs=0.01)
-    assert motors.ST3215_VIN / m.kt.value < motors.ST3215_TOP_SPEED_MEASURED_RAD_S == pytest.approx(math.radians(440), abs=0.01)
+    assert motors.ST3215_VIN / m.kt.value < motors.ST3215_SHORT_MOVE_PEAK_RAD_S == pytest.approx(math.radians(440), abs=0.01)
     # no battery: the supply range is the tether's, measured, and brackets 12.1 V tightly
     lo, hi = motors.ST3215_VIN_RANGE
     assert 11.7 < lo < motors.ST3215_VIN < hi < 12.3
