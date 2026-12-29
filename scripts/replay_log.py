@@ -251,8 +251,11 @@ def compare(L, S, period=None):
     duty_frac = float(np.sqrt(np.nanmean((sd - rd) ** 2) / np.nanmean(rd ** 2)))
     duty_corr = [float(np.corrcoef(rd[:, i][np.isfinite(sd[:, i])], sd[:, i][np.isfinite(sd[:, i])])[0, 1]) for i in range(len(legs))]
     # standing still before the gait: tilt from the accelerometer (robot) and from gravity (sim)
-    a = np.nanmean(L["acc"][still], 0)
-    rob_pr = (math.degrees(math.atan2(-a[0], a[2])), math.degrees(math.atan2(-a[1], a[2])))
+    # the robot's OWN body gravity (g_body: chip axes + the map's mount trim, level_accel). The raw
+    # accelerometer is not used: the chip sits 2.6 deg rolled on the trunk, and without the trim the
+    # robot's resting roll reads +1.6 (left) where it is -1.0 (right). Found 2026-12-29.
+    gb = np.nanmean(L["g_body"][still], 0)
+    rob_pr = (math.degrees(math.atan2(gb[0], -gb[2])), math.degrees(math.atan2(gb[1], -gb[2])))
     return dict(period=period, robot=R, sim=M, fell_at_row=S["fell"], rows=len(L["t"]), gait=(g0, g1),
                 pos_rms_deg={L["names"][j]: round(float(pos[j]), 2) for j in legs},
                 pos_rms_legs=float(np.sqrt(np.mean(pos[legs] ** 2))),
