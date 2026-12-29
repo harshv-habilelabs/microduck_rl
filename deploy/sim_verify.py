@@ -58,8 +58,9 @@ def equivalence(onnx, steps=400, seed=1, schedule=((0, 0.0), (120, 0.2), (260, 0
         obs_p = p.get_observations()
         act_p = p.infer()
         d_obs.append(np.abs(r["obs"] - obs_p).max())
-        d_phase.append(np.abs(r["obs"][61:63] - obs_p[61:63]).max())
-        n_phase += int(np.any(obs_p[61:63] != 0))
+        a, b = h.ob.offset.get("gait_phase_sin_cos", (0, 0))
+        d_phase.append(np.abs(r["obs"][a:b] - obs_p[a:b]).max() if b else 0.0)
+        n_phase += int(b > a and np.any(obs_p[a:b] != 0))
         d_act.append(np.abs(r["action"] - act_p).max())
         tgt = p.default_pose + act_p * p.action_scale
         d_tgt.append(np.abs(np.clip(r["target"], h.lo, h.hi) - tgt).max())

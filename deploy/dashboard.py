@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Microduck web dashboard. Runs ON THE ROBOT, standard library only.
 
-    python3 dashboard.py            # then open http://radxa-zero3.local:8080/?t=<token>
+    python3 dashboard.py            # then open http://<robot>:8080/?t=<token>
 
 It never touches the servo bus itself (only one program may drive it). It drives the
 tmux session "md" where the harness runs: big STOP (Ctrl-C to every window), a fixed
 list of modes, the prompt keys, and live terminal output. The token (printed at start,
 saved in ~/.md_dashboard_token) keeps other people on the network from moving the robot.
 """
-import json, os, secrets, subprocess, time
+import json, os, secrets, socket, subprocess, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -21,7 +21,6 @@ PY = "PYTHONPATH=~/mdlibs python3"
 MODES = {  # label -> (window, command). Fixed list: nothing else can be run from the page.
     "stand": ("0", f"cd {HD} && {PY} harness.py stand --set-kp"),
     "walk 0.1": ("0", f"cd {HD} && {PY} harness.py walk --set-kp --max-speed 0.1"),
-    "squat test": ("probe", f"cd ~ && {PY} ~/balance_probe.py squat"),
     "tilt check": ("0", f"cd {HD} && {PY} harness.py check"),
 }
 KEYS = {"h": ["h", "Enter"], "Enter": ["Enter"], "q": ["q"], "y": ["y", "Enter"]}
@@ -48,6 +47,12 @@ def note(msg):
 
 
 def stop_all():
+    open("/tmp/harness_cut", "w").close()     # motors off at once (cut_now.py), then the old Ctrl-C to every window
+    try:
+        said = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "cut_now.py")], capture_output=True, text=True, timeout=12).stdout.strip()
+    except subprocess.SubprocessError:
+        said = ""
+    note(said or "STOP gave no answer: SWITCH OFF THE SERVO POWER")
     for line in sh("tmux", "list-windows", "-t", "md", "-F", "#{window_index} #{window_name}").splitlines():
         idx, name = (line.split(" ", 1) + [""])[:2]
         if name != "dash":  # never Ctrl-C the dashboard itself
@@ -56,7 +61,7 @@ def stop_all():
 
 
 def busy():
-    return sh("pgrep", "-f", "harness.py|balance_probe.py|gait.py").strip() != ""
+    return sh("pgrep", "-f", "harness.py|gait.py").strip() != ""
 
 
 PAGE = r"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -159,5 +164,5 @@ class H(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if subprocess.run(["tmux", "has-session", "-t", "md"]).returncode:
         subprocess.run(["tmux", "new-session", "-d", "-s", "md"])
-    print(f"Microduck dashboard: http://radxa-zero3.local:8080/?t={TOKEN}", flush=True)
+    print(f"Microduck dashboard: http://{socket.gethostname()}.local:8080/?t={TOKEN}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", 8080), H).serve_forever()

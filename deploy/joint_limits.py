@@ -10,7 +10,7 @@ Run on the robot:  PYTHONPATH=~/mdlibs python3 joint_limits.py [--only left_knee
 """
 import json, math, os, select, sys, time
 
-D = '/home/radxa/microduck_robot_harness/'
+D = os.path.expanduser('~/microduck_robot_harness/')
 RPS = 2 * math.pi / 4096
 ORDER = ['left_knee', 'right_knee', 'left_hip_roll', 'right_hip_roll', 'left_ankle', 'right_ankle',
          'left_hip_pitch', 'right_hip_pitch', 'left_hip_yaw', 'right_hip_yaw']   # most important first

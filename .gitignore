@@ -41,3 +41,18 @@ logdir/
 logdir/.claude/worktrees/
 cad/out/
 .robot_regression_cache.json
+
+# robot side
+.DS_Store
+deploy/robot.local.env
+# logs stay on the laptop; only the sample set is in git
+robot_logs/*
+!robot_logs/sample/
+sim_videos/
+# other people's programs, or files that call them: never in this public repository
+deploy/friend_*
+deploy/fold_alone.py
+deploy/duck_moves*.py
+deploy/make_duck_moves*.py
+deploy/*_is_on_the_duck.txt
+*_backup_*.tar.gz
