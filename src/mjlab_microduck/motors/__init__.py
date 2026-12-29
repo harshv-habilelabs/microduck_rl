@@ -4,22 +4,18 @@ These are the models training and the viewer run. They are NOT bench fits of the
 real parts -- ``mjlab_microduck.bench`` is for that, and its output should replace
 the JSON files here.
 
-``st3215hs.json`` (BAM m6)
-    SET FROM MEASUREMENTS (2026-12-22): ``bench_params/st3215hs/m6_robot_set_20261222_torque_scale.json``.
-    The 2026-12-20 air fit (``scripts/servo_char_fit.py``) and the 2026-12-21 load-friction refit, with the
-    duty->torque scale set to full duty = 12.1 V x kt / R = 2.97 N.m (337 load counts per N.m; measured 321-343
-    AT 2-14 % DUTY ONLY; torque per duty at high duty is not known). Armature, base friction and the total
-    damping (kt^2/R + viscous) were divided by R/R_old = 2.51 to keep the air fit; load friction x0.6, set from
-    the squat ladder (char_20261222_130057). The model clamps current at 1.5 A, i.e. torque at kt x 1.5 = 2.5 N.m.
-
-    KNOWN WRONG (2026-12-27 audit, scale_no_train/AUDIT.md section 4; not yet corrected in the file):
-    kt/ke is 1.663 here; two independent fits of the robot logs give ke = 0.95 +- 0.06 V.s/rad. R is 6.78 here;
-    the logs give 4.5 +- 0.5 ohm while moving, rising with duty at standstill (3.4 to 7). The armature and the
-    friction terms were scaled to compensate for that kt and R. The model's no-load speed (12.1 / kt = 7.28 rad/s)
-    is therefore wrong; the servo's top speed is not measured.
-    NOT KNOWN: torque per duty above about 30 % duty; what the servo does at its protection current; rotor
-    inertia; anything below P16. Other known gaps (facts file, open_items): the gain does not carry to P16, the
-    static dead band is under-predicted by 0.3-0.9 deg, the neck's held-out air RMS is 2.6 deg (was 1.8).
+``st3215hs.json`` (BAM m6 + the firmware law of ``feetech_v0.py``)
+    MEASURED ON THIS ROBOT (2026-12-27/28, scale_no_train/AUDIT.md sections 4, 15, 16), each confirmed a second
+    way: kt = ke = 0.95 +- 0.06 V.s/rad; R = 4.5 +- 0.5 ohm while moving; static gain 0.008 duty per encoder
+    count at P32 (half at P16); duty rate limit about 7.3 per second, scaling with P.
+    EXPLORATION v0 (working values, not settled): the firmware's speed term (a measured table: none below
+    0.5 rad/s, 0.09-0.115 duty per rad/s above 2; its form is open); armature 0.0033 (weak prior, not fitted);
+    friction terms (carried over from the 22 Dec file, not refitted: the 28 Dec fit left its allowed ranges and
+    was rejected). Stage 1 on held-out blocks: position and supply current pass, duty FAILS its limit.
+    NOT KNOWN: R at standstill rises with duty (3.4 to 7), cause unknown; torque per duty above about 30 % duty;
+    the top speed at full duty (the firmware has never given more than 0.75 duty in any log); what the servo does
+    at its protection current (register 28 = 1.495 A; the maker's table describes a timed overload rule, not an
+    instant clamp; neither is modelled); anything below P16.
 
 ``scs0009.json`` (BAM m1)
     No published measurement exists. kt and R from the datasheet (2.3 kg.cm and
@@ -30,6 +26,7 @@ the JSON files here.
 from __future__ import annotations
 
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -52,12 +49,6 @@ HEAD_JOINTS_EXPR = r"head_(pitch|yaw|roll)"
 ST3215_KP_FW = 32.0
 SCS0009_KP_FW = 15.0
 
-# Servo model = bench_params/st3215hs/m6_robot_fit_20261220_char.json: ONE parameter set
-# for the 11 ST3215-HS, fitted by scripts/servo_char_fit.py to the robot hung in the air
-# (robot_logs/char_20261220_144029, 2026-12-20). Held-out RMS 8.3 -> 1.07 deg against the
-# 2026-12-19 fit. st3215hs.json is that file's "bam" block; the numbers below are the rest.
-# tests/test_robot_regression.py replays the held-out blocks against this model.
-
 # Legs and neck_pitch run off the 12.1 V tether (no battery, so no pack range). The servo
 # voltage register over the 2026-12-20 logs (air tests and standing tip tests, 54k rows x
 # 11 servos): median 12.1 V, 1st-99th percentile 11.8-12.2 V, lowest 11.3 V.
@@ -67,15 +58,6 @@ ST3215_VIN_DROP_GAIN_RANGE = (0.0, 0.2)
 ST3215_VIN_MIN = 9.0
 SCS0009_VIN_RANGE = (5.8, 6.2)
 
-# Register 28 ("protection current") reads 230 = 1.495 A on every servo (stall is 2.4 A). The model treats
-# it as an instant clamp (BAM's duty-window limiter). WHETHER THE SERVO CLAMPS AT ONCE IS NOT KNOWN: no log
-# goes above 0.66 A, and the maker's memory table describes a protection that acts after a time (registers
-# 34-38: overload 50 % for 2 s, then 20 % torque). The timed protection is not modelled.
-# PWM slew limit [duty/s] (refit: 7.71 /s; big steps in the logs rise at about 10 /s).
-ST3215_CURRENT_LIMIT_A = 1.5
-ST3215_DUTY_SLEW = 7.705
-# Model P gain = P register x this (refit, at P32).
-ST3215_KP_SCALE = 0.8421
 # Peak speed of a 30 deg move in the air at goal speed 0 (2026-12-20): 440 deg/s on the robot, at 56-75 %
 # duty; this model 385 deg/s. NOT A TOP SPEED: the servo's top speed is not measured.
 ST3215_SHORT_MOVE_PEAK_RAD_S = 7.68
@@ -91,13 +73,9 @@ ST3215_SHORT_MOVE_PEAK_RAD_S = 7.68
 DELAY_MIN_LAG = 3
 DELAY_MAX_LAG = 9
 
-# Firmware position error -> PWM duty, per unit of kp. MEASURED on this robot's
-# ST3215-HS (2026-12-19, in the air at P16, 0.5-1 Hz sines, all leg joints): the
-# 'load' register (PWM duty) = 2.15 x (target - position) [rad], R^2 0.99, i.e.
-# 0.134 per kp unit. That is 0.755 x the STS3215 value Rhoban measured with an
-# oscilloscope (0.166 x 1.0737). The 2026-12-20 refit scales it by ST3215_KP_SCALE.
+# STS3215 firmware gain measured by Rhoban with an oscilloscope (position error -> PWM duty, per unit of kp).
+# Used only for the SCS0009 head servo estimate below. The ST3215 leg servo's gain is in st3215hs.json.
 _STS3215_ERROR_GAIN = 0.166 * 1.0737
-_ST_ERROR_GAIN = _STS3215_ERROR_GAIN * 0.755 * ST3215_KP_SCALE
 # ESTIMATE: SCS0009 saturates at the same position error as an STS3215 at kp 32.
 _SC_ERROR_GAIN = _STS3215_ERROR_GAIN * 32.0 / SCS0009_KP_FW
 
@@ -195,11 +173,13 @@ class FeetechActuator(VoltageControlledActuator):
 
 def register() -> None:
     """Add the two models to BAM's registry (idempotent)."""
-    actuators["st3215hs_sim"] = lambda: FeetechActuator(
-        _ST_ERROR_GAIN, vin=ST3215_VIN, kp=ST3215_KP_FW, max_pwm=0.97,
-        max_current=ST3215_CURRENT_LIMIT_A, duty_slew=ST3215_DUTY_SLEW)
     actuators["scs0009_sim"] = lambda: FeetechActuator(
         _SC_ERROR_GAIN, vin=6.0, kp=SCS0009_KP_FW, max_pwm=1.0)
+
+    def _v0():  # the measured law (feetech_v0.py), named by st3215hs.json
+        from .feetech_v0 import make
+        return make(ST3215HS_JSON, ST3215_KP_FW)
+    actuators["st3215hs_v0"] = _v0
 
 
 register()

@@ -1,19 +1,52 @@
 {
-  "kt": 1.662937458469079,
-  "R": 6.780960074399363,
-  "armature": 0.001260356481878111,
-  "q_offset": 0.0,
-  "friction_base": 0.021386825472473975,
-  "friction_stribeck": 1.53142610115594e-08,
-  "load_friction_motor": 2.158406039369803e-08,
-  "load_friction_external": 0.0884499378744076,
-  "load_friction_motor_stribeck": 0.13770547887318688,
-  "load_friction_external_stribeck": 0.14700678950979618,
-  "load_friction_motor_quad": 0.0016966494107490426,
-  "load_friction_external_quad": 0.0006569067618660743,
-  "dtheta_stribeck": 0.2730750305347245,
-  "alpha": 9.985459798456905,
-  "friction_viscous": 0.01643692928948648,
-  "model": "m6",
-  "actuator": "st3215hs_sim"
+ "_doc": "THE motor file since 2026-12-28 (it replaced the 22 Dec file, whose motor constant, resistance and gain were wrong). DECISION (measured on this robot, confirmed a second way): kt = ke 0.95, R 4.5, static gain 0.008 duty per count at P 32, rate limit 7.3 per s scaling with P, dead band 1 encoder count on a whole-count error (exact in 422 290 still rows, P 32 and P 16), dry friction per joint 0.12 N.m at rest (friction_base + friction_stribeck; break-away duty read directly in the 20 Dec air triangles, joints 0.10-0.15; confirmed by the reversal band and by the 22 Dec slow sweeps, in the air and standing, so no load term) and 0.07 N.m while moving (friction_base; read directly on constant-speed stretches, 0.063-0.080 at 0.05-2.5 rad/s; confirmed by the standing 1 deg hip-roll step response, 0.50 s robot, 0.50-0.52 s model). EXPLORATION v0: the speed at which friction changes from the rest value to the moving value (dtheta_stribeck 0.05 rad/s: the data only say it is below about 0.1; 0.02 and 0.05 give the same step response, 0.15 does not); the speed term (a measured table, form not settled); armature (weak prior 0.0033, not fitted); viscous friction (carried over, not measured). Stage 1 on held-out blocks: position passes, duty FAILS its limit. The control law lives in motors/feetech_v0.py and reads the 'firmware' block below.",
+ "kt": 0.95,
+ "R": 4.5,
+ "armature": 0.0033,
+ "q_offset": 0.0,
+ "friction_base": 0.07,
+ "friction_stribeck": 0.05,
+ "load_friction_motor": 0.0,
+ "load_friction_external": 0.0,
+ "load_friction_motor_stribeck": 0.0,
+ "load_friction_external_stribeck": 0.0,
+ "load_friction_motor_quad": 0.0,
+ "load_friction_external_quad": 0.0,
+ "dtheta_stribeck": 0.05,
+ "alpha": 9.985459798456905,
+ "friction_viscous": 0.01643692928948648,
+ "model": "m6",
+ "actuator": "st3215hs_v0",
+ "firmware": {
+  "_doc": "target = clip(gain_per_count * (P/p_ref) * error_counts, -1, 1) - kd(|w|) * (P/p_ref) * w; duty follows target at most duty_slew_per_s * (P/p_ref) per second; 4096 counts per rev; w = joint speed in rad/s; kd linearly interpolated, constant outside the table.",
+  "gain_per_count": 0.008,
+  "dead_band_counts": 1.0,
+  "p_ref": 32.0,
+  "kd_w_rad_s": [
+   0.5,
+   0.75,
+   1.5,
+   3.0,
+   5.0
+  ],
+  "kd": [
+   0.0,
+   0.04,
+   0.05,
+   0.085,
+   0.1
+  ],
+  "duty_slew_per_s": 7.3,
+  "max_duty": 1.0,
+  "vin": 12.1
+ },
+ "fit": {
+  "_doc": "2026-12-28 scripts/servo_char_fit.py fit0, 50 evaluations on 4 train blocks, stopped: armature 0.00047 (allowed 0.001-0.006) and friction_viscous 0.061 (allowed under 0.05) left their ranges. Values NOT written into this file. Outputs: bench_params/st3215hs/v0_exploration_20261228/.",
+  "accepted": false
+ },
+ "replay": {
+  "_doc": "what scripts/servo_char_fit.py applies on top of this file. delay_ms is the 2026-12-20 fitted command dead time, carried over, not re-fitted for v0.",
+  "delay_ms": 12.790014469419194,
+  "load_friction_scale": 1.0
+ }
 }

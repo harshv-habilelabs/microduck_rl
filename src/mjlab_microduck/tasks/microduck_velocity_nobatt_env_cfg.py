@@ -138,7 +138,7 @@ STD_WALKING = {
 #  vx: a swing that covers 40 % of the cycle moves the foot forward, relative to the
 #      hip, at 1.5 v on average and 2.36 v at its peak (cosine profile); at the
 #      gate's joint-speed cap (3.64 rad/s = half the refit ST3215-HS no-load speed,
-#      7.28 rad/s; robot_facts st3215_no_load_speed_rad_s) on pose G's 99.3 mm leg
+#      7.28 rad/s; robot_facts st3215_fastest_seen_speed_rad_s) on pose G's 99.3 mm leg
 #      that is v = 3.64 x 0.0993 / 2.36 = 0.153 m/s. (Was 0.25 from the datasheet
 #      speed, 5.55 rad/s, and the friend pose's 105.8 mm leg.)
 #  vy: hip roll kept 10 deg from its measured stops in G -> 0.083 m/s at a 0.5 s

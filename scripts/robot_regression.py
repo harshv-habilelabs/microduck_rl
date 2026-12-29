@@ -270,8 +270,7 @@ def servo_heldout(fixture: str = FIXTURE) -> dict:
     L = scf.load_fixture(fixture)
     bl = [b for b in scf.blocks(L) if b["role"] == "valid"]
     rp = scf.CharReplay(scene=SCENE)
-    p = dict(kp_scale=1.0, delay_ms=L["delay_ms"], vin=motors.ST3215_VIN, max_current=motors.ST3215_CURRENT_LIMIT_A,
-             duty_slew=motors.ST3215_DUTY_SLEW)       # kp_scale is inside the shipped error gain
+    p = scf.v0_params(None)   # the shipped st3215hs.json as it is (2026-12-28). NOT RERUN since the motor file was replaced.
     sims = scf.simulate(rp, L, bl, p)
     per = {}
     for b, s in zip(bl, sims):

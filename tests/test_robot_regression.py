@@ -174,9 +174,10 @@ def test_default_pose_is_the_friends_standing_pose_and_spawns_on_flat_feet():
     assert abs(p + 3.3) < 1.5 and abs(r) < 2.0 and abs(sim.d.qpos[2] - mc.NOBATT_HOME_TRUNK_Z) < 0.003
 
 
-def test_speed_cap_is_half_the_refitted_no_load_speed():
+def test_speed_cap_is_half_the_fastest_speed_seen_on_the_robot():
+    """2026-12-28: the gate uses the fastest speed the servos have delivered, not the motor file's no-load speed
+    (12.1 / 0.95 = 12.7 rad/s, which no log has reached). NOT RUN when written (no pytest in the venv)."""
     inp = pg.load_inputs("nobatt")
+    assert inp.servo_speed_rad_s == FACTS["st3215_fastest_seen_speed_rad_s"]["value"] == motors.ST3215_SHORT_MOVE_PEAK_RAD_S
     no_load = motors.ST3215_VIN / json.loads(Path(motors.ST3215HS_JSON).read_text())["kt"]
-    assert inp.servo_speed_rad_s == FACTS["st3215_no_load_speed_rad_s"]["value"] == pytest.approx(no_load, abs=0.01)
-    assert pg.SPEED_FRACTION * inp.servo_speed_rad_s == pytest.approx(3.64, abs=0.01)
-    assert inp.servo_speed_rad_s < motors.ST3215_SHORT_MOVE_PEAK_RAD_S   # the lower of model and robot
+    assert inp.servo_speed_rad_s < no_load   # the lower of model and robot

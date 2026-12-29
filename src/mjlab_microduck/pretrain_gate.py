@@ -196,7 +196,7 @@ def load_inputs(robot: str = "nobatt", constants: str | Path | None = None) -> G
             sim_delay = tuple(deploy.get("sim_command_delay_ms") or ()) or None
             sim_kp = (deploy.get("servo_kp_fw") or {}).get("st3215")
 
-    speed = _fact(facts, "st3215_no_load_speed_rad_s") or servo_specs.ST3215_HS.max_speed_rad_s
+    speed = _fact(facts, "st3215_fastest_seen_speed_rad_s") or servo_specs.ST3215_HS.max_speed_rad_s
     # the pose the MODEL checks stand the model in: the standing pose of the facts file
     pose = _fact(facts, "standing_pose_rad")
     home = [pose[j] for j in JOINTS] if pose else (reference.get("home") or (deploy or {}).get("home_rad"))

@@ -24,6 +24,11 @@ calibration zero + gravity droop, reported separately), deg; blocks weighted equ
     uv run scripts/servo_char_fit.py real                       # data facts (IMU, volts, top speeds, dead band)
     uv run scripts/servo_char_fit.py eval --params bench_params/st3215hs/m6_robot_fit_20261219.json
     uv run scripts/servo_char_fit.py fit --out bench_params/st3215hs/m6_robot_fit_20261220_char.json
+
+EXPLORATION v0 (2026-12-28, motors/st3215hs.json, MOTOR_V0.md): position + DUTY (load register) + SUPPLY
+CURRENT (current register), same train / held-out split, control law fixed, only friction and armature fitted:
+    python scripts/servo_char_fit.py fit0  --log <..>/char_20261220_144029_full.csv --out fit0.json --maxfev 100
+    python scripts/servo_char_fit.py eval0 --log <..> --motor old|v0 [--v0-params fit0.json] --out eval.json
 """
 
 from __future__ import annotations
@@ -51,6 +56,14 @@ ST = ("left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_ankl
 TRAIN_JOINTS = ("left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_ankle", "neck_pitch")
 TRAIN_TESTS = ("step", "chirp2", "chirp6")
 STEPS_PER_RAD = 4096 / (2 * np.pi)
+CURRENT_A_PER_COUNT = 0.0065  # 'current' register: unsigned supply current, 6.5 mA per count
+LOAD_DUTY_PER_COUNT = 0.001   # 'load' register: signed duty, 0.1 % per count
+V0_JSON = os.path.join(ROOT, "src", "mjlab_microduck", "motors", "st3215hs.json")
+OLD_SET = os.path.join(ROOT, "bench_params", "st3215hs", "m6_robot_set_20261222_torque_scale.json")
+# acceptance limits, fixed before the v0 fit (2026-12-28): position deg RMS, duty RMS error / duty RMS, counts
+LIMITS = dict(pos_deg=1.5, duty_frac=0.15, cur_counts=3.0)
+# allowed ranges of the fitted v0 values (2026-12-28 brief): armature kg.m^2, coulomb-type N.m, viscous N.m.s/rad
+RANGES = dict(armature=(0.001, 0.006), friction_base=(0.0, 0.15), friction_viscous=(0.0, 0.05))
 PRE_S = 0.3   # sim time before a block's first row (holding the previous goal)
 SETTLE_S = 0.5
 
@@ -195,11 +208,14 @@ class CharReplay(srf.Replay):
             self.models[0].actuator.reset_slew()
         mujoco.mj_forward(m, d)
         tgt = c0.copy()
+        # what the model applies to the block's joint at each step start: (motor torque, joint speed, frictionloss)
+        ja, jd, rec = self.act_ids[j], m.jnt_dofadr[m.joint(b["joint"]).id], []
 
         def step():
             for ctrl, idx in self.parts:
                 ctrl.q_target = tgt[idx].copy()
                 ctrl.update()
+            rec.append((d.ctrl[ja], d.qvel[jd], m.dof_frictionloss[jd]))
             mujoco.mj_step(m, d)
 
         for _ in range(int(SETTLE_S / self.dt)):
@@ -214,7 +230,19 @@ class CharReplay(srf.Replay):
             tgt[:] = c0 if ki < 0 else wc[ki]
             step()
             enc[i + 1] = d.qpos[self.qadr[j]] + d.qpos[self.bl[j]] * self.blmask[j]
-        return np.interp(L["t_read"][rows] + read_off_ms / 1000.0, ts, enc)
+        # duty and supply current the model implies, from its own kt, R, vin (tau = kt (duty vin - kt w) / R):
+        # motor current I = tau / kt, duty = (I R + kt w) / vin, supply current = duty x I when motoring
+        # (same sign), 0 when regenerating (the register reads zero then)
+        tau, w, fl = np.array(rec[-n:]).T
+        bm = self.models[0]
+        kt, R, vin = bm.kt.value, bm.R.value, bm.actuator.vin
+        amps = tau / kt
+        duty = (amps * R + kt * w) / vin
+        tr = L["t_read"][rows] + read_off_ms / 1000.0
+        self.last = dict(duty=np.interp(tr, ts[:n], duty),
+                         cur=np.interp(tr, ts[:n], np.clip(duty * amps, 0.0, None) / CURRENT_A_PER_COUNT),
+                         frictionloss=np.interp(tr, ts[:n], fl))
+        return np.interp(tr, ts, enc)
 
 
 def params_for(p, P, vin=None):
@@ -230,7 +258,8 @@ def block_vin(L, b):
     return float(np.nanmedian(v))
 
 
-def simulate(rp, L, bl, p, use_vin=False, read_off_ms=0.0):
+def simulate(rp, L, bl, p, use_vin=False, read_off_ms=0.0, extra=None):
+    """extra: a list that receives, per block, the model's duty / supply current / frictionloss at the rows"""
     out = []
     for b in bl:
         q = params_for(p, b["P"], block_vin(L, b) if use_vin else p.get("vin"))
@@ -239,6 +268,8 @@ def simulate(rp, L, bl, p, use_vin=False, read_off_ms=0.0):
             q["target_speed"] = float(b["test"][4:]) / STEPS_PER_RAD
         rp.apply(q)
         out.append(rp.replay_block(L, b, p.get("delay_ms", 20.0), read_off_ms))
+        if extra is not None:
+            extra.append(rp.last)
     return out
 
 
@@ -415,6 +446,82 @@ def data_facts(L, bl):
     return "\n".join(lines)
 
 
+# ----------------------------------------------------------------------------- duty / supply current (v0)
+def servo_dirs(L, bl):
+    """{joint: +-1}: sign of the servo's raw 'speed' register against d(q)/dt of the logged joint angle. The
+    'load' register is in the servo's frame too; in this log joint-frame duty = -dir x load (checked on all 11
+    ST3215: with that sign the duty has the sign of goal - position)."""
+    out = {}
+    for jn in ST:
+        jc = L["names"].index(jn)
+        rows = np.concatenate([b["rows"] for b in bl if b["joint"] == jn])
+        dt = np.diff(L["t_read"][rows])
+        ok = dt > 1e-3
+        dq = np.diff(L["q"][rows, jc])[ok] / dt[ok]
+        sp = L["speed"][rows, jc][1:][ok]
+        k = np.isfinite(dq) & np.isfinite(sp) & (np.abs(dq) < 20)
+        out[jn] = float(np.sign(np.sum(dq[k] * sp[k])))
+    return out
+
+
+def real_duty(L, b, dirs):
+    return -dirs[b["joint"]] * L["load"][b["rows"], L["names"].index(b["joint"])] * LOAD_DUTY_PER_COUNT
+
+
+def real_cur(L, b):
+    return L["current"][b["rows"], L["names"].index(b["joint"])]
+
+
+def dc_metrics(L, bl, sims, extra, dirs):
+    """position: RMS over blocks of the per-block RMS (block mean removed, as train_loss), deg.
+    duty: RMS of (model - register) over all rows of the blocks, NO mean removed, as a fraction of the
+    register's own RMS over the same rows. supply current: RMS of (model - register) over the same rows, counts."""
+    pos = [block_err(L, b, s)[0] for b, s in zip(bl, sims)]
+    de, dr, ce, cr = [], [], [], []
+    for b, x in zip(bl, extra):
+        rd, rc = real_duty(L, b, dirs), real_cur(L, b)
+        k = np.isfinite(rd) & np.isfinite(rc)
+        de.append((x["duty"] - rd)[k]); dr.append(rd[k]); ce.append((x["cur"] - rc)[k]); cr.append(rc[k])
+    de, dr, ce, cr = (np.concatenate(v) for v in (de, dr, ce, cr))
+    return dict(pos_deg=float(np.sqrt(np.mean(np.square(pos)))),
+                duty_frac=float(np.sqrt(np.mean(de ** 2) / np.mean(dr ** 2))),
+                duty_rms_err=float(np.sqrt(np.mean(de ** 2))), duty_rms_real=float(np.sqrt(np.mean(dr ** 2))),
+                cur_counts=float(np.sqrt(np.mean(ce ** 2))), cur_rms_real=float(np.sqrt(np.mean(cr ** 2))),
+                cur_mean_err=float(np.mean(ce)), blocks=len(bl), rows=int(len(de)))
+
+
+def dc_loss(mt):
+    """the three errors, each in units of its acceptance limit"""
+    return float(np.sqrt(np.mean([(mt[k] / LIMITS[k]) ** 2 for k in LIMITS])))
+
+
+def dc_by_test(L, bl, sims, extra, dirs):
+    out = OrderedDict()
+    for t in OrderedDict.fromkeys(b["test"] for b in bl):
+        idx = [i for i, b in enumerate(bl) if b["test"] == t]
+        out[t] = dc_metrics(L, [bl[i] for i in idx], [sims[i] for i in idx], [extra[i] for i in idx], dirs)
+    return out
+
+
+def v0_params(path=None):
+    """replay params of the v0 file ('replay' block; kt, R, armature, friction come from the file itself),
+    with the fitted values of a fit0 output on top"""
+    p = {k: v for k, v in json.load(open(V0_JSON))["replay"].items() if not k.startswith("_")}
+    if path:
+        p.update(json.load(open(path))["best"])
+    return p
+
+
+def range_check(vals):
+    return {k: dict(value=vals[k], lo=lo, hi=hi, inside=bool(lo <= vals[k] <= hi)) for k, (lo, hi) in RANGES.items()}
+
+
+# only these may be fitted for v0 (the law, kt and R are fixed). Bounds are wider than RANGES on purpose: a value
+# that wants to leave its allowed range must show up as outside, not sit hidden on a bound.
+SPACE0 = (("armature", 3e-4, 0.03, True), ("friction_base", 0.0, 0.4, False),
+          ("friction_viscous", 0.0, 0.2, False), ("load_friction_scale", 0.05, 4.0, True))
+
+
 # ----------------------------------------------------------------------------- fit
 SPACE = tuple(srf.SPACE[:6]) + (("kp_scale", 0.5, 2.0, True), ("delay_ms", 0.0, 60.0, False)) + srf.SLEW
 
@@ -433,7 +540,13 @@ def load_params(path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=("real", "eval", "fit"))
+    ap.add_argument("mode", choices=("real", "eval", "fit", "fit0", "eval0"))
+    ap.add_argument("--log", default=CHAR, help="the characterisation log (_full.csv)")
+    ap.add_argument("--motor", choices=("old", "v0"), default="v0", help="eval0: which parameter file")
+    ap.add_argument("--v0-params", help="eval0: a fit0 output (its 'best' goes on top of st3215hs.json)")
+    ap.add_argument("--init0", help="fit0: continue from the 'best' of an earlier fit0 output (jobs are kept short)")
+    ap.add_argument("--simplex", type=float, default=0.6, help="fit0: first simplex step (logit units)")
+    ap.add_argument("--role", choices=("train", "valid"), default="valid", help="eval0: which blocks")
     ap.add_argument("--params", nargs="*", default=[OLD])
     ap.add_argument("--out")
     ap.add_argument("--maxfev", type=int, default=250)
@@ -445,7 +558,7 @@ def main():
     args = ap.parse_args()
 
     t0 = time.time()
-    L = load_char()
+    L = load_char(args.log)
     bl = blocks(L)
     print(f"loaded {len(L['t_read'])} rows, {len(bl)} blocks in {time.time() - t0:.0f} s; "
           f"train {sum(b['role'] == 'train' for b in bl)}, valid {sum(b['role'] == 'valid' for b in bl)}", flush=True)
@@ -461,6 +574,9 @@ def main():
         print(speed_table(L, bl, {}))
         print(deadband_table(L, bl, {}))
         return
+
+    if args.mode in ("fit0", "eval0"):
+        return main_v0(args, L, bl, train, t0)
 
     rp = CharReplay()
     if args.mode == "eval":
@@ -533,6 +649,73 @@ def main():
         os.makedirs(os.path.dirname(args.out), exist_ok=True)
         json.dump(res, open(args.out, "w"), indent=2)
         print("wrote", args.out)
+
+
+def main_v0(args, L, bl, train, t0):
+    """EXPLORATION v0, 2026-12-28. fit0: armature + friction of st3215hs.json on the train blocks, law fixed,
+    loss = position, duty and supply current, each over its acceptance limit. eval0: one parameter file on the
+    held-out (or train) blocks, the three numbers against LIMITS."""
+    from mjlab_microduck import motors
+
+    dirs = servo_dirs(L, bl)
+    if args.mode == "eval0":
+        if args.motor == "old":  # the shipped default: st3215hs.json + the constants of motors/__init__.py
+            raise SystemExit("the old motor file was removed on 2026-12-28 (measured wrong); only the current st3215hs.json can be evaluated")
+        else:
+            rp, p = CharReplay(st_json=motors.ST3215HS_JSON), v0_params(args.v0_params)
+        sel = [b for b in bl if b["role"] == args.role][::args.sub]
+        extra = []
+        sims = simulate(rp, L, sel, p, args.use_vin, extra=extra)
+        mt = dc_metrics(L, sel, sims, extra, dirs)
+        fl = np.concatenate([x["frictionloss"] for x in extra])
+        res = dict(motor=args.motor, role=args.role, sub=args.sub, params=p, metrics=mt,
+                   passed={k: bool(mt[k] <= LIMITS[k]) for k in LIMITS}, limits=LIMITS,
+                   by_test=dc_by_test(L, sel, sims, extra, dirs),
+                   frictionloss_nm=dict(median=float(np.median(fl)), p95=float(np.percentile(fl, 95)), max=float(fl.max())),
+                   servo_dirs=dirs, cpu_s=time.time() - t0)
+        print(json.dumps(res, indent=1))
+        if args.out:
+            json.dump(res, open(args.out, "w"), indent=1)
+        return
+
+    from scipy.optimize import minimize
+
+    rp = CharReplay(st_json=motors.ST3215HS_JSON)
+    fixed = v0_params()
+    p0 = dict(armature=rp.base["armature"], friction_base=rp.base["friction_base"],
+              friction_viscous=rp.base["friction_viscous"], load_friction_scale=fixed.pop("load_friction_scale"))
+    if args.init0:
+        p0 = dict(json.load(open(args.init0))["best"])
+    fit_bl = train[::args.sub]
+    print(f"fit0: {[s_[0] for s_ in SPACE0]} on {len(fit_bl)} train blocks; fixed {fixed}; kt {rp.base['kt']} R {rp.base['R']}", flush=True)
+    hist = []
+
+    def save():
+        if args.out:
+            Lb, best, mb = min(hist, key=lambda h: h[0])
+            json.dump(dict(best=best, loss=Lb, train_metrics=mb, start=p0, start_metrics=hist[0][2], evals=len(hist),
+                           sub=args.sub, fixed=fixed, ranges=range_check(best), cpu_s=time.time() - t0,
+                           hist=[(h[0], h[1]) for h in hist]), open(args.out, "w"), indent=1)
+
+    def f(z):
+        pf = srf.to_params(z, SPACE0)
+        extra = []
+        sims = simulate(rp, L, fit_bl, pf | fixed, args.use_vin, extra=extra)
+        mt = dc_metrics(L, fit_bl, sims, extra, dirs)
+        Lf = dc_loss(mt)
+        hist.append((Lf, pf, mt))
+        print(f"[{len(hist):3d} {time.time() - t0:4.0f}s] loss {Lf:.3f} pos {mt['pos_deg']:.2f} duty {mt['duty_frac']:.3f} "
+              f"cur {mt['cur_counts']:.2f} | " + " ".join(f"{k}={v:.4g}" for k, v in pf.items()), flush=True)
+        save()
+        return Lf
+
+    z0 = srf.to_z(p0, SPACE0)
+    simplex = np.vstack([z0] + [z0 + args.simplex * np.eye(len(z0))[i] for i in range(len(z0))])
+    minimize(f, z0, method="Nelder-Mead",
+             options=dict(maxfev=args.maxfev, xatol=1e-3, fatol=1e-5, adaptive=True, initial_simplex=simplex))
+    Lb, best, mb = min(hist, key=lambda h: h[0])
+    print(f"fit0 done, {len(hist)} evals, {(time.time() - t0) / 60:.1f} min; best {best}; train {mb}")
+    print("ranges:", json.dumps(range_check(best)))
 
 
 if __name__ == "__main__":

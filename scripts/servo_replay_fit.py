@@ -125,7 +125,7 @@ def seg_errors(run, sim):
 class Replay:
     """Trunk-welded deployment sim; `params` are applied to the ST3215-HS BAM model."""
 
-    def __init__(self, scene=SCENE, physics_dt=DT, fixed=True, spec_hook=None):
+    def __init__(self, scene=SCENE, physics_dt=DT, fixed=True, spec_hook=None, st_json=None):
         import infer_policy as ip
         from bam.model import load_model
         from bam.mujoco import MujocoController
@@ -143,7 +143,8 @@ class Replay:
         for k in list(spec.keys):
             spec.delete(k)
 
-        groups = ((motors.ST3215HS_JSON, motors.LEG_JOINTS_EXPR, 12.1),
+        # st_json: another ST3215 parameter file (motors.ST3215HS_JSON = exploration v0); None = the default
+        groups = ((st_json or motors.ST3215HS_JSON, motors.LEG_JOINTS_EXPR, 12.1),
                   (motors.SCS0009_JSON, motors.HEAD_JOINTS_EXPR, 6.0))
         self.models = [load_model(g[0]) for g in groups]
         for bm, g in zip(self.models, groups):

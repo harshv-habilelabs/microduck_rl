@@ -148,7 +148,7 @@
                 <inertial pos="-0.006121382 -0.01250547 -0.01889957" mass="0.0254348" fullinertia="7.730358e-06 1.249799e-05 7.654611e-06 -3.016051e-07 -7.046886e-09 -1.359976e-07" />
                 <!-- CAD parts (cad/build_mjcf.py) -->
                 <geom type="mesh" class="visual" mesh="cad_foot_left" material="cad_foot" />
-                <geom type="mesh" mesh="cad_foot_left_hull" rgba="0.9 0.2 0.2 0.3" name="left_foot_collision" class="collision" />
+                <geom type="mesh" mesh="cad_foot_left_hull" rgba="0.9 0.2 0.2 0.3" name="left_foot_collision" priority="1" class="collision" />
                 <!-- Frame left_foot -->
                 <site group="3" name="left_foot" pos="0 -0.02302644 -0.01842238" quat="0 0 0.7071068 0.7071068" />
               </body>
@@ -284,7 +284,7 @@
                 <inertial pos="0.006121382 -0.01250547 -0.01889957" mass="0.0254348" fullinertia="7.730358e-06 1.249799e-05 7.654611e-06 3.016051e-07 7.046886e-09 -1.359976e-07" />
                 <!-- CAD parts (cad/build_mjcf.py) -->
                 <geom type="mesh" class="visual" mesh="cad_foot_right" material="cad_foot" />
-                <geom type="mesh" mesh="cad_foot_right_hull" rgba="0.9 0.2 0.2 0.3" name="right_foot_collision" class="collision" />
+                <geom type="mesh" mesh="cad_foot_right_hull" rgba="0.9 0.2 0.2 0.3" name="right_foot_collision" priority="1" class="collision" />
                 <!-- Frame right_foot -->
                 <site group="3" name="right_foot" pos="0 -0.02302644 -0.01842238" quat="0.7071068 -0.7071068 0 0" />
               </body>

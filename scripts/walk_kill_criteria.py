@@ -188,7 +188,7 @@ def main(argv=None) -> int:
         rh.SCENES[a.robot] = a.scene
     sim = rh.Rehearsal(a.onnx, phase_obs=a.phase_obs, robot=a.robot)
     limits, n_measured = limits_for(a.robot, sim.names)
-    speed_cap = pg.SPEED_FRACTION * (pg._fact(pg.load_inputs(gate_robot(a.robot)).facts, "st3215_no_load_speed_rad_s")
+    speed_cap = pg.SPEED_FRACTION * (pg._fact(pg.load_inputs(gate_robot(a.robot)).facts, "st3215_fastest_seen_speed_rad_s")
                                      or servo_specs.ST3215_HS.max_speed_rad_s)
     band = (pg.PERIOD_MIN_S, pg.PERIOD_MAX_S)
 

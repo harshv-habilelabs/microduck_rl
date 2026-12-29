@@ -1,0 +1,158 @@
+{
+ "motor": "old",
+ "role": "valid",
+ "sub": 1,
+ "params": {
+  "kt": 1.662937458469079,
+  "R": 6.780960074399363,
+  "armature": 0.001260356481878111,
+  "friction_base": 0.021386825472473975,
+  "friction_viscous": 0.01643692928948648,
+  "load_friction_scale": 1.0,
+  "kp_scale": 0.8421365303153551,
+  "delay_ms": 12.790014469419194,
+  "duty_slew": 7.705453733811314,
+  "max_current": 1.5
+ },
+ "metrics": {
+  "pos_deg": 1.0220560820714693,
+  "duty_frac": 0.6432697050718066,
+  "duty_rms_err": 0.0643979672464992,
+  "duty_rms_real": 0.10011036854177768,
+  "cur_counts": 3.2458920411322687,
+  "cur_rms_real": 4.457925424348192,
+  "cur_mean_err": -1.0387076881152295,
+  "blocks": 63,
+  "rows": 26895
+ },
+ "passed": {
+  "pos_deg": true,
+  "duty_frac": false,
+  "cur_counts": false
+ },
+ "limits": {
+  "pos_deg": 1.5,
+  "duty_frac": 0.15,
+  "cur_counts": 3.0
+ },
+ "by_test": {
+  "fs_v0": {
+   "pos_deg": 1.373265145873434,
+   "duty_frac": 0.7478079529106672,
+   "duty_rms_err": 0.1216014385393918,
+   "duty_rms_real": 0.16261051793590414,
+   "cur_counts": 6.247752651094869,
+   "cur_rms_real": 9.306896220843795,
+   "cur_mean_err": -1.538140454703344,
+   "blocks": 11,
+   "rows": 2282
+  },
+  "fs_v3400": {
+   "pos_deg": 0.8110753668848201,
+   "duty_frac": 0.6670081861665578,
+   "duty_rms_err": 0.10365590278860728,
+   "duty_rms_real": 0.15540424381346873,
+   "cur_counts": 5.117262240115153,
+   "cur_rms_real": 7.828222918264003,
+   "cur_mean_err": -1.3181815551027676,
+   "blocks": 11,
+   "rows": 2309
+  },
+  "fs_v1500": {
+   "pos_deg": 1.3488178713970798,
+   "duty_frac": 0.5817799286920693,
+   "duty_rms_err": 0.06895466022371871,
+   "duty_rms_real": 0.11852361489805842,
+   "cur_counts": 3.0276971872722256,
+   "cur_rms_real": 3.8415470491742676,
+   "cur_mean_err": -0.8835560651432419,
+   "blocks": 11,
+   "rows": 2305
+  },
+  "backlash": {
+   "pos_deg": 0.2739485469322045,
+   "duty_frac": 0.6900536995327433,
+   "duty_rms_err": 0.029328089319134817,
+   "duty_rms_real": 0.042501169603168236,
+   "cur_counts": 1.2553799376706685,
+   "cur_rms_real": 1.4238604606509844,
+   "cur_mean_err": -0.728222031736073,
+   "blocks": 11,
+   "rows": 6611
+  },
+  "step": {
+   "pos_deg": 0.5728441607836827,
+   "duty_frac": 0.621130478938258,
+   "duty_rms_err": 0.06160443239389004,
+   "duty_rms_real": 0.09918114548040667,
+   "cur_counts": 3.3012330839111836,
+   "cur_rms_real": 4.544010397826212,
+   "cur_mean_err": -0.7900245458329086,
+   "blocks": 5,
+   "rows": 3148
+  },
+  "chirp2": {
+   "pos_deg": 0.4043604643136997,
+   "duty_frac": 0.6202698984200754,
+   "duty_rms_err": 0.03258389720536314,
+   "duty_rms_real": 0.05253180476492479,
+   "cur_counts": 1.2685896846377471,
+   "cur_rms_real": 1.4484914017086779,
+   "cur_mean_err": -0.6770265178305517,
+   "blocks": 5,
+   "rows": 4005
+  },
+  "chirp6": {
+   "pos_deg": 1.2618931077053666,
+   "duty_frac": 0.5513862612041274,
+   "duty_rms_err": 0.06043880952109934,
+   "duty_rms_real": 0.10961246910489204,
+   "cur_counts": 3.372770652245411,
+   "cur_rms_real": 3.7361145338756954,
+   "cur_mean_err": -1.6255982043932184,
+   "blocks": 5,
+   "rows": 4005
+  },
+  "p16_step": {
+   "pos_deg": 1.0537345978216208,
+   "duty_frac": 0.44528959367655907,
+   "duty_rms_err": 0.03942243959409417,
+   "duty_rms_real": 0.08853213763340063,
+   "cur_counts": 2.9236072929553614,
+   "cur_rms_real": 3.2139610225616386,
+   "cur_mean_err": -1.0203220575642387,
+   "blocks": 2,
+   "rows": 528
+  },
+  "p16_chirp": {
+   "pos_deg": 1.4748227145187423,
+   "duty_frac": 0.562033517446116,
+   "duty_rms_err": 0.05248177549051898,
+   "duty_rms_real": 0.09337837310663698,
+   "cur_counts": 2.5933025999238737,
+   "cur_rms_real": 2.7791823058359593,
+   "cur_mean_err": -1.3417823926846721,
+   "blocks": 2,
+   "rows": 1702
+  }
+ },
+ "frictionloss_nm": {
+  "median": 0.024799423492960024,
+  "p95": 0.06704761780459294,
+  "max": 0.11438948954754713
+ },
+ "servo_dirs": {
+  "left_hip_yaw": 1.0,
+  "left_hip_roll": -1.0,
+  "left_hip_pitch": -1.0,
+  "left_knee": -1.0,
+  "left_ankle": -1.0,
+  "neck_pitch": -1.0,
+  "right_hip_yaw": 1.0,
+  "right_hip_roll": -1.0,
+  "right_hip_pitch": -1.0,
+  "right_knee": -1.0,
+  "right_ankle": -1.0
+ },
+ "cpu_s": 275.3261499404907
+}

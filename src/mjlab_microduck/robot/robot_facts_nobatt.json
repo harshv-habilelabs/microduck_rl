@@ -26,11 +26,11 @@
   "status": "MEASURED",
   "date": "2026-12-27"
  },
- "st3215_no_load_speed_rad_s": {
-  "value": 7.28,
-  "status": "FITTED",
-  "source": "NOT A MEASUREMENT: the no-load speed of the servo model file at 12.1 V (vin / kt = 12.1 / 1.663). Kept only because the pre-training gate reads it. The model's kt is itself wrong: two independent fits of the robot logs give ke = 0.95 +- 0.06 V.s/rad (scale_no_train/AUDIT.md section 4, 2026-12-27), which is 12.7 rad/s with no friction; the seller's sheet says 11.1 rad/s (106 rpm). The servo's top speed on the robot is not measured.",
-  "date": "2026-12-20"
+ "st3215_fastest_seen_speed_rad_s": {
+  "value": 7.68,
+  "status": "MEASURED",
+  "date": "2026-12-20",
+  "source": "the fastest joint speed the robot's servos have delivered in any log: peaks of 30 deg moves in the air, 2026-12-20, 425-447 deg/s at 0.6-0.75 duty. NOT A TOP SPEED: the firmware has never given more than 0.75 duty, and the top speed at full duty is not measured. The motor file's no-load speed with no friction is 12.1 / 0.95 = 12.7 rad/s; the seller's sheet says 11.1. The pre-training gate caps gait joint speed at a fraction of THIS value because it is the lower of the two."
  },
  "supply_voltage_v": {
   "value": 12.1,
@@ -91,22 +91,30 @@
  "backlash_deg": {
   "value": null,
   "status": "UNMEASURED",
-  "date": "2026-12-20",
+  "date": "2026-12-28",
   "placeholder": "2.0 deg total play per leg joint in the *_backlash models (add_backlash.py --backlash-deg 2.0), a value carried over from the original's servos",
-  "source": "not measured on the ST3215-HS"
+  "source": "not measured on the ST3215-HS, and not measurable from the logs we have: the encoder sits on the output shaft and the 20 Dec gear-play tests show friction breakaway plus dead band, not play (see open_items.backlash_band). Needs a test where an outside load reverses on a held joint."
  },
  "joint_friction": {
-  "value": null,
-  "status": "UNMEASURED",
-  "date": "2026-12-22",
-  "placeholder": "motors/st3215hs.json (2026-12-22, bench_params/st3215hs/m6_robot_set_20261222_torque_scale.json): R at the measured duty->torque scale (337 counts/N.m), armature / friction_base / total damping / 2.51 to keep the air fit, load friction x0.6 from the squat ladder knee pair (friction/gravity sim 0.61, robot 0.74); SCS0009 friction estimated",
-  "source": "fit covers only 8 deg in-air moves and small squats at P16/P32; not checked near the 1.5 A limit or under walking loads"
+  "value": {
+   "at_rest": 0.12,
+   "moving": 0.07
+  },
+  "status": "MEASURED",
+  "date": "2026-12-28",
+  "source": "dry friction per ST3215 joint, N.m in the motor file's own torque units (kt 0.95, R 4.5). Read directly on robot_logs/char_20261220_144029 (robot in the air): duty register on the last still row before the encoder moves in the gear-play triangles, both directions (gravity cancels): 0.041-0.063 duty by joint, mean 0.051 = 0.10-0.15 N.m. The read returned 0.040 / 0.090 / 0.138 / 0.204 for 0.03 / 0.08 / 0.13 / 0.20 put into the model (scale_no_train/leads/friction.py). Confirmed by (reversal band - 2 dead-band counts) / 2 x gain = 0.047 duty, and by the up-against-down split of the 22 Dec slow sweeps (0.09-0.13 per joint in the air and standing: no rise with load seen). WHILE MOVING 0.07: read directly on constant-speed stretches of the same log (a straight line fits the encoder over 0.26 s; friction = kt (duty V - ke w) / R along the motion, two directions averaged): 0.078 at 0.05-0.3 rad/s, 0.063 at 0.3-0.8, 0.080 at 1.5-2.5 (scale_no_train/leads/fric_speed.py; the read returned 0.040 / 0.100 for 0.04 / 0.10 put in at 1.5-2.5 rad/s; the slower bins have no known-answer rows). Confirmed by the standing 1 deg hip-roll step response of char_20261220_151135: time to 90 % 0.50 s on the robot, 0.50-0.52 s on the model with these two values, 0.66-0.78 s with 0.12 at all speeds. NOT measured: friction above about 2.5 rad/s, the change-over speed between the two values (below about 0.1 rad/s), and the viscous term of the motor file (carried over). One value for all joints; the joint spread is not in the model."
  },
  "st3215_duty_counts_per_nm": {
   "value": 337.0,
   "status": "MEASURED",
   "date": "2026-12-22",
-  "source": "robot session: load register (PWM duty, 0.1 %/count) against gravity torque, 321-343 counts/N.m (knee pair pass mean in the squat ladder char_20261222_130057 against CAD-mass gravity, 321 +- 6; neck register; older knee logs); datasheet ~337. The model: 1000 R / (kt 12.1 V) = 337 (motors/st3215hs.json R = 6.78) VALID AT 2-14 % DUTY ONLY (the duty range of the weighing, 2026-12-27 audit): torque per duty above about 30 % duty is not known; ke and R from the logs would give 2.55 N.m at full duty (392 counts/N.m), the seller's sheet 1.96 N.m (510)."
+  "source": "robot session: load register (PWM duty, 0.1 %/count) against gravity torque, 321-343 counts/N.m (knee pair pass mean in the squat ladder char_20261222_130057 against CAD-mass gravity, 321 +- 6; neck register; older knee logs); datasheet ~337. VALID AT 2-14 % DUTY ONLY (the duty range of the weighing): torque per duty above about 30 % duty is not known. The motor file (kt 0.95, R 4.5, 2026-12-28) gives 2.55 N.m at full duty (392 counts/N.m); at low duty the standstill resistance is lower and the same kt reproduces this weighing. The seller's sheet says 1.96 N.m (510)."
+ },
+ "st3215_dead_band_counts": {
+  "value": 1.0,
+  "status": "MEASURED",
+  "date": "2026-12-28",
+  "source": "robot_logs/char_20261220_144029, 422 290 still rows with the goal held: duty register = gain x (|goal - position| - 1) in whole encoder counts, no scatter, gain 0.008 per count at P 32 and 0.004 at P 16 (so the gain is linear in the P register); the goal is rounded to the nearest count. The measure returned 0, 1 and 2 counts on made-up rows built with those bands (scale_no_train/leads/deadband.py). In motors/st3215hs.json firmware.dead_band_counts."
  },
  "sole_friction": {
   "value": null,
@@ -203,18 +211,6 @@
    "date": "2026-12-20",
    "placeholder": "6 V +-3 %"
   },
-  "motors.ST3215_CURRENT_LIMIT_A": {
-   "value": 1.5,
-   "status": "MEASURED",
-   "source": "firmware register 28 = 230 (~1.5 A), read on the robot; behaviour near the limit not covered by the fit",
-   "date": "2026-12-19"
-  },
-  "motors.ST3215_DUTY_SLEW": {
-   "value": 7.705,
-   "status": "MEASURED",
-   "source": "refit bench_params/st3215hs/m6_robot_fit_20261220_char.json (scripts/servo_char_fit.py, robot_logs/char_20261220_144029): 7.71 duty/s (was 4.57)",
-   "date": "2026-12-20"
-  },
   "motors.DELAY_MIN_LAG": {
    "value": 3,
    "status": "MEASURED",
@@ -233,12 +229,6 @@
    "source": "Rhoban oscilloscope measurement on an STS3215, not this servo; only used as the base of the two gains below",
    "date": "2026-12-20",
    "placeholder": "0.166 x 1.0737"
-  },
-  "motors._ST_ERROR_GAIN": {
-   "value": 0.11331871996410002,
-   "status": "MEASURED",
-   "source": "duty per rad of error measured in the air at P16 on 2026-12-19 (2.15 /rad, R^2 0.99) x ST3215_KP_SCALE from the 2026-12-20 refit",
-   "date": "2026-12-20"
   },
   "motors._SC_ERROR_GAIN": {
    "value": 0.38023296000000006,
@@ -514,12 +504,6 @@
    "source": "see supply_voltage_v",
    "date": "2026-12-20"
   },
-  "motors.ST3215_KP_SCALE": {
-   "value": 0.8421,
-   "status": "MEASURED",
-   "source": "refit bench_params/st3215hs/m6_robot_fit_20261220_char.json (scripts/servo_char_fit.py, robot_logs/char_20261220_144029): model gain = P register x 0.842 at P32. Does not carry to P16 (open_items)",
-   "date": "2026-12-20"
-  },
   "motors.ST3215_SHORT_MOVE_PEAK_RAD_S": {
    "value": 7.68,
    "status": "MEASURED",
@@ -609,13 +593,11 @@
  },
  "open_items": {
   "status": "UNMEASURED",
-  "date": "2026-12-20",
-  "source": "chief session ruling 2026-12-20; servo refit bench_params/st3215hs/m6_robot_fit_20261220_char.json (scripts/servo_char_fit.py) on robot_logs/char_20261220_144029",
+  "date": "2026-12-28",
+  "source": "chief session ruling 2026-12-20; items re-read on 2026-12-28 against the measured motor file (scale_no_train/AUDIT.md sections 6 and 16)",
   "placeholder": "each item says what the sim uses meanwhile",
   "value": {
-   "p16_gain_scaling": "kp_scale 0.842 fitted at P32 does not carry to P16 (held-out P16 step RMS 0.55 -> 0.84 deg, chirp 0.80 -> 1.21): gain is not linear in the P register. Sim: kp = register x 0.842. Train at P32 only until fitted.",
-   "servo_dead_band": "refit under-predicts the static dead band by 0.3-0.9 deg (real backlash+dead band half-width 0.44-0.69 deg per joint, char air triangles).",
-   "backlash_band": "sim *_backlash models: 2.0 deg total play, but the sim encoder shows only 0.6 deg of reversal band (gravity keeps the play loaded); real reversal band 0.9-1.5 deg total (char air triangles). Not fitted.",
+   "backlash_band": "gear play cannot be read from the 20 Dec air triangles or small chirps (2026-12-28: with the play in the model set to 0, 2 and 4 deg total, the model's own output moves by under 0.1 deg RMS and its reversal band not at all; scale_no_train/leads/playscan.py). Those tests show friction breakaway plus the 1-count dead band: reversal band robot 1.21 deg, model 0.63 deg, so the model's breakaway friction is about half the robot's. Sim *_backlash models keep 2.0 deg total play, inherited.",
    "com_attribution": "total CoM in the friend steps measured by the tip windows (about +5.8 mm ahead of the ankle axis on the flattened CAD sole; CAD model -7.1 mm). The sim model v5 carries the 12.9 mm difference as a trunk_base CoM shift: 'total CoM measured by tip windows 2026-12-20; attribution to trunk assumed'. A crouch cannot tell trunk from legs (gap 0.08 deg at knee +25); needs a large-rotation test (e.g. hung robot, legs straight vs folded)."
   }
  },

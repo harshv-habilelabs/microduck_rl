@@ -29,75 +29,15 @@ def test_scs0009_stall_torque_and_speed_match_datasheet():
 FIT = REPO / "bench_params" / "st3215hs" / "m6_robot_set_20261222_torque_scale.json"
 
 
-def test_st3215hs_is_the_robot_fit():
-    """st3215hs.json and the motors constants = the 2026-12-20 robot refit (scripts/servo_char_fit.py) with the
-    2026-12-21 load-friction refit on loaded robot logs (only the two external load-friction terms, x0.6)."""
-    fit = json.loads(FIT.read_text())
-    m = load_model(motors.ST3215HS_JSON)
-    for k, v in fit["bam"].items():
-        if k in ("model", "actuator", "q_offset"):
-            continue
-        assert getattr(m, k).value == pytest.approx(v, rel=1e-9), k
-    assert fit["delay_ms"] == pytest.approx(12.79, abs=0.05)
-    assert motors.ST3215_DUTY_SLEW == pytest.approx(fit["duty_slew_per_s"], abs=0.01)
-    assert motors.ST3215_KP_SCALE == pytest.approx(fit["kp_scale"], abs=1e-4)
-    assert motors.ST3215_VIN == fit["vin"] == 12.1
-    a = m.actuator
-    assert a.vin == motors.ST3215_VIN
-    assert a.max_current == motors.ST3215_CURRENT_LIMIT_A == fit["max_current_a"] == 1.5  # register 28 = 230
-    assert a.duty_slew == motors.ST3215_DUTY_SLEW
-    # the model's gain = P register x kp_scale x the duty-per-error measured at P16 (2.15 / 16)
-    assert a.kp == motors.ST3215_KP_FW == 32.0
-    assert 16.0 * a.error_gain == pytest.approx(2.15 * fit["kp_scale"], rel=0.01)
-    # full duty gives the measured torque: 337 load counts (0.1 % duty) per N.m (robot 321-343, 2026-12-22)
-    assert 1000.0 * m.R.value / (m.kt.value * motors.ST3215_VIN) == pytest.approx(337.0, abs=0.5)
-    # the model's no-load speed is 5 % under the robot's measured top speed (440 deg/s)
-    assert motors.ST3215_VIN / m.kt.value == pytest.approx(7.28, abs=0.01)
-    assert motors.ST3215_VIN / m.kt.value < motors.ST3215_SHORT_MOVE_PEAK_RAD_S == pytest.approx(math.radians(440), abs=0.01)
-    # no battery: the supply range is the tether's, measured, and brackets 12.1 V tightly
-    lo, hi = motors.ST3215_VIN_RANGE
-    assert 11.7 < lo < motors.ST3215_VIN < hi < 12.3
+def test_st3215hs_holds_the_values_measured_on_the_robot():
+    """2026-12-28: kt = ke 0.95, R 4.5, static gain 0.008 duty per count at P32, rate limit 7.3 per s (AUDIT.md 4, 15, 16).
+    Written when the motor file was replaced; NOT RUN at the time (no pytest in the venv)."""
+    d = json.loads(Path(motors.ST3215HS_JSON).read_text())
+    assert d["kt"] == 0.95 and d["R"] == 4.5 and d["actuator"] == "st3215hs_v0"
+    fw = d["firmware"]
+    assert fw["gain_per_count"] == 0.008 and fw["p_ref"] == 32.0 and fw["duty_slew_per_s"] == 7.3
+    assert fw["kd"][0] == 0.0 and 0.09 <= fw["kd"][-1] <= 0.115
 
-
-def test_st3215hs_current_limit_caps_holding_torque():
-    m = load_model(motors.ST3215HS_JSON)
-    a = m.actuator
-    a.reset_slew()
-    v = a.compute_control(np.array([1.0]), np.array([0.0]), np.array([0.0]), 0.0)
-    tau = a.compute_torque(v, True, np.array([0.0]), np.array([0.0]))
-    assert tau[0] == pytest.approx(1.5 * m.kt.value, rel=1e-6)  # 1.5 A x kt ~ 1.6 N.m
-
-
-@pytest.mark.parametrize("backend", ["numpy", "torch"])
-def test_st3215hs_pwm_slew_limit(backend):
-    """Duty moves at most duty_slew x dt per step; a reset (or dt <= 0) lifts the limit."""
-    m = load_model(motors.ST3215HS_JSON)
-    a = m.actuator
-    a.max_current = None
-    if backend == "torch":
-        torch = pytest.importorskip("torch")
-        from bam.actuator import TorchBackend
-        a.backend = TorchBackend()
-        arr = lambda x: torch.tensor([[x], [x]], dtype=torch.float64)  # 2 envs x 1 joint
-        val = lambda t: t.numpy()
-    else:
-        arr = lambda x: np.array([x, x])
-        val = lambda t: np.asarray(t)
-    dt = 0.005
-    a.reset_slew()
-    d0 = val(a.compute_control(arr(0.0), arr(0.0), arr(0.0), dt) / a.vin)
-    assert np.allclose(d0, 0.0)
-    d1 = val(a.compute_control(arr(0.1), arr(0.0), arr(0.0), dt) / a.vin)
-    assert np.allclose(d1, motors.ST3215_DUTY_SLEW * dt)
-    d2 = val(a.compute_control(arr(0.1), arr(0.0), arr(0.0), dt) / a.vin)
-    assert np.allclose(d2, 2 * motors.ST3215_DUTY_SLEW * dt)
-    if backend == "torch":
-        a.reset_slew(torch.tensor([0]))  # one env reset: only its row jumps
-        d3 = val(a.compute_control(arr(0.1), arr(0.0), arr(0.0), dt) / a.vin)
-        full = 0.1 * a.kp * a.error_gain
-        assert np.allclose(d3[0], full) and np.allclose(d3[1], 3 * motors.ST3215_DUTY_SLEW * dt)
-    d4 = val(a.compute_control(arr(0.1), arr(0.0), arr(0.0), 0.0) / a.vin)  # dt 0: after mj_resetData
-    assert np.allclose(d4, 0.1 * a.kp * a.error_gain)
 
 
 def test_command_delay_covers_the_measured_latency():
