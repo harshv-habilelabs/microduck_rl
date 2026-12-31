@@ -45,10 +45,16 @@ from .microduck_velocity_nobatt_env_cfg import (
     MicroduckVelocityNoBattLightDrRlCfg,
     MicroduckVelocityNoBattRlCfg,
 )
+from .microduck_stand_nobatt_env_cfg import (
+    make_microduck_stand_nobatt_env_cfg,
+    stand_robot_cfg,
+    MicroduckStandNoBattLightDrRlCfg,
+    MicroduckStandNoBattRlCfg,
+)
 from .backlash import make_backlash_variant
 
 # ONE ROBOT: every task here is for the rebuilt, tethered (no battery pack) Microduck, in
-# pose G. Standing is walking at zero command (no stand task). "NoBatt" stays in the ids
+# pose G. The stand task (pushes, zero command) is back since 2026-12-31, in pose G. "NoBatt" stays in the ids
 # because deploy/ and the notebooks refer to them.
 
 # Backlash tasks: +-1 deg serial gear play per servo + encoder-through-backlash actuator
@@ -61,6 +67,9 @@ _BACKLASH_TASKS = (
     # Reference-free velocity recipe (microduck_velocity_nobatt_env_cfg.py).
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt", make_microduck_velocity_nobatt_env_cfg, {}, MicroduckVelocityNoBattRlCfg, pose_g_robot_cfg()),
     ("Mjlab-Velocity-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_velocity_nobatt_env_cfg, {"light_dr": True}, MicroduckVelocityNoBattLightDrRlCfg, pose_g_robot_cfg(light_dr=True)),
+    # Standing balance under pushes, pose G (microduck_stand_nobatt_env_cfg.py).
+    ("Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt", make_microduck_stand_nobatt_env_cfg, {}, MicroduckStandNoBattRlCfg, stand_robot_cfg()),
+    ("Mjlab-Stand-Flat-Backlash-MicroDuck-NoBatt-LightDR", make_microduck_stand_nobatt_env_cfg, {"light_dr": True}, MicroduckStandNoBattLightDrRlCfg, stand_robot_cfg(light_dr=True)),
 )
 for _task_id, _make_cfg, _kw, _rl_cfg, _robot_cfg in _BACKLASH_TASKS:
     register_mjlab_task(
