@@ -44,8 +44,8 @@ def test_obs_is_the_base_51_plus_two_zeros_and_the_action_is_the_bases(task):
     assert list(stand.observations["actor"].terms)[:6] == BASE_51
     sa, ba = stand.actions["joint_pos"], base.actions["joint_pos"]
     assert sa.scale == ba.scale and sa.use_default_offset == ba.use_default_offset
-    # default pose = the standing pose read off the robot
-    assert stand.scene.entities["robot"].init_state.joint_pos == mc.NOBATT_BACKLASH_HOME_FRAME.joint_pos
+    # default pose = pose G, the one the robot stands in
+    assert stand.scene.entities["robot"].init_state.joint_pos == mc.NOBATT_BACKLASH_G_FRAME.joint_pos
 
 
 @pytest.mark.parametrize("task", TASKS)
@@ -107,7 +107,7 @@ def test_trunk_com_x_is_randomised_13mm_in_every_task():
     from mjlab.tasks.registry import list_tasks, load_env_cfg
 
     tasks = [t for t in list_tasks() if "MicroDuck" in t]
-    assert len(tasks) == 10
+    assert len(tasks) == 6    # stand, velocity and phase walk, each with its LightDR twin
     for task in tasks:
         for play in (False, True):
             cfg = load_env_cfg(task, play=play)
@@ -185,8 +185,8 @@ def test_lightdr_env_builds_and_steps():
 
 def test_the_model_holds_the_standing_pose_with_zero_actions_in_the_training_sim():
     """Spawned on flat feet, no pushes, zero actions (= hold the standing pose), full randomisation:
-    at least 14 of 16 envs are still up after 3 s (measured 2026-12-20: 58 of 64 over 5 s) and the
-    median trunk pitch of those is the robot's own -3.4 deg within 1.5.
+    at least 14 of 16 envs are still up after 3 s (measured 2026-12-31 in pose G: 58 of 64 over 2 s)
+    and the median trunk pitch of those is the robot's own in pose G, -2.7 deg, within 1.5.
     Guards two things found on 2026-12-20: the spawn pitch must not turn into a roll with the
     random yaw, and the servos must not be driven to joint zero for the length of the command
     delay after a reset (mdp.reset_joint_targets_to_default): with either, every env is on its
@@ -199,9 +199,9 @@ def test_the_model_holds_the_standing_pose_with_zero_actions_in_the_training_sim
     cfg.events.pop("push_robot")
     cfg.curriculum.pop("push_range")
     p = cfg.events["reset_base"].params        # the plain spawn: no tilt, no base velocity, no joint offsets
-    p["pose_range"] = {**p["pose_range"], "roll": (0.0, 0.0), "pitch": (mc.NOBATT_HOME_BASE_PITCH,) * 2}
+    p["pose_range"] = {**p["pose_range"], "roll": (0.0, 0.0), "pitch": (mc.NOBATT_G_BASE_PITCH,) * 2}
     p["velocity_range"] = {}
-    cfg.events["reset_robot_joints"].params["position_range"] = (0.0, 0.0)
+    cfg.events["reset_leg_offsets"].params["position_range"] = (0.0, 0.0)
     env = ManagerBasedRlEnv(cfg, device="cpu")
     try:
         env.reset(seed=0)
@@ -218,6 +218,7 @@ def test_the_model_holds_the_standing_pose_with_zero_actions_in_the_training_sim
         pitch = torch.rad2deg(torch.atan2(g[:, 0], -g[:, 2]))
         # each env has its own trunk CoM x (+-13 mm) and encoder offsets, so the pitch spreads
         # (measured -7.5 to +1.1 deg); its middle is the robot's
-        assert abs(float(pitch.median()) - (-3.39)) < 1.5 and (pitch - (-3.39)).abs().max() < 6.0, pitch
+        # -2.71 deg: the robot's own still pitch in pose G (robot_facts_nobatt.json, still_pose_deg_G)
+        assert abs(float(pitch.median()) - (-2.71)) < 1.5 and (pitch - (-2.71)).abs().max() < 6.0, pitch
     finally:
         env.close()

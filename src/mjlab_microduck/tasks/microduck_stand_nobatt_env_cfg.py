@@ -9,8 +9,7 @@ walking at zero command"). It is back since 2026-12-31 as the first training tar
 the simulator team, ported to the one robot of today: pose G (POSE_G_RAD), the rebuilt
 masses and the measured motor. The reward set, the push ramp and the spawn noise are
 the 2026-12-20 ones, unchanged. NOT re-measured on this model: the kill-criterion
-numbers below (zero-action survival, episode lengths). Measure them again before
-trusting a run against them.
+episode lengths below. Measure them again before trusting a run against them.
 
 REFERENCE-FREE. Built straight on the shared base (make_microduck_velocity_env_cfg): no
 gait clock, no reference table, no imitation.
@@ -25,6 +24,10 @@ What differs from the base:
   3. pushes ON, ramped (PUSH_STAGES): linear kicks in x / y and roll / pitch rate kicks.
   4. spawn: pose G with flat feet, +- a small tilt, a base velocity and leg joint offsets.
   5. trunk y / z and head CoM +-5 mm, fixed. No randomisation curriculum.
+
+ZERO ACTIONS on this model (2026-12-31, 64 envs, full randomisation, no pushes, plain
+spawn): 58 stay up for 2 s; the 6 falls are forward within about 0.8 s. The same number
+as on the old model (58 of 64 over 5 s). Not measured: with the task's perturbed spawn.
 
 KILL CRITERION (2026-12-20, old model; see HISTORY). Mean episode length is in control
 steps of 20 ms; an episode is 20 s = 1000 steps; a fall ends it:
@@ -239,12 +242,26 @@ def make_microduck_stand_nobatt_env_cfg(
                       "x": (-SPAWN_LIN_VEL, SPAWN_LIN_VEL), "y": (-SPAWN_LIN_VEL, SPAWN_LIN_VEL)}
     cfg.events["reset_base"] = replace(
         term, params={**term.params, "pose_range": pose_range, "velocity_range": velocity_range})
+    # Every servo joint goes to pose G at a reset; the legs then get their offsets. Resetting
+    # the legs alone left the neck and head where they were: measured 2026-12-31 on this
+    # model, 64 envs, zero actions, no pushes: 34 stay up with legs-only, 58 with all joints.
     term = cfg.events["reset_robot_joints"]
-    cfg.events["reset_robot_joints"] = replace(term, params={
-        **term.params,
-        "position_range": (-SPAWN_LEG_OFFSET_RAD, SPAWN_LEG_OFFSET_RAD),
-        "asset_cfg": SceneEntityCfg("robot", joint_names=_LEG_JOINTS),
-    })
+    events = {}
+    for name, ev in cfg.events.items():
+        if name != "reset_robot_joints":
+            events[name] = ev
+            continue
+        events[name] = replace(term, params={
+            **term.params,
+            "position_range": (0.0, 0.0),
+            "asset_cfg": SceneEntityCfg("robot", joint_names=_SERVO_JOINTS),
+        })
+        events["reset_leg_offsets"] = replace(term, params={
+            **term.params,
+            "position_range": (-SPAWN_LEG_OFFSET_RAD, SPAWN_LEG_OFFSET_RAD),
+            "asset_cfg": SceneEntityCfg("robot", joint_names=_LEG_JOINTS),
+        })
+    cfg.events = events
 
     # === Curricula: the push ramp and the servo-speed cost only. Every schedule of the
     # base (action-rate ramp, standing fraction, CoM ranges, command ranges) is dropped.
