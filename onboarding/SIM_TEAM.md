@@ -9,7 +9,7 @@ and when it counts as accepted.
 
 ## Day one, in order
 
-1. Read `onboarding/START_HERE.md` (what the robot is, what is known, house rules).
+1. Read `onboarding/START_HERE.md` (what the robot is, what is known, house rules) and `onboarding/ACCESS_AND_FIRST_DAY.md` (accounts, Colab, a first-day run that proves your setup).
 2. Get the code and install:
    ```bash
    git clone --branch sim-team https://github.com/harshv-habilelabs/microduck_rl
@@ -31,7 +31,7 @@ and when it counts as accepted.
 | Robot logs | `robot_logs/team/` |
 | Replay of robot walks in the simulator, with the pass/fail table | `scripts/replay_gates.py` (command below), `scripts/replay_log.py` |
 | Model against the robot's still measurements | `scripts/robot_regression.py`, `tests/test_robot_regression.py` |
-| Scripted walks in the simulator (safe, laptop) | `deploy/play_sim.py` |
+| Scripted walks in the simulator (safe, laptop) | `uv run python deploy/play_sim.py --walk 3 --repo .` |
 | Training tasks | `src/mjlab_microduck/tasks/`, list with `uv run list-envs` |
 | Training on a free GPU | `docs/KAGGLE_SETUP.md`, `notebooks/` |
 | Rules for rewards and training (read before changing a reward) | `AGENTS.md` |

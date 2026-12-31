@@ -1,0 +1,28 @@
+# From the user's CAD friend, pasted 2026-12-21. Grams. "approx". Not yet known: weighed or slicer estimate.
+Battery Holder	15
+Yaw M Fixture	5
+Base Plate	21
+Face	14
+Head Cover	51
+Jaw	12
+Pitch M Fixture	7
+Pitch M Holder	7
+IMU Holder	1
+Foot	27-38
+Yaw_To_Roll_Right	5
+Yaw_To_Roll_Left	5
+Hip_MotorPlate_Right	2
+Hip_MotorPlate_Left	2
+Body_Right	24
+Body_Left	24
+Hip_Left	12
+Hip_Right	12
+Shell_Right	19
+Shell_Left	19
+Knee_Right	6
+Knee_Left	6
+# Friend's answers, 2026-12-22 (via user): slicer estimate, material set to ABS, supports NOT included; ABS used;
+# "Base Plate 21" = head "Bae Plate"; Foot 27 g at 50% infill, 38 g at 100% (unsure which was printed);
+# Battery Holder is an updated part, 15 g is the new one.
+# Chief's note: weight/CAD volume = 1.20-1.29 g/cm3 on almost every part (foot at 100% = 1.23), i.e. the slicer
+# density looks like the PLA default 1.24, not ABS 1.04. If the filament is ABS, real weights ~ 0.84 x these.
