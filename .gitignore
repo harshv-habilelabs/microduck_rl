@@ -45,9 +45,10 @@ cad/out/
 # robot side
 .DS_Store
 deploy/robot.local.env
-# logs stay on the laptop; only the sample set is in git
+# logs stay on the laptop; in git: the sample set, and the packed set for the simulator team
 robot_logs/*
 !robot_logs/sample/
+!robot_logs/team/
 sim_videos/
 # other people's programs, or files that call them: never in this public repository
 deploy/friend_*
