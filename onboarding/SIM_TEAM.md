@@ -57,14 +57,23 @@ you can see which rows move.
 - Each has a `-LightDR` twin (half the randomization). Use it until the "Which traits
   matter?" card gives real ranges.
 
-## What is not checked yet (be suspicious here)
+## State of the branch on 31 Dec 2026 (measured, fresh clone, laptop CPU)
 
-- The stand task came back on 31 Dec 2026 on the new model. It builds and trains for
-  5 iterations. Its pass lines (how long a do-nothing robot survives) are from the old
-  model and were not measured again.
-- No training on this branch has been run to the end.
+- Tests: 494 pass, 10 fail. The 10 were failing before this branch was put together
+  (8 on the model side, 2 on the robot side). Do not hide them; two of them are real work:
+- **The model does not pass its own check against the robot.** Two balance checks fail:
+  the neck tip (simulator -50.0 deg, robot -47.0) and the tip window with the neck back
+  (18.5 against 15.0). This is the open balance-point question, card "Balance point from
+  the tip tests". Until it passes, `train` refuses to start without `--skip-pretrain-gate`,
+  and every policy trained here is an experiment, not a robot candidate. The notebooks say so.
+- Stand task: came back on 31 Dec on this model. A duck that does nothing stays up in 58
+  of 64 cases (2 s, full randomization, no pushes). It trains for 5 iterations with every
+  penalty at or below zero. No training has been run to the end. Its pass lines for a full
+  run are from the old model.
 - The simulator matches the robot for rocking in place and turning. Walks with a stride
   do not match yet. A walk trained here is an experiment until that is closed.
+- The notebooks were not run on Kaggle from this branch. The first person to run one
+  reports what happened.
 
 ## How we work
 
