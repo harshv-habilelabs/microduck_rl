@@ -1,0 +1,3 @@
+{"kind": "start", "when": "2026-12-26 12:24:04"}
+{"kind": "try", "run": 1, "first": 1, "name": "turn right 180 in one go", "opts": "stomp_crouch=8,back_gain=1,walk_kd=0.05,walk_rf=1,kp_ankle=0.05,kd_ankle=0.07,stomp_t=0.6,stomp_push=8,stomp_rock=-4,stomp_lift=8,stomp_duty=0.4,stomp_phase=0.03,stomp_guard=11,stomp_ramp=5,stomp_stride=10,stomp_sphase=0.03,walk_kp=0.1,stomp_seq=o-180,turn_shift=1.5,turn_shphase=0.66", "when": "2026-12-26 12:24:09", "board_start": 68, "mhz_start": 1800, "motor_start": 42, "key": "8", "ref": -2.28, "ref0": -4.28, "state": "finished", "cut": "", "guard": "", "board_end": 72, "mhz_end": 1800, "late_pct": 0.5, "counts": true, "why": "", "last": 2}
+{"kind": "end", "why": "user"}

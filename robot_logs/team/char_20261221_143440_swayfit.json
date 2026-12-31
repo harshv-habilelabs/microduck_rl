@@ -1,0 +1,65 @@
+[
+ {
+  "seg": "side T2.0",
+  "cmd_amp": 6.047,
+  "f_ratio": 0.982,
+  "robot_gain": 0.7,
+  "robot_lag": 11.0,
+  "sim_gain": 0.602,
+  "sim_lag": 13.8
+ },
+ {
+  "seg": "side T1.4",
+  "cmd_amp": 6.012,
+  "f_ratio": 0.977,
+  "robot_gain": 0.698,
+  "robot_lag": 13.8,
+  "sim_gain": 0.628,
+  "sim_lag": 16.7
+ },
+ {
+  "seg": "side T1.0",
+  "cmd_amp": 5.997,
+  "f_ratio": 0.971,
+  "robot_gain": 0.704,
+  "robot_lag": 17.9,
+  "sim_gain": 0.64,
+  "sim_lag": 22.1
+ },
+ {
+  "seg": "side T0.8",
+  "cmd_amp": 5.973,
+  "f_ratio": 0.975,
+  "robot_gain": 0.704,
+  "robot_lag": 21.1,
+  "sim_gain": 0.64,
+  "sim_lag": 27.3
+ },
+ {
+  "seg": "fore-aft T2.0",
+  "cmd_amp": 1.512,
+  "f_ratio": 0.984,
+  "robot_gain": 0.906,
+  "robot_lag": -152.3,
+  "sim_gain": 0.881,
+  "sim_lag": -145.9
+ },
+ {
+  "seg": "fore-aft T1.4",
+  "cmd_amp": 1.503,
+  "f_ratio": 0.979,
+  "robot_gain": 0.921,
+  "robot_lag": -151.6,
+  "sim_gain": 0.866,
+  "sim_lag": -139.7
+ },
+ {
+  "seg": "fore-aft T1.0",
+  "cmd_amp": 1.501,
+  "f_ratio": 0.978,
+  "robot_gain": 1.126,
+  "robot_lag": -147.2,
+  "sim_gain": 1.112,
+  "sim_lag": -138.8
+ }
+]

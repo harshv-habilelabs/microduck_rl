@@ -1,0 +1,4 @@
+{"kind": "start", "when": "2026-12-27 08:41:21"}
+{"kind": "try", "run": 1, "first": 1, "name": "soft walk, 10 mm steps", "opts": "stomp_crouch=8,back_gain=1,walk_kd=0.05,walk_rf=1,kp_ankle=0.05,kd_ankle=0.07,stomp_t=0.6,stomp_push=8,stomp_rock=-4,stomp_lift=8,stomp_duty=0.4,stomp_phase=0.03,stomp_guard=11,stomp_ramp=5,stomp_stride=15,walk_kp=0.1,stomp_cycles=10,stomp_stride=10,stomp_sphase=0.24,stomp_seq=s10", "when": "2026-12-27 08:41:40", "board_start": 69, "mhz_start": 1800, "motor_start": 41, "key": "a", "tape": true, "ref": -3.0, "ref0": -3.39, "state": "finished", "cut": "", "guard": "", "board_end": 70, "mhz_end": 1800, "late_pct": 0.7, "counts": true, "why": "", "last": 1}
+{"stride_real": 9.3, "stride_asked": 10.0, "heading": 5.3, "roll": 15.0, "pitch": 1.8, "pitch_mean": -3.0, "lighter": 16, "speed": 88, "joint": "right ankle", "kind": "walk", "run": 1}
+{"kind": "end", "why": "user"}
